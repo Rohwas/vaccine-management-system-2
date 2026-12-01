@@ -299,7 +299,7 @@ function save(){
 }
 function opts(id,arr,manual=true){let el=document.getElementById(id);el.innerHTML=arr.map(x=>`<option>${esc(x)}</option>`).join('')+(manual?'<option value="__manual">Add Manual</option>':'');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function staffForHospital(h){return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
+function staffForHospital(h){if(currentProfile?.role==='staff')return h===currentProfile.cvd&&currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
 function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
 function monthFromDate(dateText){if(!dateText)return '';let d=new Date(dateText+'T12:00:00');return MONTHS[(d.getMonth()+6)%12]}
 function updateMonth(){document.getElementById('month').value=monthFromDate(val('entryDate'))}
@@ -702,7 +702,7 @@ function initLeaveForm(){
 function fillLeaveStaff(selected){
   const h=val('leaveHospital'),el=document.getElementById('leaveStaff');
   const names=staffForHospital(h);
-  el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';
+  el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');
   if(selected&&names.includes(selected))el.value=selected;else if(names.length)el.selectedIndex=0;
   updateLeaveCalculation();
 }
