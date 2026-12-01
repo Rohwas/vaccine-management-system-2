@@ -43,7 +43,6 @@ jobs:
       - name: Generate VMS launcher icons
         run: npm run android:icons
       - name: Configure Google Play release signing (optional)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -51,8 +50,12 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEYSTORE_PATH: android/app/upload-keystore.jks
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
-          node scripts/configure-release-signing.cjs
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+            node scripts/configure-release-signing.cjs
+          else
+            echo "No upload keystore configured; the release AAB will be unsigned."
+          fi
       - name: Build installable debug APK and release AAB
         working-directory: android
         run: |
