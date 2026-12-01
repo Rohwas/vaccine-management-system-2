@@ -221,7 +221,7 @@ async function cloudLoadData(){
  localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));
  localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
  localStorage.setItem(CFG,JSON.stringify(config));
- if(currentProfile.role==='admin'&&!settings.length)await cloudSync();
+ if(currentProfile.role==='admin')await cloudSync();
  setCloudStatus('Connected · shared records loaded ('+remoteCount+' records).');
 }
 async function syncCloudKind(kind,array){
@@ -266,6 +266,7 @@ async function cloudSync(){
    settingsSnapshot=signature;
   }
  }
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
  setCloudStatus('All changes synced to shared database.');
 }
 
