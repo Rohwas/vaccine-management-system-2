@@ -135,12 +135,13 @@ function setCloudStatus(message,isError=false){
  const el=document.getElementById('cloudStatus');
  if(el){el.textContent=message;el.style.color=isError?'#b00020':'#5b5256';}
 }
-async function authRequest(action,payload={},bootstrapSecret=''){
+async function authRequest(action,payload={},bootstrapSecret='',retry=true){
  const headers={'Content-Type':'application/json','apikey':SUPABASE_KEY};
  if(authSession?.access_token)headers.Authorization='Bearer '+authSession.access_token;
  if(bootstrapSecret)headers['x-vms-bootstrap']=bootstrapSecret;
  const response=await fetch(AUTH_ENDPOINT,{method:'POST',headers,body:JSON.stringify({action,...payload})});
  const data=await response.json().catch(()=>({error:'Unexpected server response.'}));
+ if(response.status===401&&retry&&authSession?.refresh_token){await refreshAuthSession();return authRequest(action,payload,bootstrapSecret,false);}
  if(!response.ok)throw new Error(data.error||'Authentication request failed.');
  return data;
 }
@@ -299,12 +300,12 @@ function save(){
 function opts(id,arr,manual=true){let el=document.getElementById(id);el.innerHTML=arr.map(x=>`<option>${esc(x)}</option>`).join('')+(manual?'<option value="__manual">Add Manual</option>':'');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function staffForHospital(h){return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
-function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
+function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
 function monthFromDate(dateText){if(!dateText)return '';let d=new Date(dateText+'T12:00:00');return MONTHS[(d.getMonth()+6)%12]}
 function updateMonth(){document.getElementById('month').value=monthFromDate(val('entryDate'))}
 function selectChoice(group,value){document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value}
 function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('');document.querySelectorAll('#vaccineChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('vaccineChoices',b.dataset.value)));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received')}
-function fill(){opts('hospital',allHospitals());if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);document.getElementById('entryDate').value=new Date().toISOString().slice(0,10);updateMonth()}
+function fill(){opts('hospital',allHospitals(),currentProfile?.role!=='staff');if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);document.getElementById('entryDate').value=new Date().toISOString().slice(0,10);updateMonth()}
 document.addEventListener('change',e=>{
   if(e.target.id==='hospital'){fillStaffOptions();renderStaffBalance(val('staffName'))}
   else if(e.target.id==='staffName'&&e.target.value!=='__manual'){renderStaffBalance(val('staffName'))}
@@ -357,12 +358,12 @@ function fillInspectionStaff(selected){
  const h=val('inspectionHospital'),el=document.getElementById('inspectionStaff');
  if(!el)return;
  const names=staffForHospital(h);
- el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';
+ el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');
  if(selected&&names.includes(selected))el.value=selected;else if(names.length)el.selectedIndex=0;
 }
 function initInspectionForm(){
  const h=document.getElementById('inspectionHospital');if(!h)return;
- h.innerHTML=allHospitals().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';
+ h.innerHTML=allHospitals().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');
  fillInspectionStaff();
  const date=document.getElementById('inspectionDate');if(!date.value)date.value=new Date().toISOString().slice(0,10);
  document.getElementById('cleanlinessChoices').innerHTML=['Excellent','Good','Satisfactory','Poor'].map(x=>`<button type="button" class="choice" data-value="${x}">${x}</button>`).join('');
@@ -566,7 +567,7 @@ function initDiaryForm(){
  const selectedMonth=monthSelect.value||DIARY_MONTHS[(new Date().getMonth()+6)%12];
  monthSelect.innerHTML=DIARY_MONTHS.map(m=>`<option value="${m}">${m}</option>`).join('');
  monthSelect.value=selectedMonth;
- h.innerHTML=allHospitals().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';
+ h.innerHTML=allHospitals().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');
  if(selected&&[...h.options].some(o=>o.value===selected))h.value=selected;
  document.getElementById('diaryForms').innerHTML=['current','previous'].map(period=>{
   const info=diaryPeriodInfo(period),title=(period==='current'?'Selected Financial Year':'Previous Financial Year')+' — '+info.month+' '+info.year+' (FY '+info.financialYear+'–'+(info.financialYear+1)+')';
@@ -693,7 +694,7 @@ function saveDiaryData(){save();alert('Monthly Diary data saved on this device.'
 
 // Leave management
 function initLeaveForm(){
-  opts('leaveHospital',allHospitals());if(currentProfile?.role==='staff')document.getElementById('leaveHospital').value=currentProfile.cvd;fillLeaveStaff(currentProfile?.staff_name);
+  opts('leaveHospital',allHospitals(),currentProfile?.role!=='staff');if(currentProfile?.role==='staff')document.getElementById('leaveHospital').value=currentProfile.cvd;fillLeaveStaff(currentProfile?.staff_name);
   const today=new Date().toISOString().slice(0,10);
   document.getElementById('leaveStart').value=today;document.getElementById('leaveEnd').value=today;
   updateLeaveCalculation();
