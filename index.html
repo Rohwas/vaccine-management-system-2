@@ -3,6 +3,20 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vaccine Management System</title>
+<meta name="description" content="Vaccine Management System for field staff and administrators.">
+<meta name="theme-color" content="#650d25">
+<link rel="icon" type="image/svg+xml" href="/vms-icon.svg">
+<link rel="apple-touch-icon" href="/vms-icon.svg">
+<link rel="manifest" href="/manifest.json">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vaccine Management System">
+<meta property="og:description" content="Vaccine receipt, expenditure and balance monitoring.">
+<meta property="og:url" content="https://vaccine-management-system-2.vercel.app/">
+<meta property="og:image" content="https://vaccine-management-system-2.vercel.app/vms-icon.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Vaccine Management System">
+<meta name="twitter:description" content="Vaccine receipt, expenditure and balance monitoring.">
+<meta name="twitter:image" content="https://vaccine-management-system-2.vercel.app/vms-icon.svg">
 <style>
 :root{--maroon:#650d25;--dark:#3e0717;--gold:#f0d6a2;--bg:#f5f2f2;--line:#ded6d8}
 *{box-sizing:border-box}body{margin:0;font:15px system-ui,Arial;background:var(--bg);color:#241d20}
@@ -856,4 +870,9 @@ function saveLeaveData(){save();alert('Leave data saved to the shared VMS databa
 
 
 fill();
-</script></body></html>
+</script><script>
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
