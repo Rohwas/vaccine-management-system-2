@@ -314,8 +314,18 @@ let vaccineTotalsCache=null;
 function invalidateVaccineTotals(){vaccineTotalsCache=null;}
 function getVaccineTotals(){
  if(vaccineTotalsCache)return vaccineTotalsCache;
+ // Pre-aggregate the common dashboard groupings so each total lookup is O(1),
+ // rather than scanning and JSON-parsing every record for every table cell.
  const totals=new Map();
- for(const r of records){const key=JSON.stringify([r.staff||'',r.vaccine||'',r.type||'',r.month||'',r.hospital||'']);totals.set(key,(totals.get(key)||0)+(Number(r.doses)||0));}
+ const add=(key,doses)=>totals.set(key,(totals.get(key)||0)+doses);
+ for(const r of records){
+  const staff=r.staff||'',vaccine=r.vaccine||'',type=r.type||'',
+        month=r.month||'',hospital=r.hospital||'',doses=Number(r.doses)||0;
+  add(JSON.stringify([staff,vaccine,type]),doses);
+  add(JSON.stringify([staff,vaccine,type,month]),doses);
+  add(JSON.stringify([staff,vaccine,type,month,hospital]),doses);
+  if(hospital)add(JSON.stringify([staff,vaccine,type,'',hospital]),doses);
+ }
  vaccineTotalsCache=totals;return totals;
 }
 function save(){
@@ -508,9 +518,14 @@ function deleteMyRecord(id){
 }
 function tab(t,b){activeTab=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
 function sum(staff,vaccine,type,month,hospital){
- const totals=getVaccineTotals();let n=0;
- for(const [key,value] of totals){const a=JSON.parse(key);if((!staff||a[0]===staff)&&(!vaccine||a[1]===vaccine)&&a[2]===type&&(!month||a[3]===month)&&(!hospital||a[4]===hospital))n+=value;}
- return n;
+ const totals=getVaccineTotals();
+ const base=[staff||'',vaccine||'',type];
+ const key=hospital
+  ?JSON.stringify([...base,month||'',hospital])
+  :month
+   ?JSON.stringify([...base,month])
+   :JSON.stringify(base);
+ return totals.get(key)||0;
 }
 function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...records.map(r=>r.staff)])]}
 function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
