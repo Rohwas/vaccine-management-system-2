@@ -6,7 +6,7 @@ on:
     branches: [android-capacitor-v9]
     paths:
       - 'android-web/**'
-      - 'capacitor.config.ts'
+      - 'capacitor.config.json'
       - 'package.json'
       - '.github/workflows/android-build.yml'
 
