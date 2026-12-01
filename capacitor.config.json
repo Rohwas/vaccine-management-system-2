@@ -1,0 +1,8 @@
+{
+  "appId": "com.rohwas.vms",
+  "appName": "Vaccine Management System",
+  "webDir": "android-web",
+  "android": {
+    "allowMixedContent": false
+  }
+}
