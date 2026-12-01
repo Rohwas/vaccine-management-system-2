@@ -2,7 +2,7 @@
   "name": "vms-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Capacitor 9 Android wrapper for Vaccine Management System (Android API 37)",
+  "description": "Capacitor 9 Android wrapper for VMS, targeting Android 17 API 37",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
