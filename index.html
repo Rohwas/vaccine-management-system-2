@@ -19,7 +19,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 @media(max-width:600px){main{padding:0 9px}.panel{padding:13px}header{padding:18px 10px}.choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.choice-grid.two{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
-<header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p></header>
+<header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
 <main>
 <section id="home" class="panel">
 <h2 style="text-align:center">Welcome</h2>
@@ -30,13 +30,13 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <button class="tile" onclick="showLogin('staff')"><span>📋</span>Inspections</button>
 <button class="tile" onclick="showLogin('staff')"><span>📔</span>Monthly Diary</button>
 </div>
-<p class="muted" style="text-align:center;margin-top:18px">Browser-based HTML app · Records are saved in this browser on this device</p>
+<p class="muted" style="text-align:center;margin-top:18px">Shared VMS · Sign in to access records across devices</p>
 </section>
 <section id="login" class="panel hidden">
 <div class="topbar"><h2 id="loginTitle">Login</h2><button class="secondary" onclick="goHome()">Back</button></div>
 <form id="loginForm" onsubmit="event.preventDefault();login()">
 <div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username"></div><div><label>PIN / Password</label><input id="loginPin" type="password" autocomplete="current-password"></div></div>
-<div class="actions"><button type="submit">Login</button><button type="button" class="secondary" onclick="forgot()">Forgot password?</button></div>
+<div class="actions"><button type="submit">Login</button><button type="button" class="secondary" onclick="bootstrapAdmin()">First-time Admin Setup</button></div>
 </form>
 <p id="loginMsg" class="err"></p>
 </section>
@@ -58,7 +58,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div><label>Number of Doses</label><input id="doses" type="number" min="1" step="1" required></div>
 </div><div class="actions"><button type="submit">Submit Record</button><button type="reset" class="secondary">Clear</button></div>
 </form>
-<div class="notice">Your entries appear in the Admin summary. This HTML version saves records in this browser on this device. To share live data across devices, connect a Firebase project using its own configuration.</div>
+<div class="notice">Your entries appear in the Admin summary. Records are synchronized with the shared VMS database after you sign in.</div>
 <div class="topbar" style="margin-top:14px">
 <h3 style="margin:0">Current Vaccine Balance</h3>
 <div style="min-width:200px"><select id="balanceStaff" onchange="renderStaffBalance(this.value)"></select></div>
@@ -123,6 +123,151 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </section>
 </main>
 <script>
+
+const SUPABASE_URL='https://ivbxspfsffwppjvffsqk.supabase.co';
+const SUPABASE_KEY='sb_publishable_2-87PspwaeYmULZEpE8HqQ_qKrjrZra';
+const AUTH_ENDPOINT=SUPABASE_URL+'/functions/v1/vms-auth';
+let authSession=null,currentProfile=null,requestedArea='staff';
+let cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]},settingsSnapshot=null;
+let cloudSyncQueue=Promise.resolve();
+
+function setCloudStatus(message,isError=false){
+ const el=document.getElementById('cloudStatus');
+ if(el){el.textContent=message;el.style.color=isError?'#b00020':'#5b5256';}
+}
+async function authRequest(action,payload={},bootstrapSecret=''){
+ const headers={'Content-Type':'application/json','apikey':SUPABASE_KEY};
+ if(authSession?.access_token)headers.Authorization='Bearer '+authSession.access_token;
+ if(bootstrapSecret)headers['x-vms-bootstrap']=bootstrapSecret;
+ const response=await fetch(AUTH_ENDPOINT,{method:'POST',headers,body:JSON.stringify({action,...payload})});
+ const data=await response.json().catch(()=>({error:'Unexpected server response.'}));
+ if(!response.ok)throw new Error(data.error||'Authentication request failed.');
+ return data;
+}
+async function refreshAuthSession(){
+ if(!authSession?.refresh_token)throw new Error('Your session has expired. Please sign in again.');
+ const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{
+  method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},
+  body:JSON.stringify({refresh_token:authSession.refresh_token})
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.access_token)throw new Error('Your session has expired. Please sign in again.');
+ authSession=data;
+ return data;
+}
+async function cloudRequest(path,options={},retry=true){
+ if(!authSession?.access_token)throw new Error('Please sign in again.');
+ const headers={apikey:SUPABASE_KEY,Authorization:'Bearer '+authSession.access_token,...(options.headers||{})};
+ const response=await fetch(SUPABASE_URL+path,{...options,headers});
+ if(response.status===401&&retry){
+  await refreshAuthSession();
+  return cloudRequest(path,options,false);
+ }
+ const raw=await response.text();
+ if(!response.ok)throw new Error('Shared database error ('+response.status+'): '+raw.slice(0,240));
+ return raw?JSON.parse(raw):null;
+}
+function safeConfig(source){
+ const c=source&&typeof source==='object'?source:{};
+ return {opening:c.opening&&typeof c.opening==='object'?c.opening:{},
+  receivedToDate:c.receivedToDate&&typeof c.receivedToDate==='object'?c.receivedToDate:{},
+  hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{}};
+}
+function cleanCloudRecord(record){
+ const out={...record};delete out._dbId;delete out._createdById;return out;
+}
+function cloudRecordSignature(record){return JSON.stringify(cleanCloudRecord(record));}
+function localHasRecords(){
+ return records.length+inspectionRecords.length+leaveRecords.length+diaryRecords.length>0;
+}
+function rowsToRecords(rows,kind){
+ return rows.filter(r=>r.kind===kind).map(r=>({...r.data,_dbId:r.id,_createdById:r.created_by}));
+}
+async function cloudLoadData(){
+ setCloudStatus('Connecting to shared database…');
+ const local={records:records.slice(),inspectionRecords:inspectionRecords.slice(),leaveRecords:leaveRecords.slice(),diaryRecords:diaryRecords.slice(),config:safeConfig(config)};
+ const hadLocal=local.records.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length>0;
+ const [rows,settings]=await Promise.all([
+  cloudRequest('/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at&order=created_at.asc'),
+  cloudRequest('/rest/v1/vms_settings?select=key,value&key=eq.app')
+ ]);
+ const remote={
+  records:rowsToRecords(rows,'vaccine'),
+  inspectionRecords:rowsToRecords(rows,'inspection'),
+  leaveRecords:rowsToRecords(rows,'leave'),
+  diaryRecords:rowsToRecords(rows,'diary')
+ };
+ const remoteCount=remote.records.length+remote.inspectionRecords.length+remote.leaveRecords.length+remote.diaryRecords.length;
+ const localUnmigrated=hadLocal&&['records','inspectionRecords','leaveRecords','diaryRecords'].some(k=>local[k].some(r=>!r._dbId));
+ if(currentProfile.role==='admin'&&localUnmigrated){
+  const importLocal=confirm('This browser contains older records saved only on this device. Import those records into the shared database as well? Choose Cancel to use the shared records only.');
+  if(importLocal){
+   for(const k of ['records','inspectionRecords','leaveRecords','diaryRecords']){
+    const old=local[k].filter(r=>!r._dbId);
+    remote[k]=remote[k].concat(old);
+   }
+  }
+ }
+ records=remote.records;inspectionRecords=remote.inspectionRecords;leaveRecords=remote.leaveRecords;diaryRecords=remote.diaryRecords;
+ if(settings.length)config=safeConfig(settings[0].value);
+ else config=currentProfile.role==='admin'?local.config:safeConfig({});
+ config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
+ cloudSnapshots.vaccine=remote.records.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.inspection=remote.inspectionRecords.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.leave=remote.leaveRecords.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.diary=remote.diaryRecords.filter(r=>r._dbId).map(r=>({...r}));
+ settingsSnapshot=settings.length?JSON.stringify(safeConfig(settings[0].value)):null;
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));
+ localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
+ localStorage.setItem(CFG,JSON.stringify(config));
+ if(currentProfile.role==='admin'&&!settings.length)await cloudSync();
+ setCloudStatus('Connected · shared records loaded ('+remoteCount+' records).');
+}
+async function syncCloudKind(kind,array){
+ const previous=cloudSnapshots[kind]||[];
+ const currentIds=new Set(array.map(r=>String(r.id)));
+ for(const old of previous){
+  if(!currentIds.has(String(old.id))&&old._dbId){
+   await cloudRequest('/rest/v1/vms_records?id=eq.'+encodeURIComponent(old._dbId),{method:'DELETE'});
+  }
+ }
+ const changed=[];
+ for(const item of array){
+  if(!item._dbId)item._dbId=crypto.randomUUID();
+  if(!item._createdById)item._createdById=authSession.user.id;
+  const old=previous.find(r=>String(r.id)===String(item.id));
+  if(!old||cloudRecordSignature(old)!==cloudRecordSignature(item)||!old._dbId){
+   changed.push({id:item._dbId,kind,cvd:item.hospital||item.cvd||currentProfile.cvd||'Unknown',
+    data:cleanCloudRecord(item),created_by:item._createdById});
+  }
+ }
+ if(changed.length){
+  await cloudRequest('/rest/v1/vms_records?on_conflict=id',{
+   method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},
+   body:JSON.stringify(changed)
+  });
+ }
+ cloudSnapshots[kind]=array.map(r=>({...r}));
+}
+async function cloudSync(){
+ if(!authSession||!currentProfile)return;
+ await syncCloudKind('vaccine',records);
+ await syncCloudKind('inspection',inspectionRecords);
+ await syncCloudKind('leave',leaveRecords);
+ await syncCloudKind('diary',diaryRecords);
+ if(currentProfile.role==='admin'){
+  const clean=safeConfig(config),signature=JSON.stringify(clean);
+  if(signature!==settingsSnapshot){
+   await cloudRequest('/rest/v1/vms_settings?on_conflict=key',{
+    method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},
+    body:JSON.stringify({key:'app',value:clean,updated_by:authSession.user.id,updated_at:new Date().toISOString()})
+   });
+   settingsSnapshot=signature;
+  }
+ }
+ setCloudStatus('All changes synced to shared database.');
+}
+
 const HOSPITALS=['CVD 135SB','CVD 131NB','CVD 133NB','CVD 129NB','CVD 163NB','CVD 64SB'];
 const STAFF=['M Iqbal','M Ilyas','M Ashraf','Manzoor Hussain','Abdur Rehman','M Umair','M Amir','M Zakir','Shahid Imran'];
 const HOSPITAL_STAFF={'CVD 135SB':['M Zakir'],'CVD 131NB':['M Iqbal','M Ilyas'],'CVD 133NB':['M Ashraf','Manzoor Hussain'],'CVD 163NB':['M Umair','Abdur Rehman'],'CVD 129NB':['Shahid Imran'],'CVD 64SB':['M Amir']};
@@ -135,19 +280,22 @@ let config=loadJSON(CFG,{});if(!config||typeof config!=='object')config={};
 let leaveRecords=loadJSON(LEAVE_KEY,[]);if(!Array.isArray(leaveRecords))leaveRecords=[];
 let inspectionRecords=loadJSON(INSPECTION_KEY,[]);if(!Array.isArray(inspectionRecords))inspectionRecords=[];
 let diaryRecords=loadJSON(DIARY_KEY,[]);if(!Array.isArray(diaryRecords))diaryRecords=[];
-config.staffUser=config.staffUser||'Wasim';config.staffPin=config.staffPin||'1234';
-config.adminUser=config.adminUser||'Wasim';config.adminPin=config.adminPin||'123@';
+delete config.staffUser;delete config.staffPin;delete config.adminUser;delete config.adminPin;
 config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
 let role=null,loggedStaff='',activeTab='received';
 const STAFF_IDLE_LIMIT=30*60*1000, STAFF_LAST_ACTIVITY_KEY='vms_staff_last_activity_v1';
 let staffIdleTimer=null;
 function stopStaffIdleTimer(){if(staffIdleTimer){clearInterval(staffIdleTimer);staffIdleTimer=null;}localStorage.removeItem(STAFF_LAST_ACTIVITY_KEY)}
-function touchStaffActivity(){if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))localStorage.setItem(STAFF_LAST_ACTIVITY_KEY,String(Date.now()))}
-function checkStaffIdle(){if(role!=='staff')return;const last=Number(localStorage.getItem(STAFF_LAST_ACTIVITY_KEY)||0);if(last&&Date.now()-last>=STAFF_IDLE_LIMIT){stopStaffIdleTimer();role=null;loggedStaff='';goHome();alert('You have been logged out because there was no activity for 30 minutes. Please log in again.')}}
+function touchStaffActivity(){if(role==='staff'&&(!document.getElementById('staff').classList.contains('hidden')||!document.getElementById('leave').classList.contains('hidden')))localStorage.setItem(STAFF_LAST_ACTIVITY_KEY,String(Date.now()))}
+function checkStaffIdle(){if(role!=='staff')return;const last=Number(localStorage.getItem(STAFF_LAST_ACTIVITY_KEY)||0);if(last&&Date.now()-last>=STAFF_IDLE_LIMIT){stopStaffIdleTimer();authSession=null;currentProfile=null;role=null;loggedStaff='';goHome();alert('You have been logged out because there was no activity for 30 minutes. Please log in again.')}}
 function startStaffIdleTimer(){stopStaffIdleTimer();touchStaffActivity();staffIdleTimer=setInterval(checkStaffIdle,15000)}
 ['pointerdown','keydown','touchstart','scroll','input','change'].forEach(evt=>document.addEventListener(evt,()=>{if(role==='staff')touchStaffActivity()},{passive:true}));
 document.addEventListener('visibilitychange',()=>{if(role==='staff'&&!document.hidden)checkStaffIdle()});
-function save(){localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(CFG,JSON.stringify(config));localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords))}
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
+ localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
+ if(authSession&&currentProfile){cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync()).catch(err=>{console.error(err);setCloudStatus(err.message||'Could not sync changes.',true);});}
+}
 function opts(id,arr,manual=true){let el=document.getElementById(id);el.innerHTML=arr.map(x=>`<option>${esc(x)}</option>`).join('')+(manual?'<option value="__manual">Add Manual</option>':'');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function staffForHospital(h){return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
@@ -156,7 +304,7 @@ function monthFromDate(dateText){if(!dateText)return '';let d=new Date(dateText+
 function updateMonth(){document.getElementById('month').value=monthFromDate(val('entryDate'))}
 function selectChoice(group,value){document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value}
 function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('');document.querySelectorAll('#vaccineChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('vaccineChoices',b.dataset.value)));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received')}
-function fill(){opts('hospital',HOSPITALS);renderChoices();fillStaffOptions();document.getElementById('entryDate').value=new Date().toISOString().slice(0,10);updateMonth()}
+function fill(){opts('hospital',allHospitals());if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);document.getElementById('entryDate').value=new Date().toISOString().slice(0,10);updateMonth()}
 document.addEventListener('change',e=>{
   if(e.target.id==='hospital'){fillStaffOptions();renderStaffBalance(val('staffName'))}
   else if(e.target.id==='staffName'&&e.target.value!=='__manual'){renderStaffBalance(val('staffName'))}
@@ -165,21 +313,36 @@ document.addEventListener('change',e=>{
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
 function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
-function showLogin(r){role=r;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Field Staff':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
-function login(){
-  if(!role){document.getElementById('loginMsg').textContent='Please go back and select Field Staff or Admin.';return}
-  let u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
-  let ok=role==='admin'?u===String(config.adminUser).trim()&&p===String(config.adminPin):u===String(config.staffUser).trim()&&p===String(config.staffPin);
-  if(!ok){document.getElementById('loginMsg').textContent='Incorrect username or PIN.';return}
-  hideAll();
-  if(role==='staff'){loggedStaff=config.staffUser;document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer()}
-  else if(role==='leave'){loggedStaff=config.staffUser;document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves()}
-  else{document.getElementById('admin').classList.remove('hidden');renderAdmin()}
+function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Field Staff':r==='leave'?'Staff Leave':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
+async function login(){
+ const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
+ if(!u||!p){document.getElementById('loginMsg').textContent='Enter your username and four-digit PIN.';return}
+ const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
+ try{
+  const result=await authRequest('login',{username:u,pin:p});
+  if(requestedArea==='admin'&&result.profile.role!=='admin')throw new Error('This is not an administrator account.');
+  if(requestedArea!=='admin'&&result.profile.role!=='staff')throw new Error('Use the Admin option for the administrator account.');
+  authSession=result.session;currentProfile=result.profile;role=result.profile.role;
+  loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
+  await cloudLoadData();hideAll();
+  if(requestedArea==='admin'){document.getElementById('admin').classList.remove('hidden');renderAdmin();}
+  else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();}
+  else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
+ }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
+ finally{btn.disabled=false;}
 }
-function forgot(){let secret=prompt('Enter recovery phrase to reset username and PIN/password:');if(secret!=='imtiazahmad'){alert('Recovery phrase is incorrect.');return}
-let u=prompt('Enter new username:');if(!u||!u.trim())return;let p=prompt('Enter new PIN/password:');if(!p)return;
-if(role==='staff'){config.staffUser=u.trim();config.staffPin=p}else{config.adminUser=u.trim();config.adminPin=p}save();alert('Login details updated. Please log in with the new details.')}
-function logout(){stopStaffIdleTimer();role=null;loggedStaff='';goHome()}
+async function bootstrapAdmin(){
+ const secret=prompt('Enter the one-time setup secret saved in Supabase Edge Function Secrets:');if(!secret)return;
+ const pin=prompt('Create a four-digit PIN for admin username Rohan:');if(!/^[0-9]{4}$/.test(pin||'')){alert('PIN must contain exactly four digits.');return}
+ const confirmPin=prompt('Enter the same four-digit PIN again:');if(pin!==confirmPin){alert('The PINs do not match.');return}
+ try{await authRequest('bootstrap_admin',{username:'Rohan',pin},secret);alert('Admin account created. Log in using username Rohan and your new PIN.');document.getElementById('loginUser').value='Rohan';document.getElementById('loginPin').value='';}
+ catch(err){alert(err.message||'Admin setup failed.');}
+}
+function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
+function logout(){
+ stopStaffIdleTimer();authSession=null;currentProfile=null;role=null;loggedStaff='';
+ cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
+}
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
 
 const INSPECTION_ITEMS=['Medicine Stock','Daily Expenditure','Sera Vaccine','Vaccine Inoculation','Ledger Book','Movement','Tree Plantation','Leave Count'];
@@ -302,8 +465,8 @@ function deleteMyRecord(id){
 }
 function tab(t,b){activeTab=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
 function sum(staff,vaccine,type,month,hospital){return records.filter(r=>(!staff||r.staff===staff)&&(!vaccine||r.vaccine===vaccine)&&r.type===type&&(!month||r.month===month)&&(!hospital||r.hospital===hospital)).reduce((a,r)=>a+r.doses,0)}
-function allStaff(){return [...new Set([...STAFF,...records.map(r=>r.staff)])]}
-function allHospitals(){return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
+function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...records.map(r=>r.staff)])]}
+function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
 function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine)])]}
 function renderAdmin(){let c=document.getElementById('adminContent');
 if(activeTab==='received'||activeTab==='used'){let type=activeTab==='received'?'received':'used',title=type==='received'?'Vaccine Received':'Vaccine Expenditure';
@@ -319,8 +482,48 @@ for(let st of ss){out+=`<h3>${esc(st)}</h3><div class="tablewrap"><table><tr><th
 out+=`<h3>${esc(h)} — Combined Hospital Total (all assigned staff)</h3><div class="tablewrap"><table><tr><th>Vaccine</th><th>Type</th>${MONTHS.map(m=>`<th>${m}</th>`).join('')}<th>Total</th><th>Remaining</th></tr>`;
 for(let v of vs){let rec=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'received',m,h),0)),used=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'used',m,h),0)),rt=rec.reduce((a,b)=>a+b,0),ut=used.reduce((a,b)=>a+b,0),bal=ss.reduce((a,st)=>a+Number(config.opening[st+'|'+v]||0)+Number(config.receivedToDate[st+'|'+v]||0),0)+rt-ut;out+=`<tr><td>${esc(v)}</td><td>Received</td>${rec.map(n=>`<td>${n}</td>`).join('')}<td><b>${rt}</b></td><td rowspan="2" class="${bal<0?'negative':'positive'}">${bal}</td></tr><tr><td>${esc(v)}</td><td>Used</td>${used.map(n=>`<td>${n}</td>`).join('')}<td><b>${ut}</b></td></tr>`}
 out+='</table></div>';el.innerHTML=out}
-function renderSettings(c){c.innerHTML=`<h3>Admin Settings</h3><div class="grid"><div><label>Admin Username</label><input id="newAdminUser" value="${esc(config.adminUser)}"></div><div><label>New Admin Password / PIN</label><input id="newAdminPin" type="password" placeholder="Enter new password"></div><div><label>Field Staff Username</label><input id="newStaffUser" value="${esc(config.staffUser)}"></div><div><label>New Field Staff PIN</label><input id="newStaffPin" type="password" placeholder="Enter new PIN"></div></div><div class="actions"><button onclick="changeCredentials()">Save login changes</button><button class="danger" onclick="resetData()">Reset all vaccine data</button></div><div class="notice">Forgot-password recovery uses the recovery phrase configured in this prototype. This is not secure production authentication.</div>`}
-function changeCredentials(){config.adminUser=val('newAdminUser').trim()||config.adminUser;config.staffUser=val('newStaffUser').trim()||config.staffUser;if(val('newAdminPin'))config.adminPin=val('newAdminPin');if(val('newStaffPin'))config.staffPin=val('newStaffPin');save();alert('Login settings saved.')}
+function renderSettings(c){
+ c.innerHTML=`<h3>Admin Settings</h3>
+ <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves.</p>
+ <div class="panel"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
+ <div class="grid"><div><label>Username</label><input id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off"></div>
+ <div><label>Display Name</label><input id="staffAccountDisplay" required></div>
+ <div><label>Staff Name</label><input id="staffAccountName" required></div>
+ <div><label>Assigned CVD / Hospital</label><select id="staffAccountCvd" required>${HOSPITALS.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select></div>
+ <div><label>Four-digit PIN</label><input id="staffAccountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div></div>
+ <div class="actions"><button type="submit">Create Staff Account</button></div></form></div>
+ <div class="panel"><h3>Staff Accounts</h3><div id="staffAccountsList">Loading accounts…</div></div>
+ <div class="panel"><h3>Change Admin PIN</h3><div class="grid"><div><label>New four-digit PIN</label><input id="newAdminPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></div></div><button onclick="changeOwnAdminPin()">Update Admin PIN</button></div>
+ <div class="notice">Forgotten staff PINs can be reset here. Do not share PINs in chat. Keep your Supabase project owner account secure.</div>
+ <div class="actions"><button class="danger" onclick="resetData()">Reset all VMS records</button></div>`;
+ loadStaffAccounts();
+}
+async function loadStaffAccounts(){
+ const root=document.getElementById('staffAccountsList');if(!root)return;
+ try{
+  const result=await authRequest('list_staff');const staff=(result.accounts||[]).filter(a=>a.role==='staff');
+  root.innerHTML=staff.length?`<div class="tablewrap"><table><tr><th>Username</th><th>Name</th><th>CVD</th><th>Status</th><th>Actions</th></tr>${staff.map(a=>`<tr><td>${esc(a.username)}</td><td>${esc(a.staff_name||a.display_name||'')}</td><td>${esc(a.cvd||'')}</td><td>${a.active?'Active':'Inactive'}</td><td><button onclick="resetStaffPin('${esc(a.username)}')">Reset PIN</button><button class="secondary" onclick="toggleStaffAccount('${esc(a.username)}',${!a.active})">${a.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No staff accounts have been created yet.</p>';
+ }catch(err){root.textContent=err.message||'Could not load staff accounts.';}
+}
+async function createStaffAccount(event){
+ event.preventDefault();const payload={username:val('staffAccountUsername').trim(),display_name:val('staffAccountDisplay').trim(),staff_name:val('staffAccountName').trim(),cvd:val('staffAccountCvd'),pin:val('staffAccountPin')};
+ if(!/^[a-zA-Z0-9._-]{3,32}$/.test(payload.username)||!/^[0-9]{4}$/.test(payload.pin)){alert('Username must be 3–32 letters/numbers and PIN exactly four digits.');return}
+ try{await authRequest('create_staff',payload);document.getElementById('staffAccountForm').reset();alert('Staff account created. Give the username and PIN directly to that staff member.');loadStaffAccounts();}
+ catch(err){alert(err.message||'Could not create account.');}
+}
+async function resetStaffPin(username){
+ const pin=prompt('Enter a new four-digit PIN for '+username+':');if(!/^[0-9]{4}$/.test(pin||'')){alert('PIN must contain exactly four digits.');return}
+ try{await authRequest('set_pin',{username,pin});alert('PIN reset successfully.');}catch(err){alert(err.message||'Could not reset PIN.');}
+}
+async function toggleStaffAccount(username,active){
+ if(!confirm((active?'Activate':'Deactivate')+' account '+username+'?'))return;
+ try{await authRequest('set_active',{username,active});loadStaffAccounts();}catch(err){alert(err.message||'Could not update account.');}
+}
+async function changeOwnAdminPin(){
+ const pin=val('newAdminPin');if(!/^[0-9]{4}$/.test(pin)){alert('Enter exactly four digits.');return}
+ try{await authRequest('set_pin',{username:currentProfile.username,pin});document.getElementById('newAdminPin').value='';alert('Admin PIN updated.');}
+ catch(err){alert(err.message||'Could not update PIN.');}
+}
 function resetData(){if(confirm('Delete ALL vaccine records and balance figures from this device? This cannot be undone.')){records=[];inspectionRecords=[];diaryRecords=[];config.opening={};config.receivedToDate={};save();renderAdmin();alert('Vaccine data reset.')}}
 function deleteRecord(id){if(confirm('Delete this record?')){records=records.filter(r=>String(r.id)!==String(id));save();renderAdmin()}}
 function editRecord(id){let r=records.find(x=>String(x.id)===String(id));if(!r)return;
@@ -490,7 +693,7 @@ function saveDiaryData(){save();alert('Monthly Diary data saved on this device.'
 
 // Leave management
 function initLeaveForm(){
-  opts('leaveHospital',HOSPITALS);fillLeaveStaff();
+  opts('leaveHospital',allHospitals());if(currentProfile?.role==='staff')document.getElementById('leaveHospital').value=currentProfile.cvd;fillLeaveStaff(currentProfile?.staff_name);
   const today=new Date().toISOString().slice(0,10);
   document.getElementById('leaveStart').value=today;document.getElementById('leaveEnd').value=today;
   updateLeaveCalculation();
