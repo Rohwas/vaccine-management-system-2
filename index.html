@@ -125,6 +125,7 @@ const SUPABASE_URL='https://ivbxspfsffwppjvffsqk.supabase.co';
 const SUPABASE_KEY='sb_publishable_2-87PspwaeYmULZEpE8HqQ_qKrjrZra';
 const AUTH_ENDPOINT=SUPABASE_URL+'/functions/v1/vms-auth';
 let authSession=null,currentProfile=null,requestedArea='staff';
+let leaveUpdateTimer=null;
 let cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]},settingsSnapshot=null;
 let cloudSyncQueue=Promise.resolve();
 
@@ -333,9 +334,9 @@ async function login(){
   if(requestedArea!=='admin'&&result.profile.role!=='staff')throw new Error('Use the Admin option for the administrator account.');
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
-  await cloudLoadData();hideAll();
+  await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
   if(requestedArea==='admin'){document.getElementById('admin').classList.remove('hidden');renderAdmin();}
-  else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();setInterval(refreshStaffLeaveUpdates,20000);}
+  else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();}
   else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
  }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
@@ -349,7 +350,7 @@ async function bootstrapAdmin(){
 }
 function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
 function logout(){
- stopStaffIdleTimer();authSession=null;currentProfile=null;role=null;loggedStaff='';
+ stopStaffIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
