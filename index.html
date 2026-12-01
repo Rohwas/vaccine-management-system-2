@@ -71,6 +71,8 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div><label>Staff Name</label><select id="inspectionStaff" required></select></div>
 <div><label>Date of Inspection</label><input id="inspectionDate" type="date" required></div>
 <div class="wide"><label>Cleanliness</label><div id="cleanlinessChoices" class="choice-grid" role="group" aria-label="Cleanliness rating"></div><input id="inspectionCleanliness" type="hidden" required></div>
+<div class="wide"><h3>Registers Status</h3><label>The Registers are complete</label><div id="registersCompleteChoices" class="choice-grid two" role="group" aria-label="The Registers are complete"><button type="button" class="choice" data-value="Yes">Yes</button><button type="button" class="choice" data-value="No">No</button></div><input id="inspectionRegistersComplete" type="hidden" required></div>
+<div class="wide"><label>Register Type</label><div id="inspectionRegisters" class="grid"></div></div>
 <div class="wide"><label>Instructions Given</label><input id="inspectionInstructions" placeholder="Enter instructions given"></div>
 </div>
 <div class="actions"><button type="submit">Submit Inspection</button><button type="reset" class="secondary">Clear</button></div>
@@ -353,7 +355,7 @@ function logout(){
 }
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
 
-const INSPECTION_ITEMS=['Medicine Stock','Daily Expenditure','Sera Vaccine','Vaccine Inoculation','Ledger Book','Movement','Tree Plantation','Leave Count'];
+const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function showStaffArea(which){
  if(which==='leave'){
   document.getElementById('staff').classList.add('hidden');
@@ -383,6 +385,10 @@ function initInspectionForm(){
  const date=document.getElementById('inspectionDate');if(!date.value)date.value=new Date().toISOString().slice(0,10);
  document.getElementById('cleanlinessChoices').innerHTML=['Excellent','Good','Satisfactory','Poor'].map(x=>`<button type="button" class="choice" data-value="${x}">${x}</button>`).join('');
  document.querySelectorAll('#cleanlinessChoices .choice').forEach(b=>b.onclick=()=>{document.getElementById('inspectionCleanliness').value=b.dataset.value;document.querySelectorAll('#cleanlinessChoices .choice').forEach(x=>x.classList.toggle('selected',x===b));});
+ document.querySelectorAll('#registersCompleteChoices .choice').forEach(b=>b.onclick=()=>{document.getElementById('inspectionRegistersComplete').value=b.dataset.value;document.querySelectorAll('#registersCompleteChoices .choice').forEach(x=>x.classList.toggle('selected',x===b));});
+ document.getElementById('inspectionRegisters').innerHTML=INSPECTION_ITEMS.map((name,i)=>`<div class="panel" style="margin:0;padding:10px"><label>${name}</label><div class="choice-grid two"><button type="button" class="choice register-choice" data-item="${i}" data-value="Yes">Yes</button><button type="button" class="choice register-choice" data-item="${i}" data-value="No">No</button></div></div>`).join('')+
+ `<div class="panel" style="margin:0;padding:10px"><label>Add Manual</label><input id="inspectionManualName" placeholder="Enter register type"><div class="choice-grid two"><button type="button" class="choice" id="manualYes" onclick="setManualInspection('Yes')">Yes</button><button type="button" class="choice" id="manualNo" onclick="setManualInspection('No')">No</button></div><input id="inspectionManualValue" type="hidden"></div>`;
+ document.querySelectorAll('.register-choice').forEach(b=>b.onclick=()=>{document.querySelectorAll(`.register-choice[data-item="${b.dataset.item}"]`).forEach(x=>x.classList.toggle('selected',x===b));});
 }
 function setManualInspection(v){document.getElementById('inspectionManualValue').value=v;document.getElementById('manualYes').classList.toggle('selected',v==='Yes');document.getElementById('manualNo').classList.toggle('selected',v==='No');}
 document.addEventListener('change',e=>{
@@ -391,16 +397,19 @@ document.addEventListener('change',e=>{
 });
 document.getElementById('inspectionForm').addEventListener('submit',e=>{
  e.preventDefault();
- const cleanliness=val('inspectionCleanliness');
- if(!cleanliness){alert('Please select cleanliness.');return;}
- inspectionRecords.push({id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,instructions:val('inspectionInstructions'),createdBy:loggedStaff});
+ const cleanliness=val('inspectionCleanliness'),registersComplete=val('inspectionRegistersComplete'),registers={};
+ INSPECTION_ITEMS.forEach((name,i)=>{const chosen=document.querySelector(`.register-choice[data-item="${i}"].selected`);registers[name]=chosen?chosen.dataset.value:'';});
+ const manualName=(document.getElementById('inspectionManualName').value||'').trim(),manualValue=val('inspectionManualValue');
+ if(manualName)registers[manualName]=manualValue||'';
+ if(!cleanliness||!registersComplete||INSPECTION_ITEMS.some(n=>!registers[n])||(manualName&&!manualValue)){alert('Please select cleanliness, register completion status, and Yes/No for each register type.');return;}
+ inspectionRecords.push({id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,registersComplete,registers,instructions:val('inspectionInstructions'),createdBy:loggedStaff});
  save();renderMyInspections();e.target.reset();initInspectionForm();alert('Inspection saved.');
 });
 function renderMyInspections(){
  const t=document.getElementById('myInspections');if(!t)return;
  const a=inspectionRecords.filter(r=>r.createdBy===loggedStaff);
- t.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Instructions</th><th>Actions</th></tr>'+
- (a.length?a.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspection('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">No inspections submitted.</td></tr>');
+ t.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Registers Status</th><th>Register Type</th><th>Instructions</th><th>Actions</th></tr>'+
+ (a.length?a.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.registersComplete||'')}</td><td>${Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>')}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspection('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" class="muted">No inspections submitted.</td></tr>');
 }
 function editInspection(id){
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
@@ -418,7 +427,7 @@ function adminInspections(c){
 function renderAdminInspections(){
  const el=document.getElementById('adminInspectionReport');if(!el)return;
  const h=val('inspectionFilter'),rows=inspectionRecords.filter(r=>!h||r.hospital===h);
- el.innerHTML=`<div class="actions"><button onclick="saveInspectionData()">Save Inspection Data</button><button class="secondary" onclick="window.print()">Print Inspection Report</button></div><div class="tablewrap"><table><tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th>${INSPECTION_ITEMS.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Manual Register</th><th>Instructions Given</th><th>Actions</th></tr>${rows.map(r=>{const extras=Object.keys(r.registers||{}).filter(k=>!INSPECTION_ITEMS.includes(k));return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td>${INSPECTION_ITEMS.map(x=>`<td>${esc((r.registers||{})[x]||'')}</td>`).join('')}<td>${extras.map(x=>esc(x)+': '+esc(r.registers[x])).join('; ')}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspectionAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspectionAdmin('${esc(r.id)}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="14" class="muted">No inspection records found.</td></tr>'}</table></div>`;
+ el.innerHTML=`<div class="actions"><button onclick="saveInspectionData()">Save Inspection Data</button><button class="secondary" onclick="window.print()">Print Inspection Report</button></div><div class="tablewrap"><table><tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Registers Status</th>${INSPECTION_ITEMS.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Manual Register</th><th>Instructions Given</th><th>Actions</th></tr>${rows.map(r=>{const extras=Object.keys(r.registers||{}).filter(k=>!INSPECTION_ITEMS.includes(k));return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.registersComplete||'')}</td>${INSPECTION_ITEMS.map(x=>`<td>${esc((r.registers||{})[x]||'')}</td>`).join('')}<td>${extras.map(x=>esc(x)+': '+esc(r.registers[x])).join('; ')}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspectionAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspectionAdmin('${esc(r.id)}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="16" class="muted">No inspection records found.</td></tr>'}</table></div>`;
 }
 function editInspectionAdmin(id){
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
