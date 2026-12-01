@@ -506,7 +506,7 @@ async function loadStaffAccounts(){
  const root=document.getElementById('staffAccountsList');if(!root)return;
  try{
   const result=await authRequest('list_staff');const staff=(result.accounts||[]).filter(a=>a.role==='staff');
-  root.innerHTML=staff.length?`<div class="tablewrap"><table><tr><th>Username</th><th>Name</th><th>CVD</th><th>Status</th><th>Actions</th></tr>${staff.map(a=>`<tr><td>${esc(displayUsername(a.username))}</td><td>${esc(a.staff_name||a.display_name||'')}</td><td>${esc(a.cvd||'')}</td><td>${a.active?'Active':'Inactive'}</td><td><button onclick="resetStaffPin('${esc(a.username)}')">Reset PIN</button><button class="secondary" onclick="toggleStaffAccount('${esc(a.username)}',${!a.active})">${a.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No staff accounts have been created yet.</p>';
+  root.innerHTML=staff.length?`<div class="tablewrap"><table><tr><th>Username</th><th>Name</th><th>CVD</th><th>Status</th><th>Actions</th></tr>${staff.map(a=>`<tr><td>${esc(displayUsername(a.username))}</td><td>${esc(a.staff_name||a.display_name||'')}</td><td>${esc(a.cvd||'')}</td><td>${a.active?'Active':'Inactive'}</td><td><button onclick="editStaffAccount('${esc(a.username)}','${esc(a.display_name||'')}','${esc(a.staff_name||'')}','${esc(a.cvd||'')}')">Edit</button><button onclick="resetStaffPin('${esc(a.username)}')">Reset PIN</button><button class="secondary" onclick="toggleStaffAccount('${esc(a.username)}',${!a.active})">${a.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No staff accounts have been created yet.</p>';
  }catch(err){root.textContent=err.message||'Could not load staff accounts.';}
 }
 async function createStaffAccount(event){
@@ -514,6 +514,18 @@ async function createStaffAccount(event){
  if(!/^[a-zA-Z0-9._-]{3,32}$/.test(payload.username)||!/^[0-9]{4}$/.test(payload.pin)){alert('Username must be 3–32 letters/numbers and PIN exactly four digits.');return}
  try{await authRequest('create_staff',payload);document.getElementById('staffAccountForm').reset();alert('Staff account created. Give the username and PIN directly to that staff member.');loadStaffAccounts();}
  catch(err){alert(err.message||'Could not create account.');}
+}
+async function editStaffAccount(username,displayName,staffName,cvd){
+ const nextDisplay=prompt('Correct display name:',displayName);if(nextDisplay===null)return;
+ const nextStaff=prompt('Correct staff name:',staffName);if(nextStaff===null)return;
+ const hospitals=["CVD 135SB","CVD 131NB","CVD 133NB","CVD 129NB","CVD 163NB","CVD 64SB"];
+ const nextCvd=prompt('Correct assigned CVD / Hospital (enter one of: '+hospitals.join(', ')+'):',cvd);if(nextCvd===null)return;
+ if(!nextDisplay.trim()||!nextStaff.trim()||!hospitals.includes(nextCvd.trim())){alert('Please enter a display name, staff name, and a valid CVD from the list.');return}
+ try{
+  await authRequest('update_staff',{username,display_name:nextDisplay.trim(),staff_name:nextStaff.trim(),cvd:nextCvd.trim()});
+  alert('Staff account details updated. Existing login username and PIN remain unchanged.');
+  loadStaffAccounts();
+ }catch(err){alert(err.message||'Could not update staff account.');}
 }
 async function resetStaffPin(username){
  const pin=prompt('Enter a new four-digit PIN for '+username+':');if(!/^[0-9]{4}$/.test(pin||'')){alert('PIN must contain exactly four digits.');return}
