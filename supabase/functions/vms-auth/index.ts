@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
       const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { username } });
       if (createError || !created.user) throw createError || new Error("Could not create administrator.");
       const { error: profileError } = await admin.from("profiles").insert({
-        id: created.user.id, username: "Rohan", display_name: "Rohan", role: "admin", active: true,
+        id: created.user.id, username: "rohan", display_name: "Rohan", role: "admin", active: true,
       });
       if (profileError) {
         await admin.auth.admin.deleteUser(created.user.id);
@@ -158,7 +158,6 @@ Deno.serve(async (req: Request) => {
       if (target.role === "admin" && body.active === false) return reply({ error: "The administrator account cannot be deactivated here." }, 400);
       const { error } = await admin.from("profiles").update({ active: body.active }).eq("id", target.id);
       if (error) throw error;
-      if (body.active === false) await admin.auth.admin.signOut(target.id, "global");
       return reply({ ok: true, message: body.active ? "Account activated." : "Account deactivated." });
     }
     return reply({ error: "Unknown action." }, 400);
