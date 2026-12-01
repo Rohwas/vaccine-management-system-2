@@ -175,14 +175,14 @@ function safeConfig(source){
   hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{}};
 }
 function cleanCloudRecord(record){
- const out={...record};delete out._dbId;delete out._createdById;return out;
+ const out={...record};delete out._dbId;delete out._createdById;delete out._createdAt;return out;
 }
 function cloudRecordSignature(record){return JSON.stringify(cleanCloudRecord(record));}
 function localHasRecords(){
  return records.length+inspectionRecords.length+leaveRecords.length+diaryRecords.length>0;
 }
 function rowsToRecords(rows,kind){
- return rows.filter(r=>r.kind===kind).map(r=>({...r.data,_dbId:r.id,_createdById:r.created_by}));
+ return rows.filter(r=>r.kind===kind).map(r=>({...r.data,_dbId:r.id,_createdById:r.created_by,_createdAt:r.created_at}));
 }
 async function cloudLoadData(){
  setCloudStatus('Connecting to shared database…');
@@ -345,7 +345,7 @@ function logout(){
  stopStaffIdleTimer();authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
 
 const INSPECTION_ITEMS=['Medicine Stock','Daily Expenditure','Sera Vaccine','Vaccine Inoculation','Ledger Book','Movement','Tree Plantation','Leave Count'];
 function showStaffArea(which){
@@ -450,14 +450,19 @@ function renderStaffBalance(preferredStaff){
     rows.map(r=>`<tr><td>${esc(r.v)}</td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
     `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
 }
+function staffRecordDeleteAllowed(rec){
+  const submittedAt=Date.parse(rec?._createdAt||'');
+  return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
+}
 function renderMine(){
   let a=records.filter(r=>r.createdBy===loggedStaff);
   document.getElementById('myRecords').innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Action</th></tr>'+
-    (a.length?a.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td><button type="button" class="danger" onclick="deleteMyRecord('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
+    (a.length?a.map(r=>{const canDelete=staffRecordDeleteAllowed(r);return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td>${canDelete?`<button type="button" class="danger" onclick="deleteMyRecord('${esc(r.id)}')">Delete</button>`:'<span class="muted">Expired — Admin only</span>'}</td></tr>`}).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
 }
 function deleteMyRecord(id){
   let rec=records.find(r=>String(r.id)===String(id)&&r.createdBy===loggedStaff);
   if(!rec)return;
+  if(!staffRecordDeleteAllowed(rec)){alert('The 60-minute deletion period has expired. Please ask the administrator to delete this record.');renderMine();return}
   if(!confirm('Delete this record? The balance will revert to the previous balance.'))return;
   records=records.filter(r=>!(String(r.id)===String(id)&&r.createdBy===loggedStaff));
   save();
