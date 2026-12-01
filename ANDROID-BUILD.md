@@ -2,7 +2,7 @@
 
 Android package ID: `com.rohwas.vms`
 
-The Android app packages the current VMS HTML interface in a Capacitor 9 native Android shell. The existing Vercel website and Supabase backend are not changed.
+The Android app packages the current VMS HTML interface in a Capacitor 8 native Android shell. The existing Vercel website and Supabase backend are not changed.
 
 ## Build the APK and AAB
 
@@ -25,8 +25,8 @@ Google Play Console registration, app listing, privacy policy, data safety decla
 ## Technical requirements
 
 - Capacitor 9
-- Android target / compile SDK 37
-- Minimum Android API 26 (Android 8)
+- Android target / compile SDK 36
+- Minimum Android API 24 (Android 7)
 - Node.js 24 and Java 21 in CI
 - App ID: `com.rohwas.vms`
 
