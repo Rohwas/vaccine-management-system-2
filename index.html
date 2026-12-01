@@ -194,14 +194,16 @@ function localHasRecords(){
  return records.length+inspectionRecords.length+leaveRecords.length+diaryRecords.length>0;
 }
 function rowsToRecords(rows,kind){
- return rows.filter(r=>r.kind===kind).map(r=>({...r.data,_dbId:r.id,_createdById:r.created_by,_createdAt:r.created_at}));
+ const out=[];
+ for(const r of rows){if(r.kind===kind)out.push({...r.data,_dbId:r.id,_createdById:r.created_by,_createdAt:r.created_at});}
+ return out;
 }
 async function cloudLoadData(){
  setCloudStatus('Connecting to shared database…');
  const local={records:records.slice(),inspectionRecords:inspectionRecords.slice(),leaveRecords:leaveRecords.slice(),diaryRecords:diaryRecords.slice(),config:safeConfig(config)};
  const hadLocal=local.records.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length>0;
  const [rows,settings]=await Promise.all([
-  cloudRequest('/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at&order=created_at.asc'),
+  cloudRequest('/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'),
   cloudRequest('/rest/v1/vms_settings?select=key,value&key=eq.app')
  ]);
  const remote={
@@ -212,9 +214,10 @@ async function cloudLoadData(){
  };
  const remoteCount=remote.records.length+remote.inspectionRecords.length+remote.leaveRecords.length+remote.diaryRecords.length;
  const localUnmigrated=hadLocal&&['records','inspectionRecords','leaveRecords','diaryRecords'].some(k=>local[k].some(r=>!r._dbId));
+ let importedLocal=false;
  if(currentProfile.role==='admin'&&localUnmigrated){
   const importLocal=confirm('This browser contains older records saved only on this device. Import those records into the shared database as well? Choose Cancel to use the shared records only.');
-  if(importLocal){
+  if(importLocal){importedLocal=true;
    for(const k of ['records','inspectionRecords','leaveRecords','diaryRecords']){
     const old=local[k].filter(r=>!r._dbId);
     remote[k]=remote[k].concat(old);
@@ -234,7 +237,9 @@ async function cloudLoadData(){
  localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));
  localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
  localStorage.setItem(CFG,JSON.stringify(config));
- if(currentProfile.role==='admin')await cloudSync();
+ // Avoid a full record-by-record sync on every login. Sync only for an actual
+ // local-data import or when the shared settings row has not been created yet.
+ if(currentProfile.role==='admin'&&(importedLocal||!settings.length))await cloudSync();
  setCloudStatus('Connected · shared records loaded ('+remoteCount+' records).');
 }
 async function syncCloudKind(kind,array){
