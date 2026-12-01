@@ -28,8 +28,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform 37
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install "platforms;android-37" "build-tools;37.0.0" "platform-tools"
       - name: Install JavaScript dependencies
         run: npm install
       - name: Generate native Android project
