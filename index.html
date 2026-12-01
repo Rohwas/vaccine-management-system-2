@@ -35,10 +35,10 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <section id="login" class="panel hidden">
 <div class="topbar"><h2 id="loginTitle">Login</h2><button class="secondary" onclick="goHome()">Back</button></div>
 <form id="loginForm" onsubmit="event.preventDefault();login()">
-<div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username"></div><div><label>PIN / Password</label><input id="loginPin" type="password" autocomplete="current-password"></div></div>
+<div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username"></div><div><label>PIN / Password</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password"></div></div>
 <div class="actions"><button type="submit">Login</button><button type="button" class="secondary" onclick="bootstrapAdmin()">First-time Admin Setup</button></div>
 </form>
-<p id="loginMsg" class="err"></p>
+<p class="muted">No email is required. Staff accounts are created by the administrator. If a staff PIN is forgotten, ask the administrator to reset it.</p><p id="loginMsg" class="err"></p>
 </section>
 <section id="staff" class="panel hidden">
 <div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
