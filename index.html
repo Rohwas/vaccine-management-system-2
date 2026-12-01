@@ -71,7 +71,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div><label>Staff Name</label><select id="inspectionStaff" required></select></div>
 <div><label>Date of Inspection</label><input id="inspectionDate" type="date" required></div>
 <div class="wide"><label>Cleanliness</label><div id="cleanlinessChoices" class="choice-grid" role="group" aria-label="Cleanliness rating"></div><input id="inspectionCleanliness" type="hidden" required></div>
-<div class="wide"><h3>Registers Status</h3><label>The Registers are complete</label><div id="registersCompleteChoices" class="choice-grid two" role="group" aria-label="The Registers are complete"><button type="button" class="choice" data-value="Yes">Yes</button><button type="button" class="choice" data-value="No">No</button></div><input id="inspectionRegistersComplete" type="hidden" required></div>
+<div class="wide"><h3>Registers Status</h3><p>The Registers are complete</p></div>
 <div class="wide"><label>Register Type</label><div id="inspectionRegisters" class="grid"></div></div>
 <div class="wide"><label>Instructions Given</label><input id="inspectionInstructions" placeholder="Enter instructions given"></div>
 </div>
@@ -397,19 +397,19 @@ document.addEventListener('change',e=>{
 });
 document.getElementById('inspectionForm').addEventListener('submit',e=>{
  e.preventDefault();
- const cleanliness=val('inspectionCleanliness'),registersComplete=val('inspectionRegistersComplete'),registers={};
+ const cleanliness=val('inspectionCleanliness'),registers={};
  INSPECTION_ITEMS.forEach((name,i)=>{const chosen=document.querySelector(`.register-choice[data-item="${i}"].selected`);registers[name]=chosen?chosen.dataset.value:'';});
  const manualName=(document.getElementById('inspectionManualName').value||'').trim(),manualValue=val('inspectionManualValue');
  if(manualName)registers[manualName]=manualValue||'';
- if(!cleanliness||!registersComplete||INSPECTION_ITEMS.some(n=>!registers[n])||(manualName&&!manualValue)){alert('Please select cleanliness, register completion status, and Yes/No for each register type.');return;}
- inspectionRecords.push({id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,registersComplete,registers,instructions:val('inspectionInstructions'),createdBy:loggedStaff});
+ if(!cleanliness||INSPECTION_ITEMS.some(n=>!registers[n])||(manualName&&!manualValue)){alert('Please select cleanliness and Yes/No for each register type.');return;}
+ inspectionRecords.push({id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,registers,instructions:val('inspectionInstructions'),createdBy:loggedStaff});
  save();renderMyInspections();e.target.reset();initInspectionForm();alert('Inspection saved.');
 });
 function renderMyInspections(){
  const t=document.getElementById('myInspections');if(!t)return;
  const a=inspectionRecords.filter(r=>r.createdBy===loggedStaff);
- t.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Registers Status</th><th>Register Type</th><th>Instructions</th><th>Actions</th></tr>'+
- (a.length?a.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.registersComplete||'')}</td><td>${Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>')}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspection('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" class="muted">No inspections submitted.</td></tr>');
+ t.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Register Type</th><th>Instructions</th><th>Actions</th></tr>'+
+ (a.length?a.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>')}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspection('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" class="muted">No inspections submitted.</td></tr>');
 }
 function editInspection(id){
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
