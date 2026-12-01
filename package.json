@@ -2,7 +2,7 @@
   "name": "vms-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Capacitor 8 Android 16 wrapper for Vaccine Management System (Google Play target API 36)",
+  "description": "Capacitor 8 native Android application for VMS, targeting Android 16 API 36",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
