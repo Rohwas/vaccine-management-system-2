@@ -16,9 +16,6 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,11 +28,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
       - name: Install Android SDK platform 37
-        run: |
-          echo "$ANDROID_HOME/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
-          yes | "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" --install "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+        run: sdkmanager --install "platforms;android-37" "build-tools;37.0.0"
       - name: Install JavaScript dependencies
         run: npm install
       - name: Generate native Android project
