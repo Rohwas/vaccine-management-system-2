@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "login") {
       if (!validUsername(username) || !validPin(pin)) return reply({ error: "Enter a valid username and four-digit PIN." }, 400);
-      const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+      const ip = req.headers.get("cf-connecting-ip") || "unknown";
       const attemptKey = await sha256(ip + "|" + username);
       const { data: locked, error: lockError } = await admin.rpc("vms_auth_is_locked", { p_attempt_key: attemptKey });
       if (lockError) throw lockError;
