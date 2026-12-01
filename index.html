@@ -459,6 +459,7 @@ function renderMine(){
   document.getElementById('myRecords').innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Action</th></tr>'+
     (a.length?a.map(r=>{const canDelete=staffRecordDeleteAllowed(r);return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td>${canDelete?`<button type="button" class="danger" onclick="deleteMyRecord('${esc(r.id)}')">Delete</button>`:'<span class="muted">Expired — Admin only</span>'}</td></tr>`}).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
 }
+setInterval(()=>{if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))renderMine()},15000);
 function deleteMyRecord(id){
   let rec=records.find(r=>String(r.id)===String(id)&&r.createdBy===loggedStaff);
   if(!rec)return;
