@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#850d32"/><stop offset="1" stop-color="#3e0717"/></linearGradient><linearGradient id="gold"><stop stop-color="#ffe58b"/><stop offset="1" stop-color="#d99b20"/></linearGradient></defs>
+<rect width="512" height="512" rx="92" fill="url(#g)"/>
+<path d="M256 38 438 106v143c0 112-77 185-182 225C151 434 74 361 74 249V106z" fill="none" stroke="url(#gold)" stroke-width="18"/>
+<path d="M224 112h64v63h63v64h-63v63h-64v-63h-63v-64h63z" fill="#fff"/>
+<rect x="213" y="220" width="86" height="142" rx="18" fill="#eaf7ff" stroke="#163b59" stroke-width="10"/>
+<rect x="225" y="198" width="62" height="28" rx="7" fill="#b9d9ed" stroke="#163b59" stroke-width="8"/>
+<path d="M218 282h76v50h-76z" fill="#29a5d8"/><path d="M246 295h20v22h-20z" fill="#fff"/>
+<path d="M320 248 370 190l20 18-50 58z" fill="#d8f0ff" stroke="#163b59" stroke-width="8"/>
+<path d="m369 190 20-26 22 18-21 26z" fill="#27a7df"/>
+<path d="M256 375v25" stroke="url(#gold)" stroke-width="12" stroke-linecap="round"/>
+<text x="256" y="454" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" font-weight="900" fill="#fff" letter-spacing="5">VMS</text>
+</svg>
