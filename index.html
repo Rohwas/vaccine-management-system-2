@@ -815,11 +815,28 @@ function renderLeaveAdmin(c){
  const rows=staffList.map(st=>{const av=leaveUsed(st),rem=25-av;return {st,av,rem,hospital:leaveRecords.find(r=>r.staff===st)?.hospital||Object.keys(HOSPITAL_STAFF).find(h=>(HOSPITAL_STAFF[h]||[]).includes(st))||Object.keys(config.hospitalStaff).find(h=>(config.hospitalStaff[h]||[]).includes(st))||''}});
  c.innerHTML=`<h3>Leave Count Summary</h3><p class="muted">Annual entitlement: 25 days. Pending and approved leave applications count against the balance; disapproved or deleted applications restore the balance.</p><div class="actions"><button class="secondary" onclick="window.print()">Print Leave Summary</button></div><div class="tablewrap"><table><tr><th>CVD / Hospital</th><th>Name of Staff</th><th>Total Leaves</th><th>Availed / Reserved</th><th>Remaining Balance</th></tr>${rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.st)}</td><td>25</td><td>${r.av}</td><td class="${r.rem<0?'negative':'positive'}">${r.rem}</td></tr>`).join('')}</table></div><h3 style="margin-top:20px">Leave Applications — Approval / Instructions / Edit / Delete</h3><div class="tablewrap"><table><tr><th>CVD</th><th>Staff</th><th>Start</th><th>End</th><th>Days</th><th>Reason</th><th>Status</th><th>Admin Instructions</th><th>Actions</th></tr>${leaveRecords.length?leaveRecords.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td><select id="leaveStatus_${esc(r.id)}"><option ${(r.status||'Pending')==='Pending'?'selected':''}>Pending</option><option ${r.status==='Approved'?'selected':''}>Approved</option><option ${r.status==='Disapproved'?'selected':''}>Disapproved</option></select></td><td><input id="leaveInstruction_${esc(r.id)}" value="${esc(r.adminInstruction||'')}" placeholder="Instruction for staff"></td><td><button onclick="saveLeaveAdmin('${esc(r.id)}')">Save</button><button onclick="editLeave('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteLeave('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center">No leave applications yet.</td></tr>'}</table></div><div class="actions"><button onclick="saveLeaveData()">Save Leave Data</button><button class="secondary" onclick="window.print()">Print</button></div>`;
 }
-function saveLeaveAdmin(id){
+async function saveLeaveAdmin(id){
  const r=leaveRecords.find(x=>String(x.id)===String(id));if(!r)return;
  const status=val('leaveStatus_'+id),instruction=val('leaveInstruction_'+id).trim();
  if(!['Pending','Approved','Disapproved'].includes(status)){alert('Select a valid leave status.');return}
- r.status=status;r.adminInstruction=instruction;save();renderAdmin();
+ const previous={status:r.status||'Pending',adminInstruction:r.adminInstruction||''};
+ r.status=status;r.adminInstruction=instruction;
+ save();setCloudStatus('Saving leave decision to shared database…');
+ try{
+  await cloudSyncQueue;
+  await cloudSync();
+  if(!r._dbId)throw new Error('The leave application has no shared database record ID.');
+  const saved=await cloudRequest('/rest/v1/vms_records?select=id,data&id=eq.'+encodeURIComponent(r._dbId));
+  if(!saved.length||String(saved[0].data?.status||'Pending')!==status||String(saved[0].data?.adminInstruction||'')!==instruction){
+   throw new Error('The shared database did not confirm the leave decision. Please try Save again.');
+  }
+  renderAdmin();setCloudStatus('Leave decision and instructions saved to the shared database.');
+  alert('Leave status and admin instructions have been saved. The staff member will receive the update on their next refresh (automatic check every 20 seconds).');
+ }catch(err){
+  Object.assign(r,previous);save();
+  setCloudStatus(err.message||'Could not save leave decision.',true);
+  renderAdmin();alert('Leave decision was not confirmed in the shared database: '+(err.message||'Please try again.'));
+ }
 }
 function editLeave(id){
  const r=leaveRecords.find(x=>String(x.id)===String(id));if(!r)return;
