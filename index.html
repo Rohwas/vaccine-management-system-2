@@ -231,21 +231,25 @@ async function syncCloudKind(kind,array){
    await cloudRequest('/rest/v1/vms_records?id=eq.'+encodeURIComponent(old._dbId),{method:'DELETE'});
   }
  }
- const changed=[];
  for(const item of array){
+  const old=previous.find(r=>String(r.id)===String(item.id));
+  if(old&&old._dbId&&cloudRecordSignature(old)===cloudRecordSignature(item))continue;
   if(!item._dbId)item._dbId=crypto.randomUUID();
   if(!item._createdById)item._createdById=authSession.user.id;
-  const old=previous.find(r=>String(r.id)===String(item.id));
-  if(!old||cloudRecordSignature(old)!==cloudRecordSignature(item)||!old._dbId){
-   changed.push({id:item._dbId,kind,cvd:item.hospital||item.cvd||currentProfile.cvd||'Unknown',
-    data:cleanCloudRecord(item),created_by:item._createdById});
+  const payload={kind,cvd:item.hospital||item.cvd||currentProfile.cvd||'Unknown',data:cleanCloudRecord(item)};
+  if(old&&old._dbId){
+   // Update existing rows with PATCH. POST+upsert invokes the INSERT RLS check
+   // on conflict, which correctly rejects rows originally created by another user.
+   await cloudRequest('/rest/v1/vms_records?id=eq.'+encodeURIComponent(old._dbId),{
+    method:'PATCH',headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+    body:JSON.stringify(payload)
+   });
+  }else{
+   await cloudRequest('/rest/v1/vms_records',{
+    method:'POST',headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+    body:JSON.stringify({...payload,id:item._dbId,created_by:item._createdById})
+   });
   }
- }
- if(changed.length){
-  await cloudRequest('/rest/v1/vms_records?on_conflict=id',{
-   method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},
-   body:JSON.stringify(changed)
-  });
  }
  cloudSnapshots[kind]=array.map(r=>({...r}));
 }
