@@ -96,13 +96,12 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div><label>Total Annual Leaves</label><input id="leaveEntitlement" value="25" readonly></div>
 <div><label>Start Date</label><input id="leaveStart" type="date" required></div>
 <div><label>End Date</label><input id="leaveEnd" type="date" required></div>
-<div><label>Number of Days</label><input id="leaveDays" type="number" readonly></div>
+<div><label>Number of Days (auto calculated)</label><input id="leaveDays" type="number" readonly></div>
 <div class="wide"><label>Reason</label><input id="leaveReason" required placeholder="Enter reason for leave"></div>
-<div><label>Days to be Subtracted</label><input id="leaveSubtract" readonly></div>
-<div><label>Remaining Leave Balance</label><input id="leaveRemaining" readonly></div>
+<div><label>Balance</label><input id="leaveRemaining" readonly></div>
 </div><div class="actions"><button type="submit">Submit Leave</button><button type="reset" class="secondary">Clear</button></div>
 </form>
-<div class="notice">Leave is counted inclusively, including both the start and end dates. Each staff member has 25 annual leave days.</div>
+<div class="notice">Annual entitlement is 25 days. Number of days is calculated automatically from the start and end dates, including both dates. Staff can delete their own submission within 60 minutes; after that, only the administrator can delete it.</div>
 <h3>My Leave Applications</h3><div class="tablewrap"><table id="myLeaveTable"></table></div>
 </section>
 <section id="admin" class="panel hidden">
@@ -736,52 +735,80 @@ function saveDiaryData(){save();alert('Monthly Diary data saved on this device.'
 
 // Leave management
 function initLeaveForm(){
-  opts('leaveHospital',allHospitals(),currentProfile?.role!=='staff');if(currentProfile?.role==='staff')document.getElementById('leaveHospital').value=currentProfile.cvd;fillLeaveStaff(currentProfile?.staff_name);
-  const today=new Date().toISOString().slice(0,10);
-  document.getElementById('leaveStart').value=today;document.getElementById('leaveEnd').value=today;
-  updateLeaveCalculation();
+ opts('leaveHospital',allHospitals(),currentProfile?.role!=='staff');
+ if(currentProfile?.role==='staff')document.getElementById('leaveHospital').value=currentProfile.cvd;
+ fillLeaveStaff(currentProfile?.staff_name);
+ const today=new Date().toISOString().slice(0,10);
+ document.getElementById('leaveStart').value=today;document.getElementById('leaveEnd').value=today;
+ updateLeaveCalculation();
 }
 function fillLeaveStaff(selected){
-  const h=val('leaveHospital'),el=document.getElementById('leaveStaff');
-  const names=currentProfile?.role==='staff'?[currentProfile.staff_name||currentProfile.display_name||currentProfile.username]:staffForHospital(h);
-  el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');
-  if(selected&&names.includes(selected))el.value=selected;else if(names.length)el.selectedIndex=0;
-  updateLeaveCalculation();
+ const h=val('leaveHospital'),el=document.getElementById('leaveStaff');
+ const names=currentProfile?.role==='staff'?[currentProfile.staff_name||currentProfile.display_name||currentProfile.username]:staffForHospital(h);
+ el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');
+ if(selected&&names.includes(selected))el.value=selected;else if(names.length)el.selectedIndex=0;
+ updateLeaveCalculation();
 }
 function leaveDaysBetween(a,b){if(!a||!b)return 0;const start=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00');if(end<start)return 0;return Math.floor((end-start)/86400000)+1}
-function leaveUsed(staff,excludeId){return leaveRecords.filter(r=>r.staff===staff&&String(r.id)!==String(excludeId||'')).reduce((n,r)=>n+Number(r.days||0),0)}
+function leaveUsed(staff,excludeId){return leaveRecords.filter(r=>r.staff===staff&&String(r.id)!==String(excludeId||'')&&r.status!=='Disapproved').reduce((n,r)=>n+Number(r.days||0),0)}
 function updateLeaveCalculation(){
  const staff=val('leaveStaff'),days=leaveDaysBetween(val('leaveStart'),val('leaveEnd'));
  const used=staff?leaveUsed(staff):0,remaining=25-used-days;
  document.getElementById('leaveDays').value=days||'';
- document.getElementById('leaveSubtract').value=days||'';
  document.getElementById('leaveRemaining').value=staff?remaining:'';
  document.getElementById('leaveRemaining').style.color=remaining<0?'#c00024':'';
 }
 document.addEventListener('change',e=>{
  if(e.target.id==='leaveHospital')fillLeaveStaff();
  if(e.target.id==='leaveStaff'&&e.target.value==='__manual'){
-   const name=prompt('Enter staff name:');if(name&&name.trim()){
-     const h=val('leaveHospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),name.trim()];save();fillLeaveStaff(name.trim());
-   }else fillLeaveStaff();
+  const name=prompt('Enter staff name:');if(name&&name.trim()){const h=val('leaveHospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),name.trim()];save();fillLeaveStaff(name.trim());}else fillLeaveStaff();
  }
  if(['leaveStaff','leaveStart','leaveEnd'].includes(e.target.id))updateLeaveCalculation();
 });
 document.getElementById('leaveForm').addEventListener('submit',e=>{
- e.preventDefault();const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reason=val('leaveReason').trim();
+ e.preventDefault();
+ const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reason=val('leaveReason').trim();
  if(!staff||staff==='__manual'||!days||!reason){alert('Please complete all leave details and check the date range.');return}
  if(leaveUsed(staff)+days>25){alert('Insufficient leave balance. This application exceeds the remaining balance.');return}
- leaveRecords.push({id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,createdBy:loggedStaff,createdAt:new Date().toISOString()});save();renderMyLeaves();updateLeaveCalculation();alert('Leave application submitted and balance updated.');
+ leaveRecords.push({id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()});
+ save();renderMyLeaves();updateLeaveCalculation();e.target.reset();initLeaveForm();alert('Leave application submitted for admin approval.');
 });
-function renderMyLeaves(){const t=document.getElementById('myLeaveTable');if(!t)return;const a=leaveRecords.filter(r=>r.createdBy===loggedStaff);t.innerHTML='<tr><th>CVD</th><th>Staff</th><th>Start</th><th>End</th><th>Days</th><th>Reason</th><th>Remaining</th></tr>'+(a.length?a.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${esc(r.reason)}</td><td>${25-leaveUsed(r.staff)}</td></tr>`).join(''):'<tr><td colspan="7" class="muted" style="text-align:center">No leave applications submitted.</td></tr>')}
+function staffCanDeleteLeave(r){const created=Date.parse(r.createdAt||'');return Number.isFinite(created)&&Date.now()-created<=60*60*1000}
+function deleteMyLeave(id){
+ const r=leaveRecords.find(x=>String(x.id)===String(id)&&x.createdBy===loggedStaff);if(!r)return;
+ if(!staffCanDeleteLeave(r)){alert('The 60-minute deletion period has expired. Please ask the administrator to delete this record.');return}
+ if(!confirm('Delete this leave application? The leave balance will be restored.'))return;
+ leaveRecords=leaveRecords.filter(x=>String(x.id)!==String(id));save();renderMyLeaves();updateLeaveCalculation();
+}
+function renderMyLeaves(){
+ const t=document.getElementById('myLeaveTable');if(!t)return;
+ const a=leaveRecords.filter(r=>r.createdBy===loggedStaff);
+ t.innerHTML='<tr><th>CVD</th><th>Staff</th><th>Start Date</th><th>End Date</th><th>Days</th><th>Reason</th><th>Balance</th><th>Status</th><th>Admin Instructions</th><th>Actions</th></tr>'+
+ (a.length?a.map(r=>{const balance=25-leaveUsed(r.staff);return `<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td>${balance}</td><td>${esc(r.status||'Pending')}</td><td>${esc(r.adminInstruction||'')}</td><td>${staffCanDeleteLeave(r)?`<button class="danger" onclick="deleteMyLeave('${esc(r.id)}')">Delete</button>`:'Admin only'}</td></tr>`}).join(''):'<tr><td colspan="10" class="muted" style="text-align:center">No leave applications submitted.</td></tr>');
+}
 function renderLeaveAdmin(c){
  const staffList=[...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...leaveRecords.map(r=>r.staff)])];
  const rows=staffList.map(st=>{const av=leaveUsed(st),rem=25-av;return {st,av,rem,hospital:leaveRecords.find(r=>r.staff===st)?.hospital||Object.keys(HOSPITAL_STAFF).find(h=>(HOSPITAL_STAFF[h]||[]).includes(st))||Object.keys(config.hospitalStaff).find(h=>(config.hospitalStaff[h]||[]).includes(st))||''}});
- c.innerHTML=`<h3>Leave Count Summary</h3><p class="muted">Annual entitlement: 25 days per staff member. Availed days are calculated from submitted leave applications.</p><div class="actions"><button class="secondary" onclick="window.print()">Print Leave Summary</button></div><div class="tablewrap"><table><tr><th>CVD / Hospital</th><th>Name of Staff</th><th>Total Leaves</th><th>Availed Leaves</th><th>Remaining Balance</th></tr>${rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.st)}</td><td>25</td><td>${r.av}</td><td class="${r.rem<0?'negative':'positive'}">${r.rem}</td></tr>`).join('')}</table></div><h3 style="margin-top:20px">Leave Applications — Edit / Delete</h3><div class="tablewrap"><table><tr><th>CVD</th><th>Staff</th><th>Start Date</th><th>End Date</th><th>Reason</th><th>Remaining</th><th>Actions</th></tr>${leaveRecords.length?leaveRecords.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${esc(r.reason)}</td><td>${25-leaveUsed(r.staff)}</td><td><button onclick="editLeave('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteLeave('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted" style="text-align:center">No leave applications yet.</td></tr>'}</table></div><div class="actions"><button onclick="saveLeaveData()">Save Leave Data</button><button class="secondary" onclick="window.print()">Print</button></div>`;
+ c.innerHTML=`<h3>Leave Count Summary</h3><p class="muted">Annual entitlement: 25 days. Pending and approved leave applications count against the balance; disapproved or deleted applications restore the balance.</p><div class="actions"><button class="secondary" onclick="window.print()">Print Leave Summary</button></div><div class="tablewrap"><table><tr><th>CVD / Hospital</th><th>Name of Staff</th><th>Total Leaves</th><th>Availed / Reserved</th><th>Remaining Balance</th></tr>${rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.st)}</td><td>25</td><td>${r.av}</td><td class="${r.rem<0?'negative':'positive'}">${r.rem}</td></tr>`).join('')}</table></div><h3 style="margin-top:20px">Leave Applications — Approval / Instructions / Edit / Delete</h3><div class="tablewrap"><table><tr><th>CVD</th><th>Staff</th><th>Start</th><th>End</th><th>Days</th><th>Reason</th><th>Status</th><th>Admin Instructions</th><th>Actions</th></tr>${leaveRecords.length?leaveRecords.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td><select id="leaveStatus_${esc(r.id)}"><option ${(r.status||'Pending')==='Pending'?'selected':''}>Pending</option><option ${r.status==='Approved'?'selected':''}>Approved</option><option ${r.status==='Disapproved'?'selected':''}>Disapproved</option></select></td><td><input id="leaveInstruction_${esc(r.id)}" value="${esc(r.adminInstruction||'')}" placeholder="Instruction for staff"></td><td><button onclick="saveLeaveAdmin('${esc(r.id)}')">Save</button><button onclick="editLeave('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteLeave('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center">No leave applications yet.</td></tr>'}</table></div><div class="actions"><button onclick="saveLeaveData()">Save Leave Data</button><button class="secondary" onclick="window.print()">Print</button></div>`;
 }
-function editLeave(id){const r=leaveRecords.find(x=>String(x.id)===String(id));if(!r)return;const start=prompt('Start date (YYYY-MM-DD):',r.start);if(start===null)return;const end=prompt('End date (YYYY-MM-DD):',r.end);if(end===null)return;const reason=prompt('Reason:',r.reason);if(reason===null)return;const days=leaveDaysBetween(start,end);if(!days){alert('Invalid date range.');return}if(leaveUsed(r.staff,r.id)+days>25){alert('This edit exceeds the 25-day entitlement.');return}Object.assign(r,{start,end,days,reason:reason.trim()});save();renderAdmin()}
+function saveLeaveAdmin(id){
+ const r=leaveRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const status=val('leaveStatus_'+id),instruction=val('leaveInstruction_'+id).trim();
+ if(!['Pending','Approved','Disapproved'].includes(status)){alert('Select a valid leave status.');return}
+ r.status=status;r.adminInstruction=instruction;save();renderAdmin();
+}
+function editLeave(id){
+ const r=leaveRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const start=prompt('Start date (YYYY-MM-DD):',r.start);if(start===null)return;
+ const end=prompt('End date (YYYY-MM-DD):',r.end);if(end===null)return;
+ const reason=prompt('Reason:',r.reason);if(reason===null)return;
+ const days=leaveDaysBetween(start,end);if(!days){alert('Invalid date range.');return}
+ if(leaveUsed(r.staff,r.id)+days>25){alert('This edit exceeds the 25-day entitlement.');return}
+ Object.assign(r,{start,end,days,reason:reason.trim()});save();renderAdmin();
+}
 function deleteLeave(id){if(!confirm('Delete this leave application? The days will be restored to the staff balance.'))return;leaveRecords=leaveRecords.filter(r=>String(r.id)!==String(id));save();renderAdmin()}
-function saveLeaveData(){save();alert('Leave data saved on this device.')}
+function saveLeaveData(){save();alert('Leave data saved to the shared VMS database.')}
+
 
 fill();
 </script></body></html>
