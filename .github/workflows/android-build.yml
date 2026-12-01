@@ -36,6 +36,8 @@ jobs:
         run: npx cap add android
       - name: Sync VMS web application
         run: npx cap sync android
+      - name: Generate VMS launcher icons
+        run: npm run android:icons
       - name: Build installable debug APK and release AAB
         working-directory: android
         run: |
