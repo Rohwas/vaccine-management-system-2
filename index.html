@@ -26,8 +26,6 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="home">
 <button class="tile" onclick="showLogin('staff')"><span>👨‍⚕️</span>Field Staff</button>
 <button class="tile" onclick="showLogin('admin')"><span>🛡️</span>Admin</button>
-<button class="tile" onclick="showLogin('leave')"><span>🗓️</span>Leave</button>
-<button class="tile" onclick="showLogin('staff')"><span>📋</span>Inspections</button>
 </div>
 <p class="muted" style="text-align:center;margin-top:18px">Shared VMS · Sign in to access records across devices</p>
 </section>
@@ -41,7 +39,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </section>
 <section id="staff" class="panel hidden">
 <div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
-<div class="actions"><button type="button" onclick="showStaffArea('vaccine')">💉 Vaccine Records</button><button type="button" onclick="showStaffArea('inspection')">📋 Inspections</button><button type="button" onclick="showStaffArea('diary')">📔 Monthly Diary</button></div>
+<div class="actions"><button type="button" onclick="showStaffArea('vaccine')">💉 Vaccine Records</button><button type="button" onclick="showStaffArea('inspection')">📋 Inspections</button><button type="button" onclick="showStaffArea('leave')">🗓️ Leave Application</button><button type="button" onclick="showStaffArea('diary')">📔 Monthly Diary</button></div>
 <div id="staffVaccineArea">
 <form id="entryForm">
 <div class="grid">
@@ -89,7 +87,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </div>
 </section>
 <section id="leave" class="panel hidden">
-<div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
+<div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="showStaffArea('vaccine')">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
 <form id="leaveForm">
 <div class="grid">
 <div><label>CVD / Hospital</label><select id="leaveHospital" required></select></div>
@@ -348,11 +346,19 @@ document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefa
 
 const INSPECTION_ITEMS=['Medicine Stock','Daily Expenditure','Sera Vaccine','Vaccine Inoculation','Ledger Book','Movement','Tree Plantation','Leave Count'];
 function showStaffArea(which){
+ if(which==='leave'){
+  document.getElementById('staff').classList.add('hidden');
+  document.getElementById('leave').classList.remove('hidden');
+  document.getElementById('leaveBadge').textContent=loggedStaff;
+  initLeaveForm();renderMyLeaves();return;
+ }
+ document.getElementById('leave').classList.add('hidden');
+ document.getElementById('staff').classList.remove('hidden');
  document.getElementById('staffVaccineArea').classList.toggle('hidden',which!=='vaccine');
  document.getElementById('staffInspectionArea').classList.toggle('hidden',which!=='inspection');
-  document.getElementById('staffDiaryArea').classList.toggle('hidden',which!=='diary');
+ document.getElementById('staffDiaryArea').classList.toggle('hidden',which!=='diary');
  if(which==='inspection'){initInspectionForm();renderMyInspections();}
-  if(which==='diary'){initDiaryForm();renderMyDiary();}
+ if(which==='diary'){initDiaryForm();renderMyDiary();}
 }
 function fillInspectionStaff(selected){
  const h=val('inspectionHospital'),el=document.getElementById('inspectionStaff');
@@ -721,7 +727,7 @@ function initLeaveForm(){
 }
 function fillLeaveStaff(selected){
   const h=val('leaveHospital'),el=document.getElementById('leaveStaff');
-  const names=staffForHospital(h);
+  const names=currentProfile?.role==='staff'?[currentProfile.staff_name||currentProfile.display_name||currentProfile.username]:staffForHospital(h);
   el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');
   if(selected&&names.includes(selected))el.value=selected;else if(names.length)el.selectedIndex=0;
   updateLeaveCalculation();
