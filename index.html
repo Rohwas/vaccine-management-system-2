@@ -207,6 +207,7 @@ async function cloudLoadData(){
   }
  }
  records=remote.records;inspectionRecords=remote.inspectionRecords;leaveRecords=remote.leaveRecords;diaryRecords=remote.diaryRecords;
+ invalidateVaccineTotals();
  if(settings.length)config=safeConfig(settings[0].value);
  else config=currentProfile.role==='admin'?local.config:safeConfig({});
  config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
@@ -290,7 +291,16 @@ function checkStaffIdle(){if(role!=='staff')return;const last=Number(localStorag
 function startStaffIdleTimer(){stopStaffIdleTimer();touchStaffActivity();staffIdleTimer=setInterval(checkStaffIdle,15000)}
 ['pointerdown','keydown','touchstart','scroll','input','change'].forEach(evt=>document.addEventListener(evt,()=>{if(role==='staff')touchStaffActivity()},{passive:true}));
 document.addEventListener('visibilitychange',()=>{if(role==='staff'&&!document.hidden)checkStaffIdle()});
+let vaccineTotalsCache=null;
+function invalidateVaccineTotals(){vaccineTotalsCache=null;}
+function getVaccineTotals(){
+ if(vaccineTotalsCache)return vaccineTotalsCache;
+ const totals=new Map();
+ for(const r of records){const key=JSON.stringify([r.staff||'',r.vaccine||'',r.type||'',r.month||'',r.hospital||'']);totals.set(key,(totals.get(key)||0)+(Number(r.doses)||0));}
+ vaccineTotalsCache=totals;return totals;
+}
 function save(){
+ invalidateVaccineTotals();
  localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
  localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
  if(authSession&&currentProfile){cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync()).catch(err=>{console.error(err);setCloudStatus(err.message||'Could not sync changes.',true);});}
@@ -464,7 +474,7 @@ function renderMine(){
   document.getElementById('myRecords').innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Action</th></tr>'+
     (a.length?a.map(r=>{const canDelete=staffRecordDeleteAllowed(r);return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td>${canDelete?`<button type="button" class="danger" onclick="deleteMyRecord('${esc(r.id)}')">Delete</button>`:'<span class="muted">Expired — Admin only</span>'}</td></tr>`}).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
 }
-setInterval(()=>{if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))renderMine()},15000);
+setInterval(()=>{if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))renderMine()},60000);
 function deleteMyRecord(id){
   let rec=records.find(r=>String(r.id)===String(id)&&r.createdBy===loggedStaff);
   if(!rec)return;
@@ -477,7 +487,11 @@ function deleteMyRecord(id){
   if(!document.getElementById('admin').classList.contains('hidden'))renderAdmin();
 }
 function tab(t,b){activeTab=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
-function sum(staff,vaccine,type,month,hospital){return records.filter(r=>(!staff||r.staff===staff)&&(!vaccine||r.vaccine===vaccine)&&r.type===type&&(!month||r.month===month)&&(!hospital||r.hospital===hospital)).reduce((a,r)=>a+r.doses,0)}
+function sum(staff,vaccine,type,month,hospital){
+ const totals=getVaccineTotals();let n=0;
+ for(const [key,value] of totals){const a=JSON.parse(key);if((!staff||a[0]===staff)&&(!vaccine||a[1]===vaccine)&&a[2]===type&&(!month||a[3]===month)&&(!hospital||a[4]===hospital))n+=value;}
+ return n;
+}
 function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...records.map(r=>r.staff)])]}
 function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
 function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine)])]}
