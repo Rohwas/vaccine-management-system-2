@@ -22,7 +22,7 @@ jobs:
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
@@ -33,7 +33,7 @@ jobs:
         with:
           packages: ''
       - name: Install Android SDK platform 37
-        run: sdkmanager --channel=3 --install "platforms;android-37" "build-tools;37.0.0"
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
       - name: Install JavaScript dependencies
         run: npm install
       - name: Generate native Android project
