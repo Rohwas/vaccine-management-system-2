@@ -140,6 +140,26 @@ Deno.serve(async (req: Request) => {
       }
       return reply({ ok: true, message: "Staff account created." });
     }
+    if (action === "update_staff") {
+      const displayName = String(body.display_name || "").trim();
+      const cvd = String(body.cvd || "").trim();
+      const staffName = String(body.staff_name || "").trim();
+      if (!validUsername(username) || !displayName || !cvd || !staffName) {
+        return reply({ error: "Enter the account username, display name, CVD and staff name." }, 400);
+      }
+      const { data: existingCvd, error: cvdError } = await admin.from("cvds").select("name").eq("name", cvd).maybeSingle();
+      if (cvdError) throw cvdError;
+      if (!existingCvd) return reply({ error: "Select a valid CVD / hospital." }, 400);
+      const { data: target, error: targetError } = await admin.from("profiles")
+        .select("id, role").eq("username", username).maybeSingle();
+      if (targetError) throw targetError;
+      if (!target || target.role !== "staff") return reply({ error: "Staff account not found." }, 404);
+      const { error } = await admin.from("profiles").update({
+        display_name: displayName, staff_name: staffName, cvd,
+      }).eq("id", target.id);
+      if (error) throw error;
+      return reply({ ok: true, message: "Staff account details updated." });
+    }
     if (action === "set_pin") {
       if (!validUsername(username) || !validPin(pin)) return reply({ error: "Enter the account username and a new four-digit PIN." }, 400);
       const { data: target, error: targetError } = await admin.from("profiles").select("id, username").eq("username", username).maybeSingle();
