@@ -239,6 +239,7 @@ async function cloudLoadData(){
 }
 async function syncCloudKind(kind,array){
  const previous=cloudSnapshots[kind]||[];
+ const previousById=new Map(previous.map(r=>[String(r.id),r]));
  const currentIds=new Set(array.map(r=>String(r.id)));
  for(const old of previous){
   if(!currentIds.has(String(old.id))&&old._dbId){
@@ -246,7 +247,7 @@ async function syncCloudKind(kind,array){
   }
  }
  for(const item of array){
-  const old=previous.find(r=>String(r.id)===String(item.id));
+  const old=previousById.get(String(item.id));
   if(old&&old._dbId&&cloudRecordSignature(old)===cloudRecordSignature(item))continue;
   if(!item._dbId)item._dbId=crypto.randomUUID();
   if(!item._createdById)item._createdById=authSession.user.id;
