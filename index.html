@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vaccine Management System</title>
+<style>
+:root{--maroon:#650d25;--dark:#3e0717;--gold:#f0d6a2;--bg:#f5f2f2;--line:#ded6d8}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,Arial;background:var(--bg);color:#241d20}
+header{background:var(--maroon);color:white;padding:22px 16px;text-align:center}header h1{margin:0;font-size:clamp(22px,4vw,32px)}header p{margin:5px 0 0;color:#f3dfe5}
+main{max-width:1250px;margin:22px auto;padding:0 14px}.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;margin:14px 0;box-shadow:0 3px 12px #32101a0b}
+h2,h3{color:var(--maroon);margin:0 0 14px}.home{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:25px}
+.tile{border:0;border-radius:14px;background:var(--maroon);color:white;padding:30px 15px;font-size:20px;font-weight:700;cursor:pointer}.tile span{display:block;font-size:40px;margin-bottom:10px}
+button{background:var(--maroon);color:white;border:0;border-radius:8px;padding:10px 15px;cursor:pointer;font-weight:600;margin:3px}button.secondary{background:#6d6266}button.danger{background:#a51e32}button:disabled{opacity:.5}
+input,select{padding:10px;border:1px solid #cfc4c8;border-radius:7px;background:white;min-width:0;width:100%;font:inherit}
+label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+.hidden{display:none!important}.muted{color:#71676b;font-size:13px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tablewrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{border:1px solid var(--line);padding:7px 9px;text-align:right}th{background:#f0e4e8;color:#4d1022;position:sticky;top:0;z-index:1}th:first-child,td:first-child{text-align:left}td input{min-width:75px;padding:6px}td select{min-width:110px;padding:6px}.negative{color:#c00024;background:#ffe2e5;font-weight:700}.positive{color:#087a37;background:#ddf7e6;font-weight:700}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#8c6571}.tabs button.active{background:var(--dark)}.notice{background:#fff7e5;padding:10px;border-left:4px solid #c58b2a;border-radius:5px;margin:10px 0}.pill{background:#f3e4e9;color:#65112a;border-radius:20px;padding:4px 9px;font-size:12px}.err{color:#c00024;font-size:13px;font-weight:600}
+ .wide{grid-column:1/-1}.choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-top:6px}.choice-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{margin:0;background:#fff;color:var(--maroon);border:2px solid #d7c3ca;border-radius:9px;padding:12px 8px;font-weight:700;min-height:46px}.choice.selected{background:var(--maroon);border-color:var(--maroon);color:#fff;box-shadow:0 0 0 2px #f0d6a2 inset}.choice:focus-visible{outline:3px solid #d9a84d;outline-offset:2px}
+@media(max-width:600px){main{padding:0 9px}.panel{padding:13px}header{padding:18px 10px}.choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.choice-grid.two{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p></header>
+<main>
+<section id="home" class="panel">
+<h2 style="text-align:center">Welcome</h2>
+<div class="home">
+<button class="tile" onclick="showLogin('staff')"><span>👨‍⚕️</span>Field Staff</button>
+<button class="tile" onclick="showLogin('admin')"><span>🛡️</span>Admin</button>
+<button class="tile" onclick="showLogin('leave')"><span>🗓️</span>Leave</button>
+<button class="tile" onclick="showLogin('staff')"><span>📋</span>Inspections</button>
+<button class="tile" onclick="showLogin('staff')"><span>📔</span>Monthly Diary</button>
+</div>
+<p class="muted" style="text-align:center;margin-top:18px">Browser-based HTML app · Records are saved in this browser on this device</p>
+</section>
+<section id="login" class="panel hidden">
+<div class="topbar"><h2 id="loginTitle">Login</h2><button class="secondary" onclick="goHome()">Back</button></div>
+<form id="loginForm" onsubmit="event.preventDefault();login()">
+<div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username"></div><div><label>PIN / Password</label><input id="loginPin" type="password" autocomplete="current-password"></div></div>
+<div class="actions"><button type="submit">Login</button><button type="button" class="secondary" onclick="forgot()">Forgot password?</button></div>
+</form>
+<p id="loginMsg" class="err"></p>
+</section>
+<section id="staff" class="panel hidden">
+<div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
+<div class="actions"><button type="button" onclick="showStaffArea('vaccine')">💉 Vaccine Records</button><button type="button" onclick="showStaffArea('inspection')">📋 Inspections</button><button type="button" onclick="showStaffArea('diary')">📔 Monthly Diary</button></div>
+<div id="staffVaccineArea">
+<form id="entryForm">
+<div class="grid">
+<div><label>Hospital / CVD</label><select id="hospital"></select></div>
+<div><label>Staff Name</label><select id="staffName"></select></div>
+<div><label>Month (automatically selected from date)</label><input id="month" type="text" readonly aria-readonly="true"></div>
+<div><label>Date</label><input id="entryDate" type="date" required></div>
+<div class="wide"><label>Vaccine Type — select one</label><div id="vaccineChoices" class="choice-grid" role="group" aria-label="Vaccine type"></div><input id="vaccine" type="hidden" required></div>
+<div class="wide"><label>Transaction Type — select one</label><div id="transactionChoices" class="choice-grid two" role="group" aria-label="Transaction type">
+<button type="button" class="choice transaction-choice" data-value="received">＋ Doses Received</button>
+<button type="button" class="choice transaction-choice" data-value="used">− Doses Used</button>
+</div><input id="transaction" type="hidden" value="received" required></div>
+<div><label>Number of Doses</label><input id="doses" type="number" min="1" step="1" required></div>
+</div><div class="actions"><button type="submit">Submit Record</button><button type="reset" class="secondary">Clear</button></div>
+</form>
+<div class="notice">Your entries appear in the Admin summary. This HTML version saves records in this browser on this device. To share live data across devices, connect a Firebase project using its own configuration.</div>
+<div class="topbar" style="margin-top:14px">
+<h3 style="margin:0">Current Vaccine Balance</h3>
+<div style="min-width:200px"><select id="balanceStaff" onchange="renderStaffBalance(this.value)"></select></div>
+</div>
+<div class="tablewrap" style="margin:10px 0 18px"><table id="staffBalance"></table></div>
+<h3>My submitted records</h3><div class="tablewrap"><table id="myRecords"></table></div>
+</div>
+<div id="staffInspectionArea" class="hidden">
+<h3>Inspection Entry</h3>
+<form id="inspectionForm">
+<div class="grid">
+<div><label>CVD / Hospital</label><select id="inspectionHospital" required></select></div>
+<div><label>Staff Name</label><select id="inspectionStaff" required></select></div>
+<div><label>Date of Inspection</label><input id="inspectionDate" type="date" required></div>
+<div class="wide"><label>Cleanliness</label><div id="cleanlinessChoices" class="choice-grid" role="group" aria-label="Cleanliness rating"></div><input id="inspectionCleanliness" type="hidden" required></div>
+<div class="wide"><label>Registers — mark each item Yes or No</label><div id="inspectionRegisters" class="grid"></div></div>
+<div class="wide"><label>Instructions Given</label><input id="inspectionInstructions" placeholder="Enter instructions given"></div>
+</div>
+<div class="actions"><button type="submit">Submit Inspection</button><button type="reset" class="secondary">Clear</button></div>
+</form>
+<h3>My Submitted Inspections</h3><div class="tablewrap"><table id="myInspections"></table></div>
+</div>
+<div id="staffDiaryArea" class="hidden">
+<h3>📔 Monthly Diary Entry</h3>
+<p class="muted">Select a financial year and a month (July to June). Separate forms are available for the selected and previous financial years.</p>
+<div class="grid"><div><label>Select Financial Year</label><select id="diaryStaffYear" onchange="initDiaryForm()"></select></div><div><label>Select Month for Diary Submission (July to June)</label><select id="diaryMonth" onchange="initDiaryForm()"></select></div><div><label>Name of Hospital / CVD</label><select id="diaryHospital"></select></div></div>
+<div id="diaryForms" class="grid"></div>
+<h3 style="margin-top:20px">My Submitted Monthly Diary</h3><div class="tablewrap"><table id="myDiaryRecords"></table></div>
+</div>
+</section>
+<section id="leave" class="panel hidden">
+<div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
+<form id="leaveForm">
+<div class="grid">
+<div><label>CVD / Hospital</label><select id="leaveHospital" required></select></div>
+<div><label>Staff Name</label><select id="leaveStaff" required></select></div>
+<div><label>Total Annual Leaves</label><input id="leaveEntitlement" value="25" readonly></div>
+<div><label>Start Date</label><input id="leaveStart" type="date" required></div>
+<div><label>End Date</label><input id="leaveEnd" type="date" required></div>
+<div><label>Number of Days</label><input id="leaveDays" type="number" readonly></div>
+<div class="wide"><label>Reason</label><input id="leaveReason" required placeholder="Enter reason for leave"></div>
+<div><label>Days to be Subtracted</label><input id="leaveSubtract" readonly></div>
+<div><label>Remaining Leave Balance</label><input id="leaveRemaining" readonly></div>
+</div><div class="actions"><button type="submit">Submit Leave</button><button type="reset" class="secondary">Clear</button></div>
+</form>
+<div class="notice">Leave is counted inclusively, including both the start and end dates. Each staff member has 25 annual leave days.</div>
+<h3>My Leave Applications</h3><div class="tablewrap"><table id="myLeaveTable"></table></div>
+</section>
+<section id="admin" class="panel hidden">
+<div class="topbar"><div><h2>Admin Dashboard</h2><span class="pill">Administrator</span></div><button class="secondary" onclick="logout()">Logout</button></div>
+<div class="tabs">
+<button class="active" data-tab="received" onclick="tab('received',this)">Vaccine Received</button>
+<button data-tab="used" onclick="tab('used',this)">Vaccine Expenditure</button>
+<button data-tab="hospitals" onclick="tab('hospitals',this)">CVD / Hospital Profile</button>
+<button data-tab="records" onclick="tab('records',this)">All Records</button>
+<button data-tab="leaves" onclick="tab('leaves',this)">🗓️ Leave Count</button>
+<button data-tab="inspections" onclick="tab('inspections',this)">📋 Inspections</button>
+<button data-tab="diary" onclick="tab('diary',this)">📔 Monthly Diary</button>
+<button data-tab="settings" onclick="tab('settings',this)">Settings</button>
+</div>
+<div id="adminContent"></div>
+</section>
+</main>
+<script>
+const HOSPITALS=['CVD 135SB','CVD 131NB','CVD 133NB','CVD 129NB','CVD 163NB','CVD 64SB'];
+const STAFF=['M Iqbal','M Ilyas','M Ashraf','Manzoor Hussain','Abdur Rehman','M Umair','M Amir','M Zakir','Shahid Imran'];
+const HOSPITAL_STAFF={'CVD 135SB':['M Zakir'],'CVD 131NB':['M Iqbal','M Ilyas'],'CVD 133NB':['M Ashraf','Manzoor Hussain'],'CVD 163NB':['M Umair','Abdur Rehman'],'CVD 129NB':['Shahid Imran'],'CVD 64SB':['M Amir']};
+const VACCINES=['HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'];
+const MONTHS=['July','August','September','October','November','December','January','February','March','April','May','June'];
+const KEY='vms_records_v1',CFG='vms_config_v1',LEAVE_KEY='vms_leave_records_v1',INSPECTION_KEY='vms_inspection_records_v1',DIARY_KEY='vms_monthly_diary_v1';
+function loadJSON(k,fallback){try{let v=JSON.parse(localStorage.getItem(k)||'null');return v!==null?v:fallback}catch(e){return fallback}}
+let records=loadJSON(KEY,[]);if(!Array.isArray(records))records=[];
+let config=loadJSON(CFG,{});if(!config||typeof config!=='object')config={};
+let leaveRecords=loadJSON(LEAVE_KEY,[]);if(!Array.isArray(leaveRecords))leaveRecords=[];
+let inspectionRecords=loadJSON(INSPECTION_KEY,[]);if(!Array.isArray(inspectionRecords))inspectionRecords=[];
+let diaryRecords=loadJSON(DIARY_KEY,[]);if(!Array.isArray(diaryRecords))diaryRecords=[];
+config.staffUser=config.staffUser||'Wasim';config.staffPin=config.staffPin||'1234';
+config.adminUser=config.adminUser||'Wasim';config.adminPin=config.adminPin||'123@';
+config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
+let role=null,loggedStaff='',activeTab='received';
+const STAFF_IDLE_LIMIT=30*60*1000, STAFF_LAST_ACTIVITY_KEY='vms_staff_last_activity_v1';
+let staffIdleTimer=null;
+function stopStaffIdleTimer(){if(staffIdleTimer){clearInterval(staffIdleTimer);staffIdleTimer=null;}localStorage.removeItem(STAFF_LAST_ACTIVITY_KEY)}
+function touchStaffActivity(){if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))localStorage.setItem(STAFF_LAST_ACTIVITY_KEY,String(Date.now()))}
+function checkStaffIdle(){if(role!=='staff')return;const last=Number(localStorage.getItem(STAFF_LAST_ACTIVITY_KEY)||0);if(last&&Date.now()-last>=STAFF_IDLE_LIMIT){stopStaffIdleTimer();role=null;loggedStaff='';goHome();alert('You have been logged out because there was no activity for 30 minutes. Please log in again.')}}
+function startStaffIdleTimer(){stopStaffIdleTimer();touchStaffActivity();staffIdleTimer=setInterval(checkStaffIdle,15000)}
+['pointerdown','keydown','touchstart','scroll','input','change'].forEach(evt=>document.addEventListener(evt,()=>{if(role==='staff')touchStaffActivity()},{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(role==='staff'&&!document.hidden)checkStaffIdle()});
+function save(){localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(CFG,JSON.stringify(config));localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords))}
+function opts(id,arr,manual=true){let el=document.getElementById(id);el.innerHTML=arr.map(x=>`<option>${esc(x)}</option>`).join('')+(manual?'<option value="__manual">Add Manual</option>':'');}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function staffForHospital(h){return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
+function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
+function monthFromDate(dateText){if(!dateText)return '';let d=new Date(dateText+'T12:00:00');return MONTHS[(d.getMonth()+6)%12]}
+function updateMonth(){document.getElementById('month').value=monthFromDate(val('entryDate'))}
+function selectChoice(group,value){document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value}
+function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('');document.querySelectorAll('#vaccineChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('vaccineChoices',b.dataset.value)));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received')}
+function fill(){opts('hospital',HOSPITALS);renderChoices();fillStaffOptions();document.getElementById('entryDate').value=new Date().toISOString().slice(0,10);updateMonth()}
+document.addEventListener('change',e=>{
+  if(e.target.id==='hospital'){fillStaffOptions();renderStaffBalance(val('staffName'))}
+  else if(e.target.id==='staffName'&&e.target.value!=='__manual'){renderStaffBalance(val('staffName'))}
+  else if(e.target.id==='entryDate'){updateMonth()}
+});
+['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
+function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
+function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
+function showLogin(r){role=r;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Field Staff':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
+function login(){
+  if(!role){document.getElementById('loginMsg').textContent='Please go back and select Field Staff or Admin.';return}
+  let u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
+  let ok=role==='admin'?u===String(config.adminUser).trim()&&p===String(config.adminPin):u===String(config.staffUser).trim()&&p===String(config.staffPin);
+  if(!ok){document.getElementById('loginMsg').textContent='Incorrect username or PIN.';return}
+  hideAll();
+  if(role==='staff'){loggedStaff=config.staffUser;document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer()}
+  else if(role==='leave'){loggedStaff=config.staffUser;document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves()}
+  else{document.getElementById('admin').classList.remove('hidden');renderAdmin()}
+}
+function forgot(){let secret=prompt('Enter recovery phrase to reset username and PIN/password:');if(secret!=='imtiazahmad'){alert('Recovery phrase is incorrect.');return}
+let u=prompt('Enter new username:');if(!u||!u.trim())return;let p=prompt('Enter new PIN/password:');if(!p)return;
+if(role==='staff'){config.staffUser=u.trim();config.staffPin=p}else{config.adminUser=u.trim();config.adminPin=p}save();alert('Login details updated. Please log in with the new details.')}
+function logout(){stopStaffIdleTimer();role=null;loggedStaff='';goHome()}
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
+
+const INSPECTION_ITEMS=['Medicine Stock','Daily Expenditure','Sera Vaccine','Vaccine Inoculation','Ledger Book','Movement','Tree Plantation','Leave Count'];
+function showStaffArea(which){
+ document.getElementById('staffVaccineArea').classList.toggle('hidden',which!=='vaccine');
+ document.getElementById('staffInspectionArea').classList.toggle('hidden',which!=='inspection');
+  document.getElementById('staffDiaryArea').classList.toggle('hidden',which!=='diary');
+ if(which==='inspection'){initInspectionForm();renderMyInspections();}
+  if(which==='diary'){initDiaryForm();renderMyDiary();}
+}
+function fillInspectionStaff(selected){
+ const h=val('inspectionHospital'),el=document.getElementById('inspectionStaff');
+ if(!el)return;
+ const names=staffForHospital(h);
+ el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';
+ if(selected&&names.includes(selected))el.value=selected;else if(names.length)el.selectedIndex=0;
+}
+function initInspectionForm(){
+ const h=document.getElementById('inspectionHospital');if(!h)return;
+ h.innerHTML=allHospitals().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';
+ fillInspectionStaff();
+ const date=document.getElementById('inspectionDate');if(!date.value)date.value=new Date().toISOString().slice(0,10);
+ document.getElementById('cleanlinessChoices').innerHTML=['Excellent','Good','Satisfactory','Poor'].map(x=>`<button type="button" class="choice" data-value="${x}">${x}</button>`).join('');
+ document.querySelectorAll('#cleanlinessChoices .choice').forEach(b=>b.onclick=()=>{document.getElementById('inspectionCleanliness').value=b.dataset.value;document.querySelectorAll('#cleanlinessChoices .choice').forEach(x=>x.classList.toggle('selected',x===b));});
+ document.getElementById('inspectionRegisters').innerHTML=INSPECTION_ITEMS.map((name,i)=>`<div class="panel" style="margin:0;padding:10px"><label>${name}</label><div class="choice-grid two"><button type="button" class="choice register-choice" data-item="${i}" data-value="Yes">Yes</button><button type="button" class="choice register-choice" data-item="${i}" data-value="No">No</button></div></div>`).join('')+
+ `<div class="wide"><label>Additional / Manual Register</label><input id="inspectionManualName" placeholder="Register name (optional)"><div class="choice-grid two"><button type="button" class="choice" id="manualYes" onclick="setManualInspection('Yes')">Yes</button><button type="button" class="choice" id="manualNo" onclick="setManualInspection('No')">No</button></div><input id="inspectionManualValue" type="hidden"></div>`;
+ document.querySelectorAll('.register-choice').forEach(b=>b.onclick=()=>{const pair=document.querySelectorAll(`.register-choice[data-item="${b.dataset.item}"]`);pair.forEach(x=>x.classList.toggle('selected',x===b));});
+}
+function setManualInspection(v){document.getElementById('inspectionManualValue').value=v;document.getElementById('manualYes').classList.toggle('selected',v==='Yes');document.getElementById('manualNo').classList.toggle('selected',v==='No');}
+document.addEventListener('change',e=>{
+ if(e.target.id==='inspectionHospital'){if(e.target.value==='__manual'){let n=prompt('Enter CVD / Hospital name:');if(n&&n.trim()){config.hospitalStaff[n.trim()]=config.hospitalStaff[n.trim()]||[];save();initInspectionForm();document.getElementById('inspectionHospital').value=n.trim();fillInspectionStaff();}else initInspectionForm();}else fillInspectionStaff();}
+ if(e.target.id==='inspectionStaff'&&e.target.value==='__manual'){let n=prompt('Enter staff name:');if(n&&n.trim()){let h=val('inspectionHospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),n.trim()];save();fillInspectionStaff(n.trim());}else fillInspectionStaff();}
+});
+document.getElementById('inspectionForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const registers={};INSPECTION_ITEMS.forEach((name,i)=>{const selected=document.querySelector(`.register-choice[data-item="${i}"].selected`);registers[name]=selected?selected.dataset.value:'';});
+ const manualName=(document.getElementById('inspectionManualName').value||'').trim(),manualValue=val('inspectionManualValue');if(manualName)registers[manualName]=manualValue||'';
+ const cleanliness=val('inspectionCleanliness');
+ if(!cleanliness||INSPECTION_ITEMS.some(n=>!registers[n])){alert('Please select cleanliness and Yes/No for every register.');return;}
+ inspectionRecords.push({id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,registers,instructions:val('inspectionInstructions'),createdBy:loggedStaff});
+ save();renderMyInspections();e.target.reset();initInspectionForm();alert('Inspection saved.');
+});
+function renderMyInspections(){
+ const t=document.getElementById('myInspections');if(!t)return;
+ const a=inspectionRecords.filter(r=>r.createdBy===loggedStaff);
+ t.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Instructions</th><th>Actions</th></tr>'+
+ (a.length?a.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspection('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">No inspections submitted.</td></tr>');
+}
+function editInspection(id){
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const date=prompt('Date of inspection (YYYY-MM-DD):',r.date);if(date===null)return;
+ const cleanliness=prompt('Cleanliness (Excellent, Good, Satisfactory, Poor):',r.cleanliness);if(cleanliness===null)return;
+ const instructions=prompt('Instructions given:',r.instructions||'');if(instructions===null)return;
+ Object.assign(r,{date,cleanliness,instructions});save();renderMyInspections();
+}
+function deleteInspection(id){if(!confirm('Delete this inspection?'))return;inspectionRecords=inspectionRecords.filter(r=>String(r.id)!==String(id));save();renderMyInspections();}
+function adminInspections(c){
+ const hs=allHospitals();
+ c.innerHTML=`<h3>CVD-wise Inspection Report</h3><label>Filter by CVD / Hospital</label><select id="inspectionFilter" onchange="renderAdminInspections()"><option value="">All CVDs</option>${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select><div id="adminInspectionReport"></div>`;
+ renderAdminInspections();
+}
+function renderAdminInspections(){
+ const el=document.getElementById('adminInspectionReport');if(!el)return;
+ const h=val('inspectionFilter'),rows=inspectionRecords.filter(r=>!h||r.hospital===h);
+ el.innerHTML=`<div class="actions"><button onclick="saveInspectionData()">Save Inspection Data</button><button class="secondary" onclick="window.print()">Print Inspection Report</button></div><div class="tablewrap"><table><tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th>${INSPECTION_ITEMS.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Manual Register</th><th>Instructions Given</th><th>Actions</th></tr>${rows.map(r=>{const extras=Object.keys(r.registers||{}).filter(k=>!INSPECTION_ITEMS.includes(k));return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td>${INSPECTION_ITEMS.map(x=>`<td>${esc((r.registers||{})[x]||'')}</td>`).join('')}<td>${extras.map(x=>esc(x)+': '+esc(r.registers[x])).join('; ')}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspectionAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspectionAdmin('${esc(r.id)}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="14" class="muted">No inspection records found.</td></tr>'}</table></div>`;
+}
+function editInspectionAdmin(id){
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const hospital=prompt('CVD / Hospital:',r.hospital);if(hospital===null)return;
+ const staff=prompt('Staff name:',r.staff);if(staff===null)return;
+ const date=prompt('Date (YYYY-MM-DD):',r.date);if(date===null)return;
+ const cleanliness=prompt('Cleanliness:',r.cleanliness);if(cleanliness===null)return;
+ const instructions=prompt('Instructions given:',r.instructions||'');if(instructions===null)return;
+ Object.assign(r,{hospital,staff,date,cleanliness,instructions});save();renderAdminInspections();
+}
+function deleteInspectionAdmin(id){if(!confirm('Delete this inspection record?'))return;inspectionRecords=inspectionRecords.filter(r=>String(r.id)!==String(id));save();renderAdminInspections();}
+function saveInspectionData(){save();alert('Inspection data saved on this device.');}
+
+function val(id){return document.getElementById(id).value}
+function renderStaffBalance(preferredStaff){
+  let sel=document.getElementById('balanceStaff'),tbl=document.getElementById('staffBalance');
+  if(!sel||!tbl)return;
+  let staffList=allStaff();
+  let current=preferredStaff&&staffList.includes(preferredStaff)?preferredStaff:(sel.value&&staffList.includes(sel.value)?sel.value:val('staffName'));
+  sel.innerHTML=staffList.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if(current&&staffList.includes(current))sel.value=current;
+  let s=sel.value;
+  let vs=allVaccines();
+  let rows=vs.map(v=>{
+    let opening=Number(config.opening[s+'|'+v]||0);
+    let prior=Number(config.receivedToDate[s+'|'+v]||0);
+    let rec=sum(s,v,'received');
+    let used=sum(s,v,'used');
+    let bal=opening+prior+rec-used;
+    return {v,opening,prior,rec,used,bal};
+  });
+  let totOpening=rows.reduce((a,r)=>a+r.opening,0);
+  let totPrior=rows.reduce((a,r)=>a+r.prior,0);
+  let totRec=rows.reduce((a,r)=>a+r.rec,0);
+  let totUsed=rows.reduce((a,r)=>a+r.used,0);
+  let totBal=rows.reduce((a,r)=>a+r.bal,0);
+  tbl.innerHTML='<tr><th>Vaccine</th><th>Balance on 21-06-2026</th><th>Received till 31-07-2026</th><th>Total Received</th><th>Total Used</th><th>Current Balance</th></tr>'+
+    rows.map(r=>`<tr><td>${esc(r.v)}</td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
+    `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
+}
+function renderMine(){
+  let a=records.filter(r=>r.createdBy===loggedStaff);
+  document.getElementById('myRecords').innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Action</th></tr>'+
+    (a.length?a.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td><button type="button" class="danger" onclick="deleteMyRecord('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
+}
+function deleteMyRecord(id){
+  let rec=records.find(r=>String(r.id)===String(id)&&r.createdBy===loggedStaff);
+  if(!rec)return;
+  if(!confirm('Delete this record? The balance will revert to the previous balance.'))return;
+  records=records.filter(r=>!(String(r.id)===String(id)&&r.createdBy===loggedStaff));
+  save();
+  renderMine();
+  renderStaffBalance(rec.staff);
+  if(!document.getElementById('admin').classList.contains('hidden'))renderAdmin();
+}
+function tab(t,b){activeTab=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
+function sum(staff,vaccine,type,month,hospital){return records.filter(r=>(!staff||r.staff===staff)&&(!vaccine||r.vaccine===vaccine)&&r.type===type&&(!month||r.month===month)&&(!hospital||r.hospital===hospital)).reduce((a,r)=>a+r.doses,0)}
+function allStaff(){return [...new Set([...STAFF,...records.map(r=>r.staff)])]}
+function allHospitals(){return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
+function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine)])]}
+function renderAdmin(){let c=document.getElementById('adminContent');
+if(activeTab==='received'||activeTab==='used'){let type=activeTab==='received'?'received':'used',title=type==='received'?'Vaccine Received':'Vaccine Expenditure';
+let rows=allStaff().flatMap(s=>allVaccines().map(v=>{let monthly=MONTHS.map(m=>sum(s,v,type,m));let total=monthly.reduce((a,b)=>a+b,0);let opening=Number(config.opening[s+'|'+v]||0),prior=Number(config.receivedToDate[s+'|'+v]||0);let balance=opening+prior+sum(s,v,'received')-sum(s,v,'used');let hospital=(records.find(r=>r.staff===s)||{}).hospital||Object.keys(HOSPITAL_STAFF).find(h=>staffForHospital(h).includes(s))||'Other';return {s,v,monthly,total,opening,prior,balance,hospital}}));
+let head=`<tr><th>Field Staff</th><th>Vaccine</th>${type==='received'?'<th>Balance on 21-06-2026</th><th>Received till 31-07-2026</th>':''}${MONTHS.map(m=>`<th>${m}</th>`).join('')}<th>Total ${type==='received'?'Received':'Used'}</th>${type==='received'?'<th>Balance on 21-06-2027</th>':''}</tr>`;
+c.innerHTML=`<h3>${title} Summary</h3><p class="muted">Financial year runs July to June. Monthly totals are calculated from submitted entries. Opening and prior-period figures can be edited in the received table.</p><div class="tablewrap"><table>${head}${rows.map(r=>`<tr><td>${esc(r.s)}</td><td>${esc(r.v)}</td>${type==='received'?`<td><input type="number" value="${r.opening}" onchange="setFigure('opening','${esc(r.s)}','${esc(r.v)}',this.value)"></td><td><input type="number" value="${r.prior}" onchange="setFigure('receivedToDate','${esc(r.s)}','${esc(r.v)}',this.value)"></td>`:''}${r.monthly.map(n=>`<td>${n}</td>`).join('')}<td><b>${r.total}</b></td>${type==='received'?`<td class="${r.balance<0?'negative':'positive'}">${r.balance}</td>`:''}</tr>`).join('')}<tr><th colspan="${type==='received'?4:2}">GRAND TOTAL</th>${MONTHS.map((m,i)=>`<th>${rows.reduce((a,r)=>a+r.monthly[i],0)}</th>`).join('')}<th>${rows.reduce((a,r)=>a+r.total,0)}</th>${type==='received'?`<th>${rows.reduce((a,r)=>a+r.balance,0)}</th>`:''}</tr></table></div><div class="actions"><button onclick="exportCSV('${type}')">Export CSV</button><button class="secondary" onclick="window.print()">Print summary</button></div>`;
+}else if(activeTab==='hospitals'){let hs=allHospitals();c.innerHTML=`<h3>CVD / Hospital Profile</h3><p class="muted">Monthly vaccine expenditure is grouped by the hospital selected at entry. Select a CVD to view its profile.</p><label>Select CVD / Hospital</label><select id="profileHospital" onchange="renderHospitalProfile()">${hs.map(h=>`<option>${esc(h)}</option>`).join('')}</select><div id="hospitalProfile"></div>`;renderHospitalProfile()
+}else if(activeTab==='leaves'){renderLeaveAdmin(c)}else if(activeTab==='inspections'){adminInspections(c)}else if(activeTab==='diary'){renderAdminDiary(c)}else if(activeTab==='records'){c.innerHTML=`<h3>All Vaccine Records</h3><div class="actions"><button onclick="exportCSV('all')">Export all records CSV</button><button class="secondary" onclick="window.print()">Print</button></div><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${records.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td><button onclick="editRecord('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteRecord('${esc(r.id)}')">Delete</button></td></tr>`).join('')}</table></div>`}
+else renderSettings(c)}
+function setFigure(kind,s,v,n){config[kind][s+'|'+v]=Number(n)||0;save();renderAdmin()}
+function renderHospitalProfile(){let h=val('profileHospital'),el=document.getElementById('hospitalProfile');if(!el)return;let ss=staffForHospital(h),vs=allVaccines();let out='';
+for(let st of ss){out+=`<h3>${esc(st)}</h3><div class="tablewrap"><table><tr><th>Vaccine</th><th>Type</th>${MONTHS.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>`;for(let v of vs){for(let t of ['received','used']){let mm=MONTHS.map(m=>sum(st,v,t,m,h)),tot=mm.reduce((a,b)=>a+b,0);out+=`<tr><td>${esc(v)}</td><td>${t==='received'?'Received':'Used'}</td>${mm.map(n=>`<td>${n}</td>`).join('')}<td><b>${tot}</b></td></tr>`}}out+='</table></div>'}
+out+=`<h3>${esc(h)} — Combined Hospital Total (all assigned staff)</h3><div class="tablewrap"><table><tr><th>Vaccine</th><th>Type</th>${MONTHS.map(m=>`<th>${m}</th>`).join('')}<th>Total</th><th>Remaining</th></tr>`;
+for(let v of vs){let rec=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'received',m,h),0)),used=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'used',m,h),0)),rt=rec.reduce((a,b)=>a+b,0),ut=used.reduce((a,b)=>a+b,0),bal=ss.reduce((a,st)=>a+Number(config.opening[st+'|'+v]||0)+Number(config.receivedToDate[st+'|'+v]||0),0)+rt-ut;out+=`<tr><td>${esc(v)}</td><td>Received</td>${rec.map(n=>`<td>${n}</td>`).join('')}<td><b>${rt}</b></td><td rowspan="2" class="${bal<0?'negative':'positive'}">${bal}</td></tr><tr><td>${esc(v)}</td><td>Used</td>${used.map(n=>`<td>${n}</td>`).join('')}<td><b>${ut}</b></td></tr>`}
+out+='</table></div>';el.innerHTML=out}
+function renderSettings(c){c.innerHTML=`<h3>Admin Settings</h3><div class="grid"><div><label>Admin Username</label><input id="newAdminUser" value="${esc(config.adminUser)}"></div><div><label>New Admin Password / PIN</label><input id="newAdminPin" type="password" placeholder="Enter new password"></div><div><label>Field Staff Username</label><input id="newStaffUser" value="${esc(config.staffUser)}"></div><div><label>New Field Staff PIN</label><input id="newStaffPin" type="password" placeholder="Enter new PIN"></div></div><div class="actions"><button onclick="changeCredentials()">Save login changes</button><button class="danger" onclick="resetData()">Reset all vaccine data</button></div><div class="notice">Forgot-password recovery uses the recovery phrase configured in this prototype. This is not secure production authentication.</div>`}
+function changeCredentials(){config.adminUser=val('newAdminUser').trim()||config.adminUser;config.staffUser=val('newStaffUser').trim()||config.staffUser;if(val('newAdminPin'))config.adminPin=val('newAdminPin');if(val('newStaffPin'))config.staffPin=val('newStaffPin');save();alert('Login settings saved.')}
+function resetData(){if(confirm('Delete ALL vaccine records and balance figures from this device? This cannot be undone.')){records=[];inspectionRecords=[];diaryRecords=[];config.opening={};config.receivedToDate={};save();renderAdmin();alert('Vaccine data reset.')}}
+function deleteRecord(id){if(confirm('Delete this record?')){records=records.filter(r=>String(r.id)!==String(id));save();renderAdmin()}}
+function editRecord(id){let r=records.find(x=>String(x.id)===String(id));if(!r)return;
+let date=prompt('Date (YYYY-MM-DD):',r.date);if(date===null)return;
+let hospital=prompt('Hospital / CVD:',r.hospital);if(hospital===null)return;
+let staff=prompt('Staff name:',r.staff);if(staff===null)return;
+let month=prompt('Month:',r.month);if(month===null)return;
+let vaccine=prompt('Vaccine type:',r.vaccine);if(vaccine===null)return;
+let type=prompt('Transaction type (received or used):',r.type);if(type===null)return;
+let doses=prompt('Number of doses:',r.doses);if(doses===null)return;
+let n=Number(doses);if(!Number.isFinite(n)||n<0||!['received','used'].includes(type)){alert('Invalid doses or transaction type.');return}
+Object.assign(r,{date,hospital,staff,month,vaccine,type,doses:n});save();renderAdmin()}
+function exportCSV(type){let rows=type==='all'?records:records.filter(r=>r.type===type);let data=[['Date','Hospital','Staff','Month','Vaccine','Transaction','Doses'],...rows.map(r=>[r.date,r.hospital,r.staff,r.month,r.vaccine,r.type,r.doses])];let csv=data.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='vaccine-'+type+'.csv';a.click();URL.revokeObjectURL(a.href)}
+
+
+// Monthly Diary
+const DIARY_FIELDS=[
+ ['Treatment','Treatment'],['Castration','Castration'],['Animal Deworming','Animal Deworming'],
+ ['Poultry Deworming','Poultry Deworming'],['Animal dipping','Animal dipping'],
+ ['Poultry dipping','Poultry dipping'],['School focus program','School focus program'],
+ ['No of participants (School focus program)','No of participants — School focus program'],
+ ['Farmer day','Farmer day'],['No of participants (Farmer day)','No of participants — Farmer day'],
+ ['HS','HS'],['FM','FM'],['BQ','BQ'],['LSD','LSD'],['ET','ET'],['CCP','CCP'],['PPR','PPR'],['ND','ND']
+];
+const DIARY_MONTHS=['July','August','September','October','November','December','January','February','March','April','May','June'];
+function currentFinancialYearStart(date=new Date()){return date.getMonth()>=6?date.getFullYear():date.getFullYear()-1}
+function diaryActualYear(financialYear,month){return ['January','February','March','April','May','June'].includes(month)?Number(financialYear)+1:Number(financialYear)}
+function diaryPeriodInfo(period){
+ const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();
+ const selectedMonth=val('diaryMonth')||DIARY_MONTHS[0];
+ const selectedFY=fy-(period==='previous'?1:0);
+ return {year:diaryActualYear(selectedFY,selectedMonth),month:selectedMonth,period,financialYear:selectedFY};
+}
+function initDiaryForm(){
+ const h=document.getElementById('diaryHospital');if(!h)return;
+ const selected=h.value,monthSelect=document.getElementById('diaryMonth'),yearSelect=document.getElementById('diaryStaffYear');
+ const nowFY=currentFinancialYearStart(),selectedFY=Number(yearSelect.value)||nowFY;
+ yearSelect.innerHTML=Array.from({length:11},(_,i)=>nowFY+5-i).map(y=>`<option value="${y}">${y}–${y+1}</option>`).join('');
+ yearSelect.value=String(selectedFY);
+ const selectedMonth=monthSelect.value||DIARY_MONTHS[(new Date().getMonth()+6)%12];
+ monthSelect.innerHTML=DIARY_MONTHS.map(m=>`<option value="${m}">${m}</option>`).join('');
+ monthSelect.value=selectedMonth;
+ h.innerHTML=allHospitals().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';
+ if(selected&&[...h.options].some(o=>o.value===selected))h.value=selected;
+ document.getElementById('diaryForms').innerHTML=['current','previous'].map(period=>{
+  const info=diaryPeriodInfo(period),title=(period==='current'?'Selected Financial Year':'Previous Financial Year')+' — '+info.month+' '+info.year+' (FY '+info.financialYear+'–'+(info.financialYear+1)+')';
+  return `<div class="panel" style="margin:0"><h3>${title}</h3><form onsubmit="submitDiary(event,'${period}')">
+   <div class="grid">${DIARY_FIELDS.map((f,i)=>`<div><label>${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_${period}_${i}" value="0" required></div>`).join('')}
+   <div class="wide"><label>Add Manual Case Category</label><input id="diary_${period}_manual_name" placeholder="Category name (optional)"></div>
+   <div><label>Manual Category Count</label><input type="number" min="0" step="1" id="diary_${period}_manual_value" value="0"></div></div>
+   <div class="actions"><button type="submit">Submit ${period==='current'?'Selected':'Previous'} Financial Year Diary</button><button type="reset" class="secondary">Clear</button></div>
+  </form></div>`;
+ }).join('');
+}
+function submitDiary(e,period){
+ e.preventDefault();const hospital=val('diaryHospital');
+ if(!hospital||hospital==='__manual'){alert('Please select a hospital.');return;}
+ const info=diaryPeriodInfo(period),values={};
+ DIARY_FIELDS.forEach((f,i)=>values[f[0]]=Math.max(0,Number(val(`diary_${period}_${i}`))||0));
+ const manualName=(val(`diary_${period}_manual_name`)||'').trim(),manualValue=Math.max(0,Number(val(`diary_${period}_manual_value`))||0);
+ if(manualName)values[manualName]=manualValue;
+ diaryRecords.push({id:Date.now()+Math.random(),hospital,year:info.year,financialYear:info.financialYear,month:info.month,period,values,createdBy:loggedStaff,submittedAt:new Date().toISOString()});
+ save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved on this device.');
+}
+function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
+function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{}))])]}
+function renderMyDiary(){
+ const t=document.getElementById('myDiaryRecords');if(!t)return;
+ const rows=diaryRecords.filter(r=>r.createdBy===loggedStaff);
+ t.innerHTML='<tr><th>Hospital</th><th>Year</th><th>Month</th><th>Period</th><th>Cases / Values</th><th>Actions</th></tr>'+
+ (rows.length?rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${r.period==='previous'?'Previous year':'Current year'}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiary('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiary('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">No monthly diary records submitted.</td></tr>');
+}
+function editDiary(id){
+ const r=diaryRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const vals={...(r.values||{})};
+ for(const k of Object.keys(vals)){const n=prompt('Enter count for '+k+':',vals[k]);if(n===null)return;const v=Number(n);if(!Number.isFinite(v)||v<0){alert('Enter a valid non-negative number.');return;}vals[k]=v;}
+ const hospital=prompt('Hospital / CVD:',r.hospital);if(hospital===null)return;
+ Object.assign(r,{hospital:hospital.trim()||r.hospital,values:vals});save();renderMyDiary();
+}
+function deleteDiary(id){if(!confirm('Delete this Monthly Diary submission?'))return;diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(id));save();renderMyDiary();}
+function recordFinancialYear(r){
+ if(Number.isFinite(Number(r.financialYear)))return Number(r.financialYear);
+ return diaryActualYear(Number(r.year)-( ['January','February','March','April','May','June'].includes(r.month)?1:0),r.month);
+}
+function renderAdminDiary(c){
+ const years=[...new Set(diaryRecords.map(recordFinancialYear))],now=currentFinancialYearStart();
+ const selected=years.includes(now)?now:(years.sort((a,b)=>b-a)[0]||now);
+ const hospitals=allHospitals();
+ const selectedHospital=hospitals[0]||'';
+ c.innerHTML=`<h3>Monthly Diary — CVD-wise Submissions</h3>
+ <p class="muted">Select a CVD / Hospital to view only its Monthly Diary report and submitted records. Reports compare the selected financial year with the previous financial year (July to June).</p>
+ <div class="grid">
+  <div><label>Select CVD / Hospital</label><select id="diaryAdminHospital" onchange="renderAdminDiaryReport()">${hospitals.map(h=>`<option value="${esc(h)}" ${h===selectedHospital?'selected':''}>${esc(h)}</option>`).join('')}</select></div>
+  <div><label>Select Financial Year</label><select id="diaryAdminYear" onchange="renderAdminDiaryReport()">${[...new Set([now,...years])].sort((a,b)=>b-a).map(y=>`<option value="${y}" ${y===selected?'selected':''}>${y}–${y+1}</option>`).join('')}</select></div>
+ </div>
+ <div class="actions"><button onclick="saveDiaryData()">Save Diary Data</button><button onclick="exportDiaryExcel()">📊 Generate Excel Report</button></div>
+ <div id="diaryAdminReport"></div><h3 style="margin-top:22px">Submitted Records for Selected CVD — Edit / Delete</h3><div id="diaryAdminRecords"></div>`;
+ renderAdminDiaryReport();
+}
+function renderAdminDiaryReport(){
+ const root=document.getElementById('diaryAdminReport'),list=document.getElementById('diaryAdminRecords');if(!root)return;
+ const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart(),prevFY=fy-1;
+ const selectedHospital=val('diaryAdminHospital');
+ const rows=diaryRecords.filter(r=>r.hospital===selectedHospital&&(recordFinancialYear(r)===fy||recordFinancialYear(r)===prevFY)),cats=diaryCategories(rows);
+ const hospitals=selectedHospital?[selectedHospital]:[];
+ const months=DIARY_MONTHS;
+ let body='',grandPrev=Array(12).fill(0),grandCurr=Array(12).fill(0),grandPrevTotal=0,grandCurrTotal=0;
+ for(const h of hospitals)for(const cat of cats){
+  const hr=rows.filter(r=>r.hospital===h);
+  const prev=months.map(m=>diaryTotal(hr.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
+  const curr=months.map(m=>diaryTotal(hr.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
+  const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
+  if(pt||ct){
+   body+=`<tr><td>${esc(h)}</td><td>${esc(cat)}</td>${prev.map(n=>`<td>${n}</td>`).join('')}<td><b>${pt}</b></td>${curr.map(n=>`<td>${n}</td>`).join('')}<td><b>${ct}</b></td></tr>`;
+   prev.forEach((n,i)=>grandPrev[i]+=n);curr.forEach((n,i)=>grandCurr[i]+=n);grandPrevTotal+=pt;grandCurrTotal+=ct;
+  }
+ }
+ root.innerHTML=`<h3>${esc(selectedHospital||'Selected CVD')} — Monthly Diary Report</h3>
+ <p class="muted">Months run from July through June. Only records for the selected CVD are included.</p>
+ <div class="tablewrap"><table>
+ <tr><th rowspan="2">Hospital / CVD</th><th rowspan="2">Cases Category</th><th colspan="13">Previous Financial Year (${prevFY}–${prevFY+1})</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th></tr>
+ <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
+ ${body||'<tr><td colspan="28" class="muted">No diary data for this CVD in these financial years.</td></tr>'}
+ <tr><th colspan="2">CVD TOTAL</th>${grandPrev.map(n=>`<th>${n}</th>`).join('')}<th>${grandPrevTotal}</th>${grandCurr.map(n=>`<th>${n}</th>`).join('')}<th>${grandCurrTotal}</th></tr>
+ </table></div>`;
+ const all=diaryRecords.filter(r=>r.hospital===selectedHospital).sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt)));
+ list.innerHTML=`<div class="tablewrap"><table><tr><th>Hospital</th><th>Financial Year</th><th>Year</th><th>Month</th><th>Submitted By</th><th>Case Category / Values</th><th>Actions</th></tr>${all.length?all.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${esc(r.createdBy||'')}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiaryAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiaryAdmin('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No diary submissions for this CVD.</td></tr>'}</table></div>`;
+}
+function exportDiaryExcel(){
+ const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart(),prevFY=fy-1;
+ const hospital=val('diaryAdminHospital');
+ if(!hospital){alert('Please select a CVD / Hospital first.');return;}
+ const rows=diaryRecords.filter(r=>r.hospital===hospital&&(recordFinancialYear(r)===fy||recordFinancialYear(r)===prevFY));
+ const cats=diaryCategories(rows),months=DIARY_MONTHS;
+ const escXml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ const cell=v=>`<Cell><Data ss:Type="${typeof v==='number'?'Number':'String'}">${escXml(v)}</Data></Cell>`;
+ let xml='<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>'+
+ '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+ '<Worksheet ss:Name="Monthly Diary"><Table>';
+ xml+='<Row>'+['Hospital / CVD','Cases Category',...months.map(m=>m+' '+prevFY),'Previous FY Total',...months.map(m=>m+' '+fy),'Selected FY Total'].map(cell).join('')+'</Row>';
+ let gp=Array(12).fill(0),gc=Array(12).fill(0),gpt=0,gct=0,hasData=false;
+ for(const cat of cats){
+  const prev=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
+  const curr=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
+  const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
+  if(!pt&&!ct)continue;hasData=true;
+  prev.forEach((n,i)=>gp[i]+=n);curr.forEach((n,i)=>gc[i]+=n);gpt+=pt;gct+=ct;
+  xml+='<Row>'+[hospital,cat,...prev,pt,...curr,ct].map(cell).join('')+'</Row>';
+ }
+ if(!hasData)xml+='<Row>'+cell('No diary data for this CVD in the selected financial years.')+'</Row>';
+ xml+='<Row>'+['CVD TOTAL','',...gp,gpt,...gc,gct].map(cell).join('')+'</Row>';
+ xml+='</Table></Worksheet></Workbook>';
+ const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});
+ const a=document.createElement('a'),url=URL.createObjectURL(blob);
+ a.href=url;a.download=`Monthly_Diary_${hospital.replace(/[^a-z0-9_-]/gi,'_')}_FY_${fy}-${fy+1}.xls`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function editDiaryAdmin(id){
+ const r=diaryRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const hospital=prompt('Hospital / CVD:',r.hospital);if(hospital===null)return;
+ const vals={...(r.values||{})};
+ for(const k of Object.keys(vals)){const n=prompt('Count for '+k+':',vals[k]);if(n===null)return;const v=Number(n);if(!Number.isFinite(v)||v<0){alert('Invalid count.');return;}vals[k]=v;}
+ Object.assign(r,{hospital:hospital.trim()||r.hospital,values:vals});save();renderAdminDiaryReport();
+}
+function deleteDiaryAdmin(id){if(!confirm('Delete this submitted Monthly Diary record?'))return;diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(id));save();renderAdminDiaryReport();}
+function saveDiaryData(){save();alert('Monthly Diary data saved on this device.');}
+
+// Leave management
+function initLeaveForm(){
+  opts('leaveHospital',HOSPITALS);fillLeaveStaff();
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById('leaveStart').value=today;document.getElementById('leaveEnd').value=today;
+  updateLeaveCalculation();
+}
+function fillLeaveStaff(selected){
+  const h=val('leaveHospital'),el=document.getElementById('leaveStaff');
+  const names=staffForHospital(h);
+  el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'<option value="__manual">Add Manual</option>';
+  if(selected&&names.includes(selected))el.value=selected;else if(names.length)el.selectedIndex=0;
+  updateLeaveCalculation();
+}
+function leaveDaysBetween(a,b){if(!a||!b)return 0;const start=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00');if(end<start)return 0;return Math.floor((end-start)/86400000)+1}
+function leaveUsed(staff,excludeId){return leaveRecords.filter(r=>r.staff===staff&&String(r.id)!==String(excludeId||'')).reduce((n,r)=>n+Number(r.days||0),0)}
+function updateLeaveCalculation(){
+ const staff=val('leaveStaff'),days=leaveDaysBetween(val('leaveStart'),val('leaveEnd'));
+ const used=staff?leaveUsed(staff):0,remaining=25-used-days;
+ document.getElementById('leaveDays').value=days||'';
+ document.getElementById('leaveSubtract').value=days||'';
+ document.getElementById('leaveRemaining').value=staff?remaining:'';
+ document.getElementById('leaveRemaining').style.color=remaining<0?'#c00024':'';
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='leaveHospital')fillLeaveStaff();
+ if(e.target.id==='leaveStaff'&&e.target.value==='__manual'){
+   const name=prompt('Enter staff name:');if(name&&name.trim()){
+     const h=val('leaveHospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),name.trim()];save();fillLeaveStaff(name.trim());
+   }else fillLeaveStaff();
+ }
+ if(['leaveStaff','leaveStart','leaveEnd'].includes(e.target.id))updateLeaveCalculation();
+});
+document.getElementById('leaveForm').addEventListener('submit',e=>{
+ e.preventDefault();const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reason=val('leaveReason').trim();
+ if(!staff||staff==='__manual'||!days||!reason){alert('Please complete all leave details and check the date range.');return}
+ if(leaveUsed(staff)+days>25){alert('Insufficient leave balance. This application exceeds the remaining balance.');return}
+ leaveRecords.push({id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,createdBy:loggedStaff,createdAt:new Date().toISOString()});save();renderMyLeaves();updateLeaveCalculation();alert('Leave application submitted and balance updated.');
+});
+function renderMyLeaves(){const t=document.getElementById('myLeaveTable');if(!t)return;const a=leaveRecords.filter(r=>r.createdBy===loggedStaff);t.innerHTML='<tr><th>CVD</th><th>Staff</th><th>Start</th><th>End</th><th>Days</th><th>Reason</th><th>Remaining</th></tr>'+(a.length?a.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${esc(r.reason)}</td><td>${25-leaveUsed(r.staff)}</td></tr>`).join(''):'<tr><td colspan="7" class="muted" style="text-align:center">No leave applications submitted.</td></tr>')}
+function renderLeaveAdmin(c){
+ const staffList=[...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...leaveRecords.map(r=>r.staff)])];
+ const rows=staffList.map(st=>{const av=leaveUsed(st),rem=25-av;return {st,av,rem,hospital:leaveRecords.find(r=>r.staff===st)?.hospital||Object.keys(HOSPITAL_STAFF).find(h=>(HOSPITAL_STAFF[h]||[]).includes(st))||Object.keys(config.hospitalStaff).find(h=>(config.hospitalStaff[h]||[]).includes(st))||''}});
+ c.innerHTML=`<h3>Leave Count Summary</h3><p class="muted">Annual entitlement: 25 days per staff member. Availed days are calculated from submitted leave applications.</p><div class="actions"><button class="secondary" onclick="window.print()">Print Leave Summary</button></div><div class="tablewrap"><table><tr><th>CVD / Hospital</th><th>Name of Staff</th><th>Total Leaves</th><th>Availed Leaves</th><th>Remaining Balance</th></tr>${rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.st)}</td><td>25</td><td>${r.av}</td><td class="${r.rem<0?'negative':'positive'}">${r.rem}</td></tr>`).join('')}</table></div><h3 style="margin-top:20px">Leave Applications — Edit / Delete</h3><div class="tablewrap"><table><tr><th>CVD</th><th>Staff</th><th>Start Date</th><th>End Date</th><th>Reason</th><th>Remaining</th><th>Actions</th></tr>${leaveRecords.length?leaveRecords.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${esc(r.reason)}</td><td>${25-leaveUsed(r.staff)}</td><td><button onclick="editLeave('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteLeave('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted" style="text-align:center">No leave applications yet.</td></tr>'}</table></div><div class="actions"><button onclick="saveLeaveData()">Save Leave Data</button><button class="secondary" onclick="window.print()">Print</button></div>`;
+}
+function editLeave(id){const r=leaveRecords.find(x=>String(x.id)===String(id));if(!r)return;const start=prompt('Start date (YYYY-MM-DD):',r.start);if(start===null)return;const end=prompt('End date (YYYY-MM-DD):',r.end);if(end===null)return;const reason=prompt('Reason:',r.reason);if(reason===null)return;const days=leaveDaysBetween(start,end);if(!days){alert('Invalid date range.');return}if(leaveUsed(r.staff,r.id)+days>25){alert('This edit exceeds the 25-day entitlement.');return}Object.assign(r,{start,end,days,reason:reason.trim()});save();renderAdmin()}
+function deleteLeave(id){if(!confirm('Delete this leave application? The days will be restored to the staff balance.'))return;leaveRecords=leaveRecords.filter(r=>String(r.id)!==String(id));save();renderAdmin()}
+function saveLeaveData(){save();alert('Leave data saved on this device.')}
+
+fill();
+</script></body></html>
