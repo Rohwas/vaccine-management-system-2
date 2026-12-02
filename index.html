@@ -202,8 +202,12 @@ async function cloudLoadData(){
  setCloudStatus('Connecting to shared database…');
  const local={records:records.slice(),inspectionRecords:inspectionRecords.slice(),leaveRecords:leaveRecords.slice(),diaryRecords:diaryRecords.slice(),config:safeConfig(config)};
  const hadLocal=local.records.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length>0;
+ // Field staff only need their own submissions. Admins still load the complete
+ // shared register; limiting staff queries reduces transfer and render time.
+ const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+
+  (currentProfile.role==='staff'?'&created_by=eq.'+encodeURIComponent(authSession.user.id):'');
  const [rows,settings]=await Promise.all([
-  cloudRequest('/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'),
+  cloudRequest(recordsQuery),
   cloudRequest('/rest/v1/vms_settings?select=key,value&key=eq.app')
  ]);
  const remote={
@@ -829,7 +833,8 @@ function renderMyLeaves(){
 async function refreshStaffLeaveUpdates(){
  if(role!=='staff'||!authSession||!currentProfile)return;
  try{
-  const rows=await cloudRequest('/rest/v1/vms_records?select=id,kind,data,created_by,created_at&kind=eq.leave&order=created_at.asc');
+  // Poll only this staff member's leave applications, not every user's.
+  const rows=await cloudRequest('/rest/v1/vms_records?select=id,kind,data,created_by,created_at&kind=eq.leave&created_by=eq.'+encodeURIComponent(authSession.user.id)+'&order=created_at.asc');
   const remote=rowsToRecords(rows,'leave');
   let changed=false;
   for(const incoming of remote){
