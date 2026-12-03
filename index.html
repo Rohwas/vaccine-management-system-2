@@ -760,14 +760,6 @@ function diaryPeriodInfo(period){
  const selectedFY=fy-(period==='previous'?1:0);
  return {year:diaryActualYear(selectedFY,selectedMonth),month:selectedMonth,period,financialYear:selectedFY};
 }
-const DIARY_VACCINES=['HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'];
-function diaryUsedDoses(hospital,year,month,vaccine){return records.filter(r=>r.type==='used'&&r.hospital===hospital&&String(r.vaccine||'').trim().toUpperCase()===vaccine&&r.month===month&&Number(String(r.date||'').slice(0,4))===Number(year)).reduce((n,r)=>n+(Number(r.doses)||0),0);}
-function diaryRowsWithVaccineUsage(hospital,years,source=diaryRecords){
- const rows=source.filter(r=>r.hospital===hospital&&years.includes(recordFinancialYear(r)));
- const seen=new Set(rows.map(r=>[r.hospital,recordFinancialYear(r),r.month].join('|')));
- for(const r of records){if(r.type!=='used'||r.hospital!==hospital)continue;const year=Number(String(r.date||'').slice(0,4)),month=r.month||monthFromDate(r.date);if(!year||!month)continue;const fy=year-(['January','February','March','April','May','June'].includes(month)?1:0),key=[hospital,fy,month].join('|');if(years.includes(fy)&&!seen.has(key)){rows.push({hospital,year,financialYear:fy,month,period:'current',values:{},createdBy:r.createdBy||r.staff,autoFromVaccineUse:true});seen.add(key);}}
- return rows;
-}
 function initDiaryForm(){
  const h=document.getElementById('diaryHospital');if(!h)return;
  const selected=h.value,monthSelect=document.getElementById('diaryMonth'),yearSelect=document.getElementById('diaryStaffYear');
@@ -782,7 +774,7 @@ function initDiaryForm(){
  document.getElementById('diaryForms').innerHTML=['current','previous'].map(period=>{
   const info=diaryPeriodInfo(period),title=(period==='current'?'Selected Financial Year':'Previous Financial Year')+' — '+info.month+' '+info.year+' (FY '+info.financialYear+'–'+(info.financialYear+1)+')';
   return `<div class="panel" style="margin:0"><h3>${title}</h3><form onsubmit="submitDiary(event,'${period}')">
-   <div class="grid">${DIARY_FIELDS.map((f,i)=>`<div><label>${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_${period}_${i}" value="${DIARY_VACCINES.includes(f[0])?diaryUsedDoses(val("diaryHospital"),info.year,info.month,f[0]):0}" ${DIARY_VACCINES.includes(f[0])?'readonly title="Automatically calculated from Doses Used"':''} required></div>`).join('')}
+   <div class="grid">${DIARY_FIELDS.map((f,i)=>`<div><label>${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_${period}_${i}" value="0" required></div>`).join('')}
    <div class="wide"><label>Add Manual Case Category</label><input id="diary_${period}_manual_name" placeholder="Category name (optional)"></div>
    <div><label>Manual Category Count</label><input type="number" min="0" step="1" id="diary_${period}_manual_value" value="0"></div></div>
    <div class="actions"><button type="submit">Submit ${period==='current'?'Selected':'Previous'} Financial Year Diary</button><button type="reset" class="secondary">Clear</button></div>
@@ -799,7 +791,7 @@ function submitDiary(e,period){
  diaryRecords.push({id:Date.now()+Math.random(),hospital,year:info.year,financialYear:info.financialYear,month:info.month,period,values,createdBy:loggedStaff,submittedAt:new Date().toISOString()});
  save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved on this device.');
 }
-function diaryTotal(rows,category){if(DIARY_VACCINES.includes(String(category||'').toUpperCase())){const periods=new Map();for(const r of rows){const key=[r.hospital,recordFinancialYear(r),r.month].join('|');periods.set(key,{hospital:r.hospital,financialYear:recordFinancialYear(r),month:r.month});}let total=0;for(const p of periods.values())total+=diaryUsedDoses(p.hospital,diaryActualYear(p.financialYear,p.month),p.month,String(category).toUpperCase());return total;}return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
+function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{}))])]}
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
@@ -838,7 +830,7 @@ function renderAdminDiaryReport(){
  const root=document.getElementById('diaryAdminReport'),list=document.getElementById('diaryAdminRecords');if(!root)return;
  const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart(),prevFY=fy-1;
  const selectedHospital=val('diaryAdminHospital');
- const rows=diaryRowsWithVaccineUsage(selectedHospital,[fy,prevFY]),cats=diaryCategories(rows);
+ const rows=diaryRecords.filter(r=>r.hospital===selectedHospital&&[fy,prevFY].includes(recordFinancialYear(r))),cats=diaryCategories(rows);
  const hospitals=selectedHospital?[selectedHospital]:[];
  const months=DIARY_MONTHS;
  let body='',grandPrev=Array(12).fill(0),grandCurr=Array(12).fill(0),grandPrevTotal=0,grandCurrTotal=0;
@@ -867,7 +859,7 @@ function exportDiaryExcel(){
  const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart(),prevFY=fy-1;
  const hospital=val('diaryAdminHospital');
  if(!hospital){alert('Please select a CVD / Hospital first.');return;}
- const rows=diaryRowsWithVaccineUsage(hospital,[fy,prevFY]);
+ const rows=diaryRecords.filter(r=>r.hospital===hospital&&[fy,prevFY].includes(recordFinancialYear(r)));
  const cats=diaryCategories(rows),months=DIARY_MONTHS;
  const escXml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
  const cell=v=>`<Cell><Data ss:Type="${typeof v==='number'?'Number':'String'}">${escXml(v)}</Data></Cell>`;
