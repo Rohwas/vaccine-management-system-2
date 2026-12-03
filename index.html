@@ -508,10 +508,40 @@ function staffRecordDeleteAllowed(rec){
   const submittedAt=Date.parse(rec?._createdAt||'');
   return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
 }
+function vaccineRecordEditorRow(r,admin){
+ const editable=admin||staffRecordDeleteAllowed(r),id=esc(r.id),disabled=editable?'':'disabled';
+ return `<tr>
+ <td><input type="date" id="vr_date_${id}" value="${esc(r.date||'')}" ${disabled}></td>
+ ${admin?`<td><input id="vr_hospital_${id}" value="${esc(r.hospital||'')}" ${disabled}></td><td><input id="vr_staff_${id}" value="${esc(r.staff||'')}" ${disabled}></td>`:`<td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td>`}
+ <td id="vr_month_${id}">${esc(r.month||'')}</td>
+ <td><input id="vr_vaccine_${id}" value="${esc(r.vaccine||'')}" ${disabled}></td>
+ <td><select id="vr_type_${id}" ${disabled}><option value="received" ${r.type==='received'?'selected':''}>Received</option><option value="used" ${r.type==='used'?'selected':''}>Used</option></select></td>
+ <td><input type="number" min="1" step="1" id="vr_doses_${id}" value="${Number(r.doses)||0}" ${disabled}></td>
+ <td>${editable?`<button type="button" onclick="saveVaccineRecordEdit('${id}',${admin?'true':'false'})">Save</button>${admin?`<button type="button" class="danger" onclick="deleteVaccineRecordAdmin('${id}')">Delete</button>`:`<button type="button" class="danger" onclick="deleteMyRecord('${id}')">Delete</button>`}`:'<span class="muted">60-minute edit/delete period expired — Admin correction only</span>'}</td>
+ </tr>`;
+}
+function saveVaccineRecordEdit(id,admin){
+ const r=records.find(x=>String(x.id)===String(id));if(!r)return;
+ if(!admin&&r.createdBy!==loggedStaff){alert('You can only correct your own submitted records.');return}
+ if(!admin&&!staffRecordDeleteAllowed(r)){alert('The 60-minute correction period has expired. Please ask the administrator to correct this record.');return}
+ const date=val('vr_date_'+id),vaccine=val('vr_vaccine_'+id).trim(),type=val('vr_type_'+id),doses=Number(val('vr_doses_'+id));
+ const hospital=admin?val('vr_hospital_'+id).trim():r.hospital,staff=admin?val('vr_staff_'+id).trim():r.staff;
+ if(!date||!hospital||!staff||!vaccine||!['received','used'].includes(type)||!Number.isInteger(doses)||doses<1){alert('Please enter a valid date, hospital, staff name, vaccine, transaction type and positive whole number of doses.');return}
+ Object.assign(r,{date,hospital,staff,month:monthFromDate(date),vaccine,type,doses});
+ save();renderMine();renderStaffBalance(r.staff);
+ if(admin)renderAdmin();
+ alert('Vaccine record correction saved.');
+}
+function deleteVaccineRecordAdmin(id){
+ const r=records.find(x=>String(x.id)===String(id));if(!r)return;
+ if(!confirm('Permanently delete this vaccine record?'))return;
+ records=records.filter(x=>String(x.id)!==String(id));save();renderAdmin();
+}
 function renderMine(){
-  let a=records.filter(r=>r.createdBy===loggedStaff);
-  document.getElementById('myRecords').innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Action</th></tr>'+
-    (a.length?a.map(r=>{const canDelete=staffRecordDeleteAllowed(r);return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td>${canDelete?`<button type="button" class="danger" onclick="deleteMyRecord('${esc(r.id)}')">Delete</button>`:'<span class="muted">Expired — Admin only</span>'}</td></tr>`}).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
+ const a=records.filter(r=>r.createdBy===loggedStaff);
+ const table=document.getElementById('myRecords');if(!table)return;
+ table.innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>'+
+ (a.length?a.map(r=>vaccineRecordEditorRow(r,false)).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
 }
 setInterval(()=>{if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))renderMine()},60000);
 function deleteMyRecord(id){
@@ -563,7 +593,10 @@ function renderHospitalProfile(){let h=val('profileHospital'),el=document.getEle
 for(let st of ss){out+=`<h3>${esc(st)}</h3><div class="tablewrap"><table><tr><th>Vaccine</th><th>Type</th>${MONTHS.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>`;for(let v of vs){for(let t of ['received','used']){let mm=MONTHS.map(m=>sum(st,v,t,m,h)),tot=mm.reduce((a,b)=>a+b,0);out+=`<tr><td>${esc(v)}</td><td>${t==='received'?'Received':'Used'}</td>${mm.map(n=>`<td>${n}</td>`).join('')}<td><b>${tot}</b></td></tr>`}}out+='</table></div>'}
 out+=`<h3>${esc(h)} — Combined Hospital Total (all assigned staff)</h3><div class="tablewrap"><table><tr><th>Vaccine</th><th>Type</th>${MONTHS.map(m=>`<th>${m}</th>`).join('')}<th>Total</th><th>Remaining</th></tr>`;
 for(let v of vs){let rec=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'received',m,h),0)),used=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'used',m,h),0)),rt=rec.reduce((a,b)=>a+b,0),ut=used.reduce((a,b)=>a+b,0),bal=ss.reduce((a,st)=>a+Number(config.opening[st+'|'+v]||0)+Number(config.receivedToDate[st+'|'+v]||0),0)+rt-ut;out+=`<tr><td>${esc(v)}</td><td>Received</td>${rec.map(n=>`<td>${n}</td>`).join('')}<td><b>${rt}</b></td><td rowspan="2" class="${bal<0?'negative':'positive'}">${bal}</td></tr><tr><td>${esc(v)}</td><td>Used</td>${used.map(n=>`<td>${n}</td>`).join('')}<td><b>${ut}</b></td></tr>`}
-out+='</table></div>';el.innerHTML=out}
+out+='</table></div>';
+ const hospitalRecords=records.filter(r=>r.hospital===h).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ out+=`<h3 style="margin-top:22px">${esc(h)} — Submitted Vaccine Records (Admin Corrections)</h3><p class="muted">Edit the fields directly and press Save. Admin can correct or delete any record for this hospital at any time.</p><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${hospitalRecords.length?hospitalRecords.map(r=>vaccineRecordEditorRow(r,true)).join(''):'<tr><td colspan="8" class="muted">No vaccine records for this hospital.</td></tr>'}</table></div>`;
+ el.innerHTML=out}
 function capitaliseUsername(input){const value=String(input.value||'');input.value=value.length?value.charAt(0).toUpperCase()+value.slice(1):value;}
 function displayUsername(value){const s=String(value||'');return s.length?s.charAt(0).toUpperCase()+s.slice(1):s;}
 function renderSettings(c){
