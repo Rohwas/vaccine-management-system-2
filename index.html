@@ -580,7 +580,7 @@ let rows=allStaff().flatMap(st=>allVaccines().map(v=>{
 }));
 let head='<tr><th>Field Staff</th><th>Vaccine</th><th>Opening Balance</th><th>Received till 31-07-2026</th>'+MONTHS.map(m=>'<th>'+m+' Received</th><th>'+m+' Used</th>').join('')+'<th>Total Received</th><th>Total Expenditure</th><th>Current Balance</th></tr>';
 c.innerHTML='<h3>Vaccine Received &amp; Expenditure</h3><p class="muted">Financial year runs July to June. Receipts, expenditure and balance are shown together. Opening and prior-period figures remain editable.</p><div class="tablewrap"><table>'+head+rows.map(r=>'<tr><td>'+esc(r.st)+'</td><td>'+esc(r.v)+'</td><td><input type="number" value="'+r.opening+'" onchange="setFigure(\'opening\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td><td><input type="number" value="'+r.prior+'" onchange="setFigure(\'receivedToDate\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td>'+MONTHS.map((m,i)=>'<td>'+r.received[i]+'</td><td>'+r.used[i]+'</td>').join('')+'<td><b>'+r.totalReceived+'</b></td><td><b>'+r.totalUsed+'</b></td><td class="'+(r.balance<0?'negative':'positive')+'"><b>'+r.balance+'</b></td></tr>').join('')+'<tr><th colspan="4">GRAND TOTAL</th>'+MONTHS.map((m,i)=>'<th>'+rows.reduce((a,r)=>a+r.received[i],0)+'</th><th>'+rows.reduce((a,r)=>a+r.used[i],0)+'</th>').join('')+'<th>'+rows.reduce((a,r)=>a+r.totalReceived,0)+'</th><th>'+rows.reduce((a,r)=>a+r.totalUsed,0)+'</th><th>'+rows.reduce((a,r)=>a+r.balance,0)+'</th></tr></table></div><div class="actions"><button onclick="exportCSV(\'combined\')">Export CSV</button><button class="secondary" onclick="window.print()">Print summary</button></div>';
-}else if(activeTab==='hospitals'){let hs=allHospitals();c.innerHTML=`<h3>CVD / Hospital Profile</h3><p class="muted">Monthly vaccine expenditure is grouped by the hospital selected at entry. Select a CVD to view its profile.</p><label>Select CVD / Hospital</label><select id="profileHospital" onchange="handleAdminHospitalChange()">${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}<option value="__manual">Add Manual</option></select><div class="grid"><div><label>Add Staff to Selected Hospital</label><select id="profileStaffAdd" onchange="handleAdminStaffChange()"><option value="">Select staff</option><option value="__manual">Add Manual</option></select></div></div><div class="actions"><button type="button" onclick="addAdminHospital()">＋ Add Manual Hospital</button></div><div id="hospitalProfile"></div>`;renderHospitalProfile()
+}else if(activeTab==='hospitals'){let hs=allHospitals();c.innerHTML=`<h3>CVD / Hospital Profile</h3><p class="muted">Monthly vaccine expenditure is grouped by the hospital selected at entry. Select a CVD to view its profile.</p><label>Select CVD / Hospital</label><select id="profileHospital" onchange="handleAdminHospitalChange()">${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}<option value="__manual">Add Manual</option></select><div class="grid"><div><label>Add Staff to Selected Hospital</label><select id="profileStaffAdd" onchange="handleAdminStaffChange()"><option value="">Select staff</option><option value="__manual">Add Manual</option></select></div></div><div class="actions"><button type="button" onclick="addAdminHospital()">＋ Add Manual Hospital</button><button type="button" onclick="generateAllHospitalsExcel()">📊 Generate Report</button></div><p class="muted">Generate Report downloads one Excel workbook containing the consolidated vaccine summary for every hospital, including monthly received / used doses, staff breakdown, opening and prior balance, totals and remaining balance.</p><div id="hospitalProfile"></div>`;renderHospitalProfile()
 }else if(activeTab==='leaves'){renderLeaveAdmin(c)}else if(activeTab==='inspections'){adminInspections(c)}else if(activeTab==='diary'){renderAdminDiary(c)}else if(activeTab==='records'){c.innerHTML=`<h3>All Vaccine Records</h3><div class="actions"><button onclick="exportCSV('all')">Export all records CSV</button><button class="secondary" onclick="window.print()">Print</button></div><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${records.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td><button onclick="editRecord('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteRecord('${esc(r.id)}')">Delete</button></td></tr>`).join('')}</table></div>`}
 else renderSettings(c)}
 function setFigure(kind,s,v,n){config[kind][s+'|'+v]=Number(n)||0;save();renderAdmin()}
@@ -589,6 +589,50 @@ function refreshAdminStaffAdd(){const el=document.getElementById('profileStaffAd
 function handleAdminStaffChange(){const el=document.getElementById('profileStaffAdd');if(!el||el.value!=='__manual')return;addAdminHospitalStaff();if(el)el.value='';}
 function addAdminHospital(){const entered=prompt('Enter the new hospital / CVD name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a hospital name.');return}if(allHospitals().some(h=>h.toLowerCase()===name.toLowerCase())){alert('This hospital already exists.');return}config.hospitalStaff[name]=[];save();renderAdmin();const sel=document.getElementById('profileHospital');if(sel)sel.value=name;renderHospitalProfile();alert('Hospital added successfully.')}
 function addAdminHospitalStaff(){const hospital=val('profileHospital');if(!hospital||hospital==='__manual'){alert('Select a hospital first.');return}const entered=prompt('Enter staff name for '+hospital+':');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a staff name.');return}const names=config.hospitalStaff[hospital]||[];if(staffForHospital(hospital).some(n=>n.toLowerCase()===name.toLowerCase())){alert('This staff member is already assigned to this hospital.');return}config.hospitalStaff[hospital]=[...names,name];save();renderHospitalProfile();alert('Staff added to '+hospital+'.')}
+function generateAllHospitalsExcel(){
+ const hospitals=allHospitals(),vaccines=allVaccines();
+ if(!hospitals.length){alert('No hospitals are available to report.');return;}
+ const xmlEsc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ const cell=v=>'<Cell><Data ss:Type="'+(typeof v==='number'&&Number.isFinite(v)?'Number':'String')+'">'+xmlEsc(v)+'</Data></Cell>';
+ const header=['Hospital / CVD','Vaccine','Staff Breakdown',...MONTHS.flatMap(m=>[m+' Received',m+' Used']),'Total Received','Total Used','Opening + Prior','Remaining'];
+ let xml='<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>'+
+ '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+ '<Worksheet ss:Name="All Hospitals"><Table><Row>'+header.map(cell).join('')+'</Row>';
+ let grand= {received:0,used:0,prior:0,balance:0};
+ for(const h of hospitals){
+  const staff=staffForHospital(h);
+  let hospitalTotals={received:0,used:0,prior:0,balance:0};
+  for(const v of vaccines){
+   const monthly=MONTHS.map(m=>({
+    received:staff.reduce((a,st)=>a+sum(st,v,'received',m,h),0),
+    used:staff.reduce((a,st)=>a+sum(st,v,'used',m,h),0)
+   }));
+   const received=monthly.reduce((a,x)=>a+x.received,0),used=monthly.reduce((a,x)=>a+x.used,0);
+   const prior=staff.reduce((a,st)=>a+Number(config.opening[st+'|'+v]||0)+Number(config.receivedToDate[st+'|'+v]||0),0);
+   const balance=prior+received-used;
+   const breakdown=staff.map(st=>{
+    const sr=MONTHS.reduce((a,m)=>a+sum(st,v,'received',m,h),0),su=MONTHS.reduce((a,m)=>a+sum(st,v,'used',m,h),0);
+    return sr||su?st+': '+sr+' received / '+su+' used':'';
+   }).filter(Boolean).join('; ')||'—';
+   xml+='<Row>'+[h,v,breakdown,...monthly.flatMap(x=>[x.received,x.used]),received,used,prior,balance].map(cell).join('')+'</Row>';
+   hospitalTotals.received+=received;hospitalTotals.used+=used;hospitalTotals.prior+=prior;hospitalTotals.balance+=balance;
+  }
+  xml+='<Row>'+['HOSPITAL TOTAL — '+h,'','',...MONTHS.flatMap(m=>[
+   staff.reduce((a,st)=>a+vaccines.reduce((n,v)=>n+sum(st,v,'received',m,h),0),0),
+   staff.reduce((a,st)=>a+vaccines.reduce((n,v)=>n+sum(st,v,'used',m,h),0),0)
+  ]),hospitalTotals.received,hospitalTotals.used,hospitalTotals.prior,hospitalTotals.balance].map(cell).join('')+'</Row>';
+  grand.received+=hospitalTotals.received;grand.used+=hospitalTotals.used;grand.prior+=hospitalTotals.prior;grand.balance+=hospitalTotals.balance;
+ }
+ xml+='<Row>'+['ALL HOSPITALS GRAND TOTAL','','',...MONTHS.flatMap(m=>[
+  hospitals.reduce((a,h)=>a+staffForHospital(h).reduce((n,st)=>n+vaccines.reduce((z,v)=>z+sum(st,v,'received',m,h),0),0),0),
+  hospitals.reduce((a,h)=>a+staffForHospital(h).reduce((n,st)=>n+vaccines.reduce((z,v)=>z+sum(st,v,'used',m,h),0),0),0)
+ ]),grand.received,grand.used,grand.prior,grand.balance].map(cell).join('')+'</Row>';
+ xml+='</Table></Worksheet></Workbook>';
+ const blob=new Blob(['\ufeff',xml],{type:'application/vnd.ms-excel;charset=utf-8'});
+ const a=document.createElement('a'),url=URL.createObjectURL(blob);
+ a.href=url;a.download='VMS_Consolidated_All_Hospitals_'+new Date().toISOString().slice(0,10)+'.xls';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 function renderHospitalProfile(){
  let h=val('profileHospital'),el=document.getElementById('hospitalProfile');if(!el)return;
  let ss=staffForHospital(h),vs=allVaccines();refreshAdminStaffAdd();
@@ -623,7 +667,7 @@ function renderSettings(c){
  <div class="panel"><h3>Staff Accounts</h3><div id="staffAccountsList">Loading accounts…</div></div>
  <div class="panel"><h3>Change Admin PIN</h3><div class="grid"><div><label>New four-digit PIN</label><input id="newAdminPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></div></div><button onclick="changeOwnAdminPin()">Update Admin PIN</button></div>
  <div class="notice">Forgotten staff PINs can be reset here. Do not share PINs in chat. Keep your Supabase project owner account secure.</div>
- <div class="actions"><button class="danger" onclick="resetData()">Reset all VMS records</button></div>`;
+ `;
  loadStaffAccounts();
 }
 async function loadStaffAccounts(){
