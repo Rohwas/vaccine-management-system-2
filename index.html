@@ -661,7 +661,7 @@ function renderSettings(c){
  <div class="grid"><div><label>Username</label><input id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Display Name</label><input id="staffAccountDisplay" required></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
- <div><label>Assigned CVD / Hospital</label><select id="staffAccountCvd" required onchange="handleStaffAccountHospitalChange()">${allHospitals().map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}<option value="__manual">Add Manual</option></select></div>
+ <div><label>Assigned CVD / Hospital</label><select id="staffAccountCvd" required onfocus="this.dataset.previousValue=this.value" onchange="handleStaffAccountHospitalChange()">${allHospitals().map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}<option value="__manual">Add Manual</option></select></div>
  <div><label>Four-digit PIN</label><input id="staffAccountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div></div>
  <div class="actions"><button type="submit">Create Staff Account</button></div></form></div>
  <div class="panel"><h3>Staff Accounts</h3><div id="staffAccountsList">Loading accounts…</div></div>
@@ -707,9 +707,9 @@ async function createStaffAccount(event){
 async function editStaffAccount(username,displayName,staffName,cvd){
  const nextDisplay=prompt('Correct display name:',displayName);if(nextDisplay===null)return;
  const nextStaff=prompt('Correct staff name:',staffName);if(nextStaff===null)return;
- const hospitals=["CVD 135SB","CVD 131NB","CVD 133NB","CVD 129NB","CVD 163NB","CVD 64SB"];
+ const hospitals=allHospitals();
  const nextCvd=prompt('Correct assigned CVD / Hospital (enter one of: '+hospitals.join(', ')+'):',cvd);if(nextCvd===null)return;
- if(!nextDisplay.trim()||!nextStaff.trim()||!hospitals.includes(nextCvd.trim())){alert('Please enter a display name, staff name, and a valid CVD from the list.');return}
+ if(!nextDisplay.trim()||!nextStaff.trim()||!hospitals.includes(nextCvd.trim())){alert('Please enter a display name, staff name, and a valid hospital from the list.');return}
  try{
   await authRequest('update_staff',{username,display_name:nextDisplay.trim(),staff_name:nextStaff.trim(),cvd:nextCvd.trim()});
   alert('Staff account details updated. Existing login username and PIN remain unchanged.');
