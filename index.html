@@ -29,7 +29,7 @@ input,select{padding:10px;border:1px solid #cfc4c8;border-radius:7px;background:
 label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
 .hidden{display:none!important}.muted{color:#71676b;font-size:13px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .tablewrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{border:1px solid var(--line);padding:7px 9px;text-align:right}th{background:#f0e4e8;color:#4d1022;position:sticky;top:0;z-index:1}th:first-child,td:first-child{text-align:left}td input{min-width:75px;padding:6px}td select{min-width:110px;padding:6px}.negative{color:#c00024;background:#ffe2e5;font-weight:700}.positive{color:#087a37;background:#ddf7e6;font-weight:700}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#8c6571}.tabs button.active{background:var(--dark)}.notice{background:#fff7e5;padding:10px;border-left:4px solid #c58b2a;border-radius:5px;margin:10px 0}.pill{background:#f3e4e9;color:#65112a;border-radius:20px;padding:4px 9px;font-size:12px}.err{color:#c00024;font-size:13px;font-weight:600}
- .wide{grid-column:1/-1}.choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-top:6px}.choice-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{margin:0;background:#fff;color:var(--maroon);border:2px solid #d7c3ca;border-radius:9px;padding:12px 8px;font-weight:700;min-height:46px}.choice.selected{background:var(--maroon);border-color:var(--maroon);color:#fff;box-shadow:0 0 0 2px #f0d6a2 inset}.choice:focus-visible{outline:3px solid #d9a84d;outline-offset:2px}
+ .wide{grid-column:1/-1}.diary-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.diary-field{background:#faf7f8;border:1px solid var(--line);border-radius:8px;padding:7px}.diary-field label{margin:0 0 5px}.diary-field input{padding:8px}.choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-top:6px}.choice-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{margin:0;background:#fff;color:var(--maroon);border:2px solid #d7c3ca;border-radius:9px;padding:12px 8px;font-weight:700;min-height:46px}.choice.selected{background:var(--maroon);border-color:var(--maroon);color:#fff;box-shadow:0 0 0 2px #f0d6a2 inset}.choice:focus-visible{outline:3px solid #d9a84d;outline-offset:2px}
 @media(max-width:600px){main{padding:0 9px}.panel{padding:13px}header{padding:18px 10px}.choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.choice-grid.two{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
@@ -95,9 +95,9 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </div>
 <div id="staffDiaryArea" class="hidden">
 <h3>📔 Monthly Diary Entry</h3>
-<p class="muted">Select a financial year and a month (July to June). Separate forms are available for the selected and previous financial years.</p>
-<div class="grid"><div><label>Select Financial Year</label><select id="diaryStaffYear" onchange="initDiaryForm()"></select></div><div><label>Select Month for Diary Submission (July to June)</label><select id="diaryMonth" onchange="initDiaryForm()"></select></div><div><label>Name of Hospital / CVD</label><select id="diaryHospital" onchange="initDiaryForm()"></select></div></div>
-<div id="diaryForms" class="grid"></div>
+<p class="muted">Choose the financial year, month and hospital, then enter counts only for the activities completed. All existing diary categories are retained.</p>
+<div class="grid"><div><label>Financial Year</label><select id="diaryStaffYear"></select></div><div><label>Month (July to June)</label><select id="diaryMonth"></select></div><div><label>Hospital / CVD</label><select id="diaryHospital"></select></div></div>
+<div id="diaryForms"></div>
 <h3 style="margin-top:20px">My Submitted Monthly Diary</h3><div class="tablewrap"><table id="myDiaryRecords"></table></div>
 </div>
 </section>
@@ -762,34 +762,47 @@ function diaryPeriodInfo(period){
 }
 function initDiaryForm(){
  const h=document.getElementById('diaryHospital');if(!h)return;
- const selected=h.value,monthSelect=document.getElementById('diaryMonth'),yearSelect=document.getElementById('diaryStaffYear');
+ const monthSelect=document.getElementById('diaryMonth'),yearSelect=document.getElementById('diaryStaffYear');
  const nowFY=currentFinancialYearStart(),selectedFY=Number(yearSelect.value)||nowFY;
+ const selectedMonth=monthSelect.value||DIARY_MONTHS[(new Date().getMonth()+6)%12];
  yearSelect.innerHTML=Array.from({length:11},(_,i)=>nowFY+5-i).map(y=>`<option value="${y}">${y}–${y+1}</option>`).join('');
  yearSelect.value=String(selectedFY);
- const selectedMonth=monthSelect.value||DIARY_MONTHS[(new Date().getMonth()+6)%12];
  monthSelect.innerHTML=DIARY_MONTHS.map(m=>`<option value="${m}">${m}</option>`).join('');
  monthSelect.value=selectedMonth;
+ const selectedHospital=h.value;
  h.innerHTML=allHospitals().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
- if(selected&&[...h.options].some(o=>o.value===selected))h.value=selected;
- document.getElementById('diaryForms').innerHTML=['current','previous'].map(period=>{
-  const info=diaryPeriodInfo(period),title=(period==='current'?'Selected Financial Year':'Previous Financial Year')+' — '+info.month+' '+info.year+' (FY '+info.financialYear+'–'+(info.financialYear+1)+')';
-  return `<div class="panel" style="margin:0"><h3>${title}</h3><form onsubmit="submitDiary(event,'${period}')">
-   <div class="grid">${DIARY_FIELDS.map((f,i)=>`<div><label>${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_${period}_${i}" value="0" required></div>`).join('')}
-   <div class="wide"><label>Add Manual Case Category</label><input id="diary_${period}_manual_name" placeholder="Category name (optional)"></div>
-   <div><label>Manual Category Count</label><input type="number" min="0" step="1" id="diary_${period}_manual_value" value="0"></div></div>
-   <div class="actions"><button type="submit">Submit ${period==='current'?'Selected':'Previous'} Financial Year Diary</button><button type="reset" class="secondary">Clear</button></div>
-  </form></div>`;
- }).join('');
+ if(selectedHospital&&[...h.options].some(o=>o.value===selectedHospital))h.value=selectedHospital;
+ const groups=[
+  {title:'Daily Activities',fields:DIARY_FIELDS.slice(0,6)},
+  {title:'Programs & Participants',fields:DIARY_FIELDS.slice(6,10)},
+  {title:'Vaccines',fields:DIARY_FIELDS.slice(10)}
+ ];
+ document.getElementById('diaryForms').innerHTML=`<form id="diaryEntryForm" onsubmit="submitDiary(event)">
+  <div class="panel" style="margin:12px 0">
+   <h3 id="diaryEntryHeading">Diary Entry — ${esc(monthSelect.value)} ${diaryActualYear(selectedFY,monthSelect.value)} (FY ${selectedFY}–${selectedFY+1})</h3>
+   ${groups.map((g,gi)=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f);return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_entry_${i}" value="0" inputmode="numeric" required></div>`}).join('')}</div></section>`).join('')}
+   <section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">Additional Category</h3><div class="grid"><div><label>Category Name</label><input id="diary_entry_manual_name" placeholder="Enter another case category"></div><div><label>Count</label><input type="number" min="0" step="1" id="diary_entry_manual_value" value="0" inputmode="numeric"></div></div></section>
+   <div class="actions"><button type="submit">Submit Monthly Diary</button><button type="reset" class="secondary">Clear Counts</button></div>
+  </div>
+ </form>`;
+ const updateHeading=()=>{
+  const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),m=val('diaryMonth');
+  const heading=document.getElementById('diaryEntryHeading');
+  if(heading)heading.textContent=`Diary Entry — ${m} ${diaryActualYear(fy,m)} (FY ${fy}–${fy+1})`;
+ };
+ yearSelect.onchange=updateHeading;monthSelect.onchange=updateHeading;
 }
-function submitDiary(e,period){
+function submitDiary(e){
  e.preventDefault();const hospital=val('diaryHospital');
  if(!hospital||hospital==='__manual'){alert('Please select a hospital.');return;}
- const info=diaryPeriodInfo(period),values={};
- DIARY_FIELDS.forEach((f,i)=>values[f[0]]=Math.max(0,Number(val(`diary_${period}_${i}`))||0));
- const manualName=(val(`diary_${period}_manual_name`)||'').trim(),manualValue=Math.max(0,Number(val(`diary_${period}_manual_value`))||0);
+ const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),month=val('diaryMonth');
+ const info={year:diaryActualYear(fy,month),financialYear:fy,month,period:'current'};
+ const values={};
+ DIARY_FIELDS.forEach((f,i)=>values[f[0]]=Math.max(0,Number(val(`diary_entry_${i}`))||0));
+ const manualName=(val('diary_entry_manual_name')||'').trim(),manualValue=Math.max(0,Number(val('diary_entry_manual_value'))||0);
  if(manualName)values[manualName]=manualValue;
- diaryRecords.push({id:Date.now()+Math.random(),hospital,year:info.year,financialYear:info.financialYear,month:info.month,period,values,createdBy:loggedStaff,submittedAt:new Date().toISOString()});
- save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved on this device.');
+ diaryRecords.push({id:Date.now()+Math.random(),hospital,year:info.year,financialYear:info.financialYear,month:info.month,period:info.period,values,createdBy:loggedStaff,submittedAt:new Date().toISOString()});
+ save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved.');
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{}))])]}
