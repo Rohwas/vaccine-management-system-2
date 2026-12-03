@@ -661,7 +661,7 @@ function renderSettings(c){
  <div class="grid"><div><label>Username</label><input id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Display Name</label><input id="staffAccountDisplay" required></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
- <div><label>Assigned CVD / Hospital</label><select id="staffAccountCvd" required>${allHospitals().map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select></div>
+ <div><label>Assigned CVD / Hospital</label><select id="staffAccountCvd" required onchange="handleStaffAccountHospitalChange()">${allHospitals().map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}<option value="__manual">Add Manual</option></select></div>
  <div><label>Four-digit PIN</label><input id="staffAccountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div></div>
  <div class="actions"><button type="submit">Create Staff Account</button></div></form></div>
  <div class="panel"><h3>Staff Accounts</h3><div id="staffAccountsList">Loading accounts…</div></div>
@@ -677,11 +677,32 @@ async function loadStaffAccounts(){
   root.innerHTML=staff.length?`<div class="tablewrap"><table><tr><th>Username</th><th>Name</th><th>CVD</th><th>Status</th><th>Actions</th></tr>${staff.map(a=>`<tr><td>${esc(displayUsername(a.username))}</td><td>${esc(a.staff_name||a.display_name||'')}</td><td>${esc(a.cvd||'')}</td><td>${a.active?'Active':'Inactive'}</td><td><button onclick="editStaffAccount('${esc(a.username)}','${esc(a.display_name||'')}','${esc(a.staff_name||'')}','${esc(a.cvd||'')}')">Edit</button><button onclick="resetStaffPin('${esc(a.username)}')">Reset PIN</button><button class="secondary" onclick="toggleStaffAccount('${esc(a.username)}',${!a.active})">${a.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No staff accounts have been created yet.</p>';
  }catch(err){root.textContent=err.message||'Could not load staff accounts.';}
 }
+function handleStaffAccountHospitalChange(){
+ const el=document.getElementById('staffAccountCvd');if(!el||el.value!=='__manual')return;
+ const previous=el.dataset.previousValue||'';
+ const entered=prompt('Enter the new hospital / CVD name:');
+ if(entered===null||!entered.trim()){el.value=previous;return}
+ const name=entered.trim();
+ const existing=allHospitals().find(h=>h.toLowerCase()===name.toLowerCase());
+ if(existing){alert('This hospital already exists. Select it from the list.');el.value=existing;el.dataset.previousValue=existing;return}
+ config.hospitalStaff[name]=config.hospitalStaff[name]||[];
+ save();
+ const option=document.createElement('option');option.value=name;option.textContent=name;
+ const manual=el.querySelector('option[value="__manual"]');el.insertBefore(option,manual);el.value=name;el.dataset.previousValue=name;
+}
 async function createStaffAccount(event){
  event.preventDefault();const payload={username:val('staffAccountUsername').trim(),display_name:val('staffAccountDisplay').trim(),staff_name:val('staffAccountName').trim(),cvd:val('staffAccountCvd'),pin:val('staffAccountPin')};
+ if(!payload.cvd||payload.cvd==='__manual'){alert('Please select or add a hospital first.');return}
  if(!/^[a-zA-Z0-9._-]{3,32}$/.test(payload.username)||!/^[0-9]{4}$/.test(payload.pin)){alert('Username must be 3–32 letters/numbers and PIN exactly four digits.');return}
- try{await authRequest('create_staff',payload);document.getElementById('staffAccountForm').reset();alert('Staff account created. Give the username and PIN directly to that staff member.');loadStaffAccounts();}
- catch(err){alert(err.message||'Could not create account.');}
+ try{
+  await authRequest('create_staff',payload);
+  config.hospitalStaff[payload.cvd]=config.hospitalStaff[payload.cvd]||[];
+  if(payload.staff_name&&!config.hospitalStaff[payload.cvd].includes(payload.staff_name))config.hospitalStaff[payload.cvd].push(payload.staff_name);
+  save();
+  document.getElementById('staffAccountForm').reset();
+  alert('Staff account created and assigned to '+payload.cvd+'. Give the username and PIN directly to that staff member.');
+  loadStaffAccounts();
+ }catch(err){alert(err.message||'Could not create account.');}
 }
 async function editStaffAccount(username,displayName,staffName,cvd){
  const nextDisplay=prompt('Correct display name:',displayName);if(nextDisplay===null)return;
