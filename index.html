@@ -537,7 +537,7 @@ function sum(staff,vaccine,type,month,hospital){
    :JSON.stringify(base);
  return totals.get(key)||0;
 }
-function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...records.map(r=>r.staff)])]}
+function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...records.map(r=>r.staff)])]}
 function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
 function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine)])]}
 function renderAdmin(){let c=document.getElementById('adminContent');
