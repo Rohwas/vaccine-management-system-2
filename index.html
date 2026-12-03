@@ -659,7 +659,6 @@ function renderSettings(c){
  <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves.</p>
  <div class="panel"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
- <div><label>Display Name</label><input id="staffAccountDisplay" required></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
  <div><label>Assigned CVD / Hospital</label><select id="staffAccountCvd" required onfocus="this.dataset.previousValue=this.value" onchange="handleStaffAccountHospitalChange()">${allHospitals().map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}<option value="__manual">Add Manual</option></select></div>
  <div><label>Four-digit PIN</label><input id="staffAccountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div></div>
@@ -691,7 +690,7 @@ function handleStaffAccountHospitalChange(){
  const manual=el.querySelector('option[value="__manual"]');el.insertBefore(option,manual);el.value=name;el.dataset.previousValue=name;
 }
 async function createStaffAccount(event){
- event.preventDefault();const payload={username:val('staffAccountUsername').trim(),display_name:val('staffAccountDisplay').trim(),staff_name:val('staffAccountName').trim(),cvd:val('staffAccountCvd'),pin:val('staffAccountPin')};
+ event.preventDefault();const staffName=val('staffAccountName').trim();const payload={username:val('staffAccountUsername').trim(),display_name:staffName,staff_name:staffName,cvd:val('staffAccountCvd'),pin:val('staffAccountPin')};
  if(!payload.cvd||payload.cvd==='__manual'){alert('Please select or add a hospital first.');return}
  if(!/^[a-zA-Z0-9._-]{3,32}$/.test(payload.username)||!/^[0-9]{4}$/.test(payload.pin)){alert('Username must be 3–32 letters/numbers and PIN exactly four digits.');return}
  try{
@@ -705,13 +704,12 @@ async function createStaffAccount(event){
  }catch(err){alert(err.message||'Could not create account.');}
 }
 async function editStaffAccount(username,displayName,staffName,cvd){
- const nextDisplay=prompt('Correct display name:',displayName);if(nextDisplay===null)return;
- const nextStaff=prompt('Correct staff name:',staffName);if(nextStaff===null)return;
+ const nextStaff=prompt('Correct staff name:',staffName||displayName);if(nextStaff===null)return;
  const hospitals=allHospitals();
  const nextCvd=prompt('Correct assigned CVD / Hospital (enter one of: '+hospitals.join(', ')+'):',cvd);if(nextCvd===null)return;
- if(!nextDisplay.trim()||!nextStaff.trim()||!hospitals.includes(nextCvd.trim())){alert('Please enter a display name, staff name, and a valid hospital from the list.');return}
+ if(!nextStaff.trim()||!hospitals.includes(nextCvd.trim())){alert('Please enter a staff name and a valid hospital from the list.');return}
  try{
-  await authRequest('update_staff',{username,display_name:nextDisplay.trim(),staff_name:nextStaff.trim(),cvd:nextCvd.trim()});
+  await authRequest('update_staff',{username,display_name:nextStaff.trim(),staff_name:nextStaff.trim(),cvd:nextCvd.trim()});
   alert('Staff account details updated. Existing login username and PIN remain unchanged.');
   loadStaffAccounts();
  }catch(err){alert(err.message||'Could not update staff account.');}
