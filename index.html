@@ -96,7 +96,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div id="staffDiaryArea" class="hidden">
 <h3>📔 Monthly Diary Entry</h3>
 <p class="muted">Select a financial year and a month (July to June). Separate forms are available for the selected and previous financial years.</p>
-<div class="grid"><div><label>Select Financial Year</label><select id="diaryStaffYear" onchange="initDiaryForm()"></select></div><div><label>Select Month for Diary Submission (July to June)</label><select id="diaryMonth" onchange="initDiaryForm()"></select></div><div><label>Name of Hospital / CVD</label><select id="diaryHospital"></select></div></div>
+<div class="grid"><div><label>Select Financial Year</label><select id="diaryStaffYear" onchange="initDiaryForm()"></select></div><div><label>Select Month for Diary Submission (July to June)</label><select id="diaryMonth" onchange="initDiaryForm()"></select></div><div><label>Name of Hospital / CVD</label><select id="diaryHospital" onchange="initDiaryForm()"></select></div></div>
 <div id="diaryForms" class="grid"></div>
 <h3 style="margin-top:20px">My Submitted Monthly Diary</h3><div class="tablewrap"><table id="myDiaryRecords"></table></div>
 </div>
@@ -749,7 +749,7 @@ const DIARY_FIELDS=[
  ['Poultry dipping','Poultry dipping'],['School focus program','School focus program'],
  ['No of participants (School focus program)','No of participants — School focus program'],
  ['Farmer day','Farmer day'],['No of participants (Farmer day)','No of participants — Farmer day'],
- ['HS','HS'],['FM','FM'],['BQ','BQ'],['LSD','LSD'],['ET','ET'],['CCP','CCP'],['PPR','PPR'],['ND','ND']
+ ['HS','HS'],['FM','FM'],['RFM','RFM'],['BQ','BQ'],['LSD','LSD'],['ET','ET'],['CCP','CCP'],['PPR','PPR'],['ND','ND']
 ];
 const DIARY_MONTHS=['July','August','September','October','November','December','January','February','March','April','May','June'];
 function currentFinancialYearStart(date=new Date()){return date.getMonth()>=6?date.getFullYear():date.getFullYear()-1}
@@ -759,6 +759,14 @@ function diaryPeriodInfo(period){
  const selectedMonth=val('diaryMonth')||DIARY_MONTHS[0];
  const selectedFY=fy-(period==='previous'?1:0);
  return {year:diaryActualYear(selectedFY,selectedMonth),month:selectedMonth,period,financialYear:selectedFY};
+}
+const DIARY_VACCINES=['HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'];
+function diaryUsedDoses(hospital,year,month,vaccine){return records.filter(r=>r.type==='used'&&r.hospital===hospital&&String(r.vaccine||'').trim().toUpperCase()===vaccine&&r.month===month&&Number(String(r.date||'').slice(0,4))===Number(year)).reduce((n,r)=>n+(Number(r.doses)||0),0);}
+function diaryRowsWithVaccineUsage(hospital,years,source=diaryRecords){
+ const rows=source.filter(r=>r.hospital===hospital&&years.includes(recordFinancialYear(r)));
+ const seen=new Set(rows.map(r=>[r.hospital,recordFinancialYear(r),r.month].join('|')));
+ for(const r of records){if(r.type!=='used'||r.hospital!==hospital)continue;const year=Number(String(r.date||'').slice(0,4)),month=r.month||monthFromDate(r.date);if(!year||!month)continue;const fy=year-(['January','February','March','April','May','June'].includes(month)?1:0),key=[hospital,fy,month].join('|');if(years.includes(fy)&&!seen.has(key)){rows.push({hospital,year,financialYear:fy,month,period:'current',values:{},createdBy:r.createdBy||r.staff,autoFromVaccineUse:true});seen.add(key);}}
+ return rows;
 }
 function initDiaryForm(){
  const h=document.getElementById('diaryHospital');if(!h)return;
@@ -791,7 +799,7 @@ function submitDiary(e,period){
  diaryRecords.push({id:Date.now()+Math.random(),hospital,year:info.year,financialYear:info.financialYear,month:info.month,period,values,createdBy:loggedStaff,submittedAt:new Date().toISOString()});
  save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved on this device.');
 }
-function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
+function diaryTotal(rows,category){if(DIARY_VACCINES.includes(String(category||'').toUpperCase())){const periods=new Map();for(const r of rows){const key=[r.hospital,recordFinancialYear(r),r.month].join('|');periods.set(key,{hospital:r.hospital,financialYear:recordFinancialYear(r),month:r.month});}let total=0;for(const p of periods.values())total+=diaryUsedDoses(p.hospital,diaryActualYear(p.financialYear,p.month),p.month,String(category).toUpperCase());return total;}return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{}))])]}
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
@@ -830,7 +838,7 @@ function renderAdminDiaryReport(){
  const root=document.getElementById('diaryAdminReport'),list=document.getElementById('diaryAdminRecords');if(!root)return;
  const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart(),prevFY=fy-1;
  const selectedHospital=val('diaryAdminHospital');
- const rows=diaryRecords.filter(r=>r.hospital===selectedHospital&&(recordFinancialYear(r)===fy||recordFinancialYear(r)===prevFY)),cats=diaryCategories(rows);
+ const rows=diaryRowsWithVaccineUsage(selectedHospital,[fy,prevFY]),cats=diaryCategories(rows);
  const hospitals=selectedHospital?[selectedHospital]:[];
  const months=DIARY_MONTHS;
  let body='',grandPrev=Array(12).fill(0),grandCurr=Array(12).fill(0),grandPrevTotal=0,grandCurrTotal=0;
@@ -859,7 +867,7 @@ function exportDiaryExcel(){
  const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart(),prevFY=fy-1;
  const hospital=val('diaryAdminHospital');
  if(!hospital){alert('Please select a CVD / Hospital first.');return;}
- const rows=diaryRecords.filter(r=>r.hospital===hospital&&(recordFinancialYear(r)===fy||recordFinancialYear(r)===prevFY));
+ const rows=diaryRowsWithVaccineUsage(hospital,[fy,prevFY]);
  const cats=diaryCategories(rows),months=DIARY_MONTHS;
  const escXml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
  const cell=v=>`<Cell><Data ss:Type="${typeof v==='number'?'Number':'String'}">${escXml(v)}</Data></Cell>`;
