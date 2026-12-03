@@ -782,7 +782,7 @@ function initDiaryForm(){
  document.getElementById('diaryForms').innerHTML=['current','previous'].map(period=>{
   const info=diaryPeriodInfo(period),title=(period==='current'?'Selected Financial Year':'Previous Financial Year')+' — '+info.month+' '+info.year+' (FY '+info.financialYear+'–'+(info.financialYear+1)+')';
   return `<div class="panel" style="margin:0"><h3>${title}</h3><form onsubmit="submitDiary(event,'${period}')">
-   <div class="grid">${DIARY_FIELDS.map((f,i)=>`<div><label>${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_${period}_${i}" value="${DIARY_VACCINES.includes(f[0])?diaryUsedDoses(val("diaryHospital"),info.year,info.month,f[0]):0}" ${DIARY_VACCINES.includes(f[0])?"readonly title="Automatically calculated from Doses Used"":""} required></div>`).join('')}
+   <div class="grid">${DIARY_FIELDS.map((f,i)=>`<div><label>${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_${period}_${i}" value="${DIARY_VACCINES.includes(f[0])?diaryUsedDoses(val("diaryHospital"),info.year,info.month,f[0]):0}" ${DIARY_VACCINES.includes(f[0])?'readonly title="Automatically calculated from Doses Used"':''} required></div>`).join('')}
    <div class="wide"><label>Add Manual Case Category</label><input id="diary_${period}_manual_name" placeholder="Category name (optional)"></div>
    <div><label>Manual Category Count</label><input type="number" min="0" step="1" id="diary_${period}_manual_value" value="0"></div></div>
    <div class="actions"><button type="submit">Submit ${period==='current'?'Selected':'Previous'} Financial Year Diary</button><button type="reset" class="secondary">Clear</button></div>
