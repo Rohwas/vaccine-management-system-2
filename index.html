@@ -65,7 +65,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="wide"><label>Transaction Type — select one</label><div id="transactionChoices" class="choice-grid two" role="group" aria-label="Transaction type">
 <button type="button" class="choice transaction-choice" data-value="received">＋ Doses Received</button>
 <button type="button" class="choice transaction-choice" data-value="used">− Doses Used</button>
-</div><input id="transaction" type="hidden" value="received" required></div>
+</div><input id="transaction" type="hidden" value="received" required><p id="dosesUsedNotice" class="muted" style="margin:6px 0 0">Doses Used entry opens on the 21st–23rd of each month unless Admin enables it.</p></div>
 <div><label>Number of Doses</label><input id="doses" type="number" min="1" step="1" required></div>
 </div><div class="actions"><button type="submit">Submit Record</button><button type="reset" class="secondary">Clear</button></div>
 </form>
@@ -182,7 +182,8 @@ function safeConfig(source){
  const c=source&&typeof source==='object'?source:{};
  return {opening:c.opening&&typeof c.opening==='object'?c.opening:{},
   receivedToDate:c.receivedToDate&&typeof c.receivedToDate==='object'?c.receivedToDate:{},
-  hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{}};
+  hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{},
+  allowDosesUsedOutsideWindow:c.allowDosesUsedOutsideWindow===true};
 }
 function cleanCloudRecord(record){
  const out={...record};delete out._dbId;delete out._createdById;delete out._createdAt;return out;
@@ -348,14 +349,37 @@ function staffForHospital(h){if(currentProfile?.role==='staff')return h===curren
 function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
 function monthFromDate(dateText){if(!dateText)return '';let d=new Date(dateText+'T12:00:00');return MONTHS[(d.getMonth()+6)%12]}
 function updateMonth(){document.getElementById('month').value=monthFromDate(val('entryDate'))}
-function selectChoice(group,value){document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value}
-function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('')+`<button type="button" class="choice vaccine-choice" id="addManualVaccine">＋ Add Manual Vaccine</button>`;document.querySelectorAll('#vaccineChoices .vaccine-choice').forEach(b=>b.addEventListener('click',()=>{if(b.id==='addManualVaccine'){addManualVaccine();return}selectChoice('vaccineChoices',b.dataset.value)}));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received')}
+function dosesUsedWindowOpen(dateText=val('entryDate')){
+ const parts=String(dateText||'').split('-').map(Number);
+ return parts.length===3&&parts[2]>=21&&parts[2]<=23;
+}
+function canEnterDosesUsed(dateText=val('entryDate')){
+ return dosesUsedWindowOpen(dateText)||config.allowDosesUsedOutsideWindow===true;
+}
+function updateDosesUsedAvailability(){
+ const btn=document.querySelector('#transactionChoices [data-value="used"]');if(!btn)return;
+ const allowed=canEnterDosesUsed();
+ btn.disabled=!allowed;
+ btn.title=allowed?'Doses Used entry is allowed':'Doses Used entry is available only on the 21st–23rd, unless Admin enables it';
+ btn.setAttribute('aria-disabled',String(!allowed));
+ const status=document.getElementById('dosesUsedNotice');
+ if(status)status.textContent=allowed?(dosesUsedWindowOpen()?'Doses Used entry is open for the 21st–23rd.':'Admin has enabled Doses Used entry for this date.'):'Doses Used entry opens on the 21st–23rd of each month. Outside these dates, Admin permission is required.';
+ if(!allowed&&val('transaction')==='used')selectChoice('transactionChoices','received',true);
+}
+function selectChoice(group,value,force=false){
+ if(group==='transactionChoices'&&value==='used'&&!force&&!canEnterDosesUsed()){
+  alert('Doses Used entry is allowed only on the 21st–23rd of each month, unless Admin enables it.');return;
+ }
+ document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));
+ document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value;
+}
+function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('')+`<button type="button" class="choice vaccine-choice" id="addManualVaccine">＋ Add Manual Vaccine</button>`;document.querySelectorAll('#vaccineChoices .vaccine-choice').forEach(b=>b.addEventListener('click',()=>{if(b.id==='addManualVaccine'){addManualVaccine();return}selectChoice('vaccineChoices',b.dataset.value)}));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received');updateDosesUsedAvailability()}
 function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
 function fill(){opts('hospital',allHospitals(),false);if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);document.getElementById('entryDate').value=new Date().toISOString().slice(0,10);updateMonth()}
 document.addEventListener('change',e=>{
   if(e.target.id==='hospital'){fillStaffOptions();renderStaffBalance(val('staffName'))}
   else if(e.target.id==='staffName'&&e.target.value!=='__manual'){renderStaffBalance(val('staffName'))}
-  else if(e.target.id==='entryDate'){updateMonth()}
+  else if(e.target.id==='entryDate'){updateMonth();updateDosesUsedAvailability()}
 });
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
 function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
@@ -390,7 +414,7 @@ function logout(){
  stopStaffIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();if(val('transaction')==='used'&&!canEnterDosesUsed()){alert('Doses Used entry is allowed only on the 21st–23rd of each month, unless Admin enables it.');updateDosesUsedAvailability();return}let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
 
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function showStaffArea(which){
@@ -654,6 +678,12 @@ function renderHospitalProfile(){
 }
 function capitaliseUsername(input){const value=String(input.value||'');input.value=value.length?value.charAt(0).toUpperCase()+value.slice(1):value;}
 function displayUsername(value){const s=String(value||'');return s.length?s.charAt(0).toUpperCase()+s.slice(1):s;}
+function saveDosesUsedPermission(allowed){
+ config.allowDosesUsedOutsideWindow=allowed===true;save();
+ const status=document.getElementById('dosesUsedPermissionStatus');
+ if(status)status.textContent=config.allowDosesUsedOutsideWindow?'Enabled: staff can enter Doses Used on any date.':'Disabled: staff can enter Doses Used only on the 21st–23rd.';
+ alert(config.allowDosesUsedOutsideWindow?'Doses Used entry enabled for all dates.':'Doses Used entry restricted to the 21st–23rd.');
+}
 function renderSettings(c){
  c.innerHTML=`<h3>Admin Settings</h3>
  <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves.</p>
@@ -664,6 +694,10 @@ function renderSettings(c){
  <div><label>Four-digit PIN</label><input id="staffAccountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div></div>
  <div class="actions"><button type="submit">Create Staff Account</button></div></form></div>
  <div class="panel"><h3>Staff Accounts</h3><div id="staffAccountsList">Loading accounts…</div></div>
+ <div class="panel"><h3>Doses Used Entry Permission</h3>
+ <p class="muted">Field staff can normally enter Doses Used on the 21st, 22nd and 23rd of each month. Enable the option below to allow Doses Used entry on any date.</p>
+ <label style="display:flex;align-items:center;gap:10px"><input id="allowDosesUsedOutsideWindow" type="checkbox" ${config.allowDosesUsedOutsideWindow?'checked':''} onchange="saveDosesUsedPermission(this.checked)" style="width:auto"> Allow Doses Used entry on all dates</label>
+ <p id="dosesUsedPermissionStatus" class="muted">${config.allowDosesUsedOutsideWindow?'Enabled: staff can enter Doses Used on any date.':'Disabled: staff can enter Doses Used only on the 21st–23rd.'}</p></div>
  <div class="panel"><h3>Change Admin PIN</h3><div class="grid"><div><label>New four-digit PIN</label><input id="newAdminPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></div></div><button onclick="changeOwnAdminPin()">Update Admin PIN</button></div>
  <div class="notice">Forgotten staff PINs can be reset here. Do not share PINs in chat. Keep your Supabase project owner account secure.</div>
  `;
