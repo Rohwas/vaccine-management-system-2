@@ -32,6 +32,8 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
  .wide{grid-column:1/-1}.diary-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.diary-field{background:#faf7f8;border:1px solid var(--line);border-radius:8px;padding:7px}.diary-field label{margin:0 0 5px}.diary-field input{padding:8px}.choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-top:6px}.choice-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{margin:0;background:#fff;color:var(--maroon);border:2px solid #d7c3ca;border-radius:9px;padding:12px 8px;font-weight:700;min-height:46px}.choice.selected{background:var(--maroon);border-color:var(--maroon);color:#fff;box-shadow:0 0 0 2px #f0d6a2 inset}.choice:focus-visible{outline:3px solid #d9a84d;outline-offset:2px}
 #transactionChoices [data-value="received"]{background:#dff3e4;border:2px solid #26934a;color:#176b32}
 #transactionChoices [data-value="received"].selected{background:#218c43;border-color:#176b32;color:#fff;box-shadow:0 0 0 2px #b9e7c5 inset}
+#transactionChoices [data-value="used"]{background:#fbe4ef;border:2px solid #df78a6;color:#a52c63}
+#transactionChoices [data-value="used"].selected{background:#d94b87;border-color:#b8326b;color:#fff;box-shadow:0 0 0 2px #f6b8d2 inset}
 @media(max-width:600px){main{padding:0 9px}.panel{padding:13px}header{padding:18px 10px}.choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.choice-grid.two{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
