@@ -112,6 +112,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <p class="muted">Choose the financial year, month and hospital, then enter counts only for the activities completed. All existing diary categories are retained.</p>
 <div class="grid"><div><label>Financial Year</label><select id="diaryStaffYear"></select></div><div><label>Month (July to June)</label><select id="diaryMonth"></select></div><div><label>Hospital / CVD</label><select id="diaryHospital"></select></div></div>
 <div id="diaryForms"></div>
+<div id="diaryStaffSummary" style="margin-top:20px"></div>
 <h3 style="margin-top:20px">My Submitted Monthly Diary</h3><div class="tablewrap"><table id="myDiaryRecords"></table></div>
 </div>
 </section>
@@ -851,7 +852,36 @@ function initDiaryForm(){
   const heading=document.getElementById('diaryEntryHeading');
   if(heading)heading.textContent=`Diary Entry — ${m} ${diaryActualYear(fy,m)} (FY ${fy}–${fy+1})`;
  };
- yearSelect.onchange=updateHeading;monthSelect.onchange=updateHeading;
+ yearSelect.onchange=()=>{updateHeading();renderStaffDiaryReport();};
+ monthSelect.onchange=updateHeading;
+ h.onchange=renderStaffDiaryReport;
+ renderStaffDiaryReport();
+}
+function renderStaffDiaryReport(){
+ const root=document.getElementById('diaryStaffSummary');if(!root)return;
+ const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),prevFY=fy-1;
+ const hospital=val('diaryHospital');
+ if(!hospital){root.innerHTML='<p class="muted">Select a hospital to view the calculated Monthly Diary summary.</p>';return;}
+ const rows=diaryRecords.filter(r=>r.hospital===hospital&&[fy,prevFY].includes(recordFinancialYear(r)));
+ const cats=diaryCategories(rows),months=DIARY_MONTHS;
+ let body='',grandPrev=Array(12).fill(0),grandCurr=Array(12).fill(0),grandPrevTotal=0,grandCurrTotal=0;
+ for(const cat of cats){
+  const prev=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
+  const curr=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
+  const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
+  if(pt||ct){
+   body+=`<tr><td>${esc(cat)}</td>${prev.map(n=>`<td>${n}</td>`).join('')}<td><b>${pt}</b></td>${curr.map(n=>`<td>${n}</td>`).join('')}<td><b>${ct}</b></td></tr>`;
+   prev.forEach((n,i)=>grandPrev[i]+=n);curr.forEach((n,i)=>grandCurr[i]+=n);grandPrevTotal+=pt;grandCurrTotal+=ct;
+  }
+ }
+ root.innerHTML=`<h3>${esc(hospital)} — Calculated Monthly Diary Summary</h3>
+ <p class="muted">This report uses all submitted records for the selected hospital, like the Admin report. Months run July through June.</p>
+ <div class="tablewrap"><table>
+ <tr><th rowspan="2">Cases Category</th><th colspan="13">Previous Financial Year (${prevFY}–${prevFY+1})</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th></tr>
+ <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
+ ${body||'<tr><td colspan="27" class="muted">No diary data for this hospital in these financial years.</td></tr>'}
+ <tr><th>CVD TOTAL</th>${grandPrev.map(n=>`<th>${n}</th>`).join('')}<th>${grandPrevTotal}</th>${grandCurr.map(n=>`<th>${n}</th>`).join('')}<th>${grandCurrTotal}</th></tr>
+ </table></div>`;
 }
 function submitDiary(e){
  e.preventDefault();const hospital=val('diaryHospital');
@@ -863,7 +893,7 @@ function submitDiary(e){
  const manualName=(val('diary_entry_manual_name')||'').trim(),manualValue=Math.max(0,Number(val('diary_entry_manual_value'))||0);
  if(manualName)values[manualName]=manualValue;
  diaryRecords.push({id:Date.now()+Math.random(),hospital,year:info.year,financialYear:info.financialYear,month:info.month,period:info.period,values,createdBy:loggedStaff,submittedAt:new Date().toISOString()});
- save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved.');
+ save();renderMyDiary();renderStaffDiaryReport();e.target.reset();alert('Monthly Diary submitted and saved.');
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{}))])]}
