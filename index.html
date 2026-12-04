@@ -424,7 +424,7 @@ async function login(){
   if(!['admin','staff'].includes(result.profile.role))throw new Error('This account role is not supported.');
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
-  await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
+  await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);setInterval(refreshHospitalVaccineRecords,20000);hideAll();
   if(role==='admin'){document.getElementById('admin').classList.remove('hidden');renderAdmin();}
   else{document.getElementById('staffMenu').classList.remove('hidden');document.getElementById('menuStaffBadge').textContent=loggedStaff;document.getElementById('staffBadge').textContent=loggedStaff;document.getElementById('staffActions').classList.add('hidden');fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
  }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
@@ -1119,6 +1119,21 @@ function renderMyLeaves(){
  const a=leaveRecords.filter(r=>r.createdBy===loggedStaff);
  t.innerHTML='<tr><th>CVD</th><th>Staff</th><th>Start Date</th><th>End Date</th><th>Days</th><th>Reason</th><th>Balance</th><th>Status</th><th>Admin Instructions</th><th>Actions</th></tr>'+
  (a.length?a.map(r=>{const balance=25-leaveUsed(r.staff);return `<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td>${balance}</td><td>${esc(r.status||'Pending')}</td><td>${esc(r.adminInstruction||'')}</td><td>${staffCanDeleteLeave(r)?`<button class="danger" onclick="deleteMyLeave('${esc(r.id)}')">Delete</button>`:'Admin only'}</td></tr>`}).join(''):'<tr><td colspan="10" class="muted" style="text-align:center">No leave applications submitted.</td></tr>');
+}
+async function refreshHospitalVaccineRecords(){
+ if(!authSession||!currentProfile||!['staff','admin'].includes(currentProfile.role))return;
+ try{
+  await cloudSyncQueue;
+  const scope=currentProfile.role==='staff'?'&cvd=eq.'+encodeURIComponent(currentProfile.cvd):'';
+  const rows=await cloudRequest('/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at&kind=eq.vaccine'+scope);
+  const remote=rowsToRecords(rows,'vaccine');
+  records=remote;
+  invalidateVaccineTotals();
+  localStorage.setItem(KEY,JSON.stringify(records));
+  if(currentProfile.role==='staff'&&!document.getElementById('staffDiaryArea').classList.contains('hidden'))renderStaffDiaryReport();
+  if(document.getElementById('diaryAdminReport'))renderAdminDiaryReport();
+  if(currentProfile.role==='staff'&&!document.getElementById('staffVaccineArea').classList.contains('hidden'))renderMine();
+ }catch(err){console.error('Could not refresh hospital vaccine totals:',err)}
 }
 async function refreshStaffLeaveUpdates(){
  if(role!=='staff'||!authSession||!currentProfile)return;
