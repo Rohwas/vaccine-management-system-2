@@ -858,40 +858,39 @@ function initDiaryForm(){
 }
 function renderStaffDiaryReport(){
  const root=document.getElementById('diaryStaffSummary');if(!root)return;
- const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),prevFY=fy-1;
+ const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();
  const hospital=val('diaryHospital');
  if(!hospital){root.innerHTML='<p class="muted">Select a hospital to view the calculated Monthly Diary summary.</p>';return;}
- const rows=diaryRecords.filter(r=>r.hospital===hospital&&[fy,prevFY].includes(recordFinancialYear(r)));
+ const rows=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy);
  const cats=diaryCategories(rows),months=DIARY_MONTHS;
- let body='',grandPrev=Array(12).fill(0),grandCurr=Array(12).fill(0),grandPrevTotal=0,grandCurrTotal=0;
+ let body='',grand=Array(12).fill(0),grandTotal=0;
  for(const cat of cats){
-  const prev=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
-  const curr=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
-  const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
-  if(pt||ct){
+  const values=months.map(m=>diaryTotal(rows.filter(r=>r.month===m),cat));
+  const total=values.reduce((a,b)=>a+b,0);
+  if(total){
    const key=encodeURIComponent(cat);
-   body+=`<tr><td>${esc(cat)}</td>${prev.map((n,i)=>`<td><input class="diary-summary-value" type="number" min="0" step="1" id="staffDiaryCell_${key}_${prevFY}_${i}" value="${n}" style="width:72px;min-width:65px"></td>`).join('')}<td><b>${pt}</b></td>${curr.map((n,i)=>`<td><input class="diary-summary-value" type="number" min="0" step="1" id="staffDiaryCell_${key}_${fy}_${i}" value="${n}" style="width:72px;min-width:65px"></td>`).join('')}<td><b>${ct}</b></td><td><button type="button" onclick="saveStaffDiarySummaryCategory('${key}')">Save</button><button type="button" class="danger" onclick="deleteStaffDiarySummaryCategory('${key}')">Delete</button></td></tr>`;
-   prev.forEach((n,i)=>grandPrev[i]+=n);curr.forEach((n,i)=>grandCurr[i]+=n);grandPrevTotal+=pt;grandCurrTotal+=ct;
+   body+=`<tr><td>${esc(cat)}</td>${values.map((n,i)=>`<td><input class="diary-summary-value" type="number" min="0" step="1" id="staffDiaryCell_${key}_${fy}_${i}" value="${n}" style="width:72px;min-width:65px"></td>`).join('')}<td><b>${total}</b></td><td><button type="button" onclick="saveStaffDiarySummaryCategory('${key}')">Save</button><button type="button" class="danger" onclick="deleteStaffDiarySummaryCategory('${key}')">Delete</button></td></tr>`;
+   values.forEach((n,i)=>grand[i]+=n);grandTotal+=total;
   }
  }
- root.innerHTML=`<h3>${esc(hospital)} — Calculated Monthly Diary Summary</h3>
- <p class="muted">Edit monthly figures directly in the table, then select Save. Delete removes that category's figures for both displayed financial years. Months run July through June.</p>
+ root.innerHTML=`<h3>${esc(hospital)} — Monthly Diary Summary (${fy}–${fy+1})</h3>
+ <p class="muted">This summary includes only the selected financial year. Edit monthly figures directly in the table, then select Save. Delete removes that category's figures from this financial year. Months run July through June.</p>
  <div class="tablewrap"><table>
- <tr><th rowspan="2">Cases Category</th><th colspan="13">Previous Financial Year (${prevFY}–${prevFY+1})</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th><th rowspan="2">Actions</th></tr>
- <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
- ${body||'<tr><td colspan="28" class="muted">No diary data for this hospital in these financial years.</td></tr>'}
- <tr><th>CVD TOTAL</th>${grandPrev.map(n=>`<th>${n}</th>`).join('')}<th>${grandPrevTotal}</th>${grandCurr.map(n=>`<th>${n}</th>`).join('')}<th>${grandCurrTotal}</th><th></th></tr>
+ <tr><th rowspan="2">Cases Category</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th><th rowspan="2">Actions</th></tr>
+ <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
+ ${body||'<tr><td colspan="15" class="muted">No diary data for this hospital in the selected financial year.</td></tr>'}
+ <tr><th>CVD TOTAL</th>${grand.map(n=>`<th>${n}</th>`).join('')}<th>${grandTotal}</th><th></th></tr>
  </table></div>`;
 }
 function saveStaffDiarySummaryCategory(encodedCategory){
  const category=decodeURIComponent(encodedCategory),hospital=val('diaryHospital');
- const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),years=[fy-1,fy],months=DIARY_MONTHS,updates=[];
- for(const year of years)for(let i=0;i<months.length;i++){
-  const input=document.getElementById('staffDiaryCell_'+encodedCategory+'_'+year+'_'+i);
+ const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),months=DIARY_MONTHS,updates=[];
+ for(let i=0;i<months.length;i++){
+  const input=document.getElementById('staffDiaryCell_'+encodedCategory+'_'+fy+'_'+i);
   if(!input)continue;
   const value=Number(input.value);
   if(!Number.isInteger(value)||value<0){alert('Enter whole numbers of zero or more.');input.focus();return;}
-  updates.push({year,month:months[i],value});
+  updates.push({year:fy,month:months[i],value});
  }
  for(const item of updates){
   const matching=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===item.year&&r.month===item.month);
@@ -906,8 +905,8 @@ function saveStaffDiarySummaryCategory(encodedCategory){
 function deleteStaffDiarySummaryCategory(encodedCategory){
  const category=decodeURIComponent(encodedCategory),hospital=val('diaryHospital');
  const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();
- if(!confirm('Delete all figures for '+category+' from the displayed summary years?'))return;
- diaryRecords.filter(r=>r.hospital===hospital&&[fy-1,fy].includes(recordFinancialYear(r))).forEach(r=>{if(r.values)delete r.values[category];});
+ if(!confirm('Delete all figures for '+category+' from the selected financial year?'))return;
+ diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy).forEach(r=>{if(r.values)delete r.values[category];});
  save();renderStaffDiaryReport();
 }
 function submitDiary(e){
