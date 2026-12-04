@@ -222,8 +222,10 @@ async function cloudLoadData(){
  const hadLocal=local.records.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length>0;
  // Field staff only need their own submissions. Admins still load the complete
  // shared register; limiting staff queries reduces transfer and render time.
- const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+
-  (currentProfile.role==='staff'?'&created_by=eq.'+encodeURIComponent(authSession.user.id):'');
+ const staffScope=currentProfile.role==='staff'
+  ? '&or='+encodeURIComponent('(created_by.eq.'+authSession.user.id+',and(kind.eq.vaccine,cvd.eq.'+currentProfile.cvd+'))')
+  : '';
+ const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+staffScope;
  const [rows,settings]=await Promise.all([
   cloudRequest(recordsQuery),
   cloudRequest('/rest/v1/vms_settings?select=key,value&key=eq.app')
@@ -943,7 +945,7 @@ function submitDiary(e){
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function vaccineDiaryPeriod(dateText){
  const p=String(dateText||'').split('-').map(Number);if(p.length!==3||!p[0]||!p[1]||!p[2])return null;
- let d=new Date(p[0],p[1]-1,p[2]);if(p[2]>=21)d.setMonth(d.getMonth()+1);
+ const d=new Date(p[0],p[1]-1,p[2]);
  const month=DIARY_MONTHS[(d.getMonth()+6)%12],fy=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;
  return {month,fy};
 }
