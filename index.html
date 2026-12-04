@@ -36,17 +36,21 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
 <main>
 <section id="home" class="panel">
-<h2 style="text-align:center">Login</h2>
-<form id="loginForm" onsubmit="event.preventDefault();login()">
-<div class="grid">
-<div><label>Login As</label><select id="loginRole" onchange="requestedArea=this.value"><option value="staff">Field Staff</option><option value="admin">Admin</option></select></div>
-<div><label>Username</label><input id="loginUser" autocomplete="username" oninput="capitaliseUsername(this)" required></div>
-<div><label>PIN</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div>
+<h2 style="text-align:center">Welcome</h2>
+<div class="home">
+<button class="tile" onclick="showLogin('staff')"><span>👨‍⚕️</span>Field Staff</button>
+<button class="tile" onclick="showLogin('admin')"><span>🛡️</span>Admin</button>
+<button class="tile" onclick="showLogin('hospital')"><span>🏥</span>Hospital Profile</button>
 </div>
+<p class="muted" style="text-align:center;margin-top:18px">Shared VMS · Sign in to access records across devices</p>
+</section>
+<section id="login" class="panel hidden">
+<div class="topbar"><h2 id="loginTitle">Login</h2><button class="secondary" onclick="goHome()">Back</button></div>
+<form id="loginForm" onsubmit="event.preventDefault();login()">
+<div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username" oninput="capitaliseUsername(this)"></div><div><label>PIN / Password</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password"></div></div>
 <div class="actions"><button type="submit">Login</button><button type="button" class="secondary" onclick="bootstrapAdmin()">First-time Admin Setup</button></div>
 </form>
-<p class="muted" style="text-align:center;margin-top:16px">Select Admin or Field Staff, then enter your username and four-digit PIN. Staff accounts are created by the administrator.</p>
-<p id="loginMsg" class="err"></p>
+<p class="muted">No email is required. Staff accounts are created by the administrator. If a staff PIN is forgotten, ask the administrator to reset it.</p><p id="loginMsg" class="err"></p>
 </section>
 <section id="staff" class="panel hidden">
 <div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
@@ -133,7 +137,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 const SUPABASE_URL='https://ivbxspfsffwppjvffsqk.supabase.co';
 const SUPABASE_KEY='sb_publishable_2-87PspwaeYmULZEpE8HqQ_qKrjrZra';
 const AUTH_ENDPOINT=SUPABASE_URL+'/functions/v1/vms-auth';
-let authSession=null,currentProfile=null,requestedArea='staff',hospitalViewerMode=false;
+let authSession=null,currentProfile=null,requestedArea='staff';
 let leaveUpdateTimer=null;
 let cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]},settingsSnapshot=null;
 let cloudSyncQueue=Promise.resolve();
@@ -201,7 +205,7 @@ async function cloudLoadData(){
  // Field staff only need their own submissions. Admins still load the complete
  // shared register; limiting staff queries reduces transfer and render time.
  const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+
-  (currentProfile.role==='staff'&&!hospitalViewerMode?'&created_by=eq.'+encodeURIComponent(authSession.user.id):'');
+  (currentProfile.role==='staff'?'&created_by=eq.'+encodeURIComponent(authSession.user.id):'');
  const [rows,settings]=await Promise.all([
   cloudRequest(recordsQuery),
   cloudRequest('/rest/v1/vms_settings?select=key,value&key=eq.app')
@@ -342,7 +346,7 @@ function save(){
 }
 function opts(id,arr,manual=true){let el=document.getElementById(id);el.innerHTML=arr.map(x=>`<option>${esc(x)}</option>`).join('')+(manual?'<option value="__manual">Add Manual</option>':'');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function staffForHospital(h){if(currentProfile?.role==='staff'&&!hospitalViewerMode)return h===currentProfile.cvd&&currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
+function staffForHospital(h){if(currentProfile?.role==='staff')return h===currentProfile.cvd&&currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
 function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
 function monthFromDate(dateText){if(!dateText)return '';let d=new Date(dateText+'T12:00:00');return MONTHS[(d.getMonth()+6)%12]}
 function updateMonth(){document.getElementById('month').value=monthFromDate(val('entryDate'))}
@@ -379,26 +383,24 @@ document.addEventListener('change',e=>{
   else if(e.target.id==='entryDate'){updateMonth();updateDosesUsedAvailability()}
 });
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
-function hideAll(){['home','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
+function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
-function showLogin(r){requestedArea=r;document.getElementById('loginRole').value=r;role=null;goHome();document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
+function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Field Staff':r==='leave'?'Staff Leave':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
 async function login(){
- requestedArea=document.getElementById('loginRole').value;
  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
  if(!u||!p){document.getElementById('loginMsg').textContent='Enter your username and four-digit PIN.';return}
  const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
  try{
   const result=await authRequest('login',{username:u,pin:p});
-  if(requestedArea==='admin'&&result.profile.role!=='admin')throw new Error('This is not an administrator account.');
-  if(requestedArea==='hospital'&&!['admin','staff'].includes(result.profile.role))throw new Error('Please sign in with a staff or admin account.');
+  if((requestedArea==='admin'||requestedArea==='hospital')&&result.profile.role!=='admin')throw new Error('This is not an administrator account.');
   if(requestedArea!=='admin'&&requestedArea!=='hospital'&&result.profile.role!=='staff')throw new Error('Use the Admin option for the administrator account.');
-  authSession=result.session;currentProfile=result.profile;role=result.profile.role;hospitalViewerMode=requestedArea==='hospital';
+  authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
   await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
-  if(requestedArea==='admin'||requestedArea==='hospital'){document.getElementById('admin').classList.remove('hidden');if(requestedArea==='hospital'){activeTab='hospitals';if(role==='staff')startStaffIdleTimer();}renderAdmin();}
+  if(requestedArea==='admin'||requestedArea==='hospital'){document.getElementById('admin').classList.remove('hidden');if(requestedArea==='hospital')activeTab='hospitals';renderAdmin();}
   else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();}
   else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
- }catch(err){authSession=null;currentProfile=null;role=null;hospitalViewerMode=false;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
+ }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
 }
 async function bootstrapAdmin(){
@@ -410,7 +412,7 @@ async function bootstrapAdmin(){
 }
 function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
 function logout(){
- stopStaffIdleTimer();hospitalViewerMode=false;if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
+ stopStaffIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();if(val('transaction')==='used'&&!canEnterDosesUsed()){alert('Doses Used entry is allowed only on the 20th–23rd of each month, unless Admin enables it.');updateDosesUsedAvailability();return}let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
@@ -590,7 +592,7 @@ function sum(staff,vaccine,type,month,hospital){
  return totals.get(key)||0;
 }
 function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...records.map(r=>r.staff)])]}
-function allHospitals(){if(currentProfile?.role==='staff'&&!hospitalViewerMode)return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
+function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
 function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine)])]}
 function renderAdmin(){let c=document.getElementById('adminContent');
 if(activeTab==='received'||activeTab==='used'){
@@ -603,7 +605,7 @@ let rows=allStaff().flatMap(st=>allVaccines().map(v=>{
 }));
 let head='<tr><th>Field Staff</th><th>Vaccine</th><th>Opening Balance</th><th>Received till 31-07-2026</th>'+MONTHS.map(m=>'<th>'+m+' Received</th><th>'+m+' Used</th>').join('')+'<th>Total Received</th><th>Total Expenditure</th><th>Current Balance</th></tr>';
 c.innerHTML='<h3>Vaccine Received &amp; Expenditure</h3><p class="muted">Financial year runs July to June. Receipts, expenditure and balance are shown together. Opening and prior-period figures remain editable.</p><div class="tablewrap"><table>'+head+rows.map(r=>'<tr><td>'+esc(r.st)+'</td><td>'+esc(r.v)+'</td><td><input type="number" value="'+r.opening+'" onchange="setFigure(\'opening\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td><td><input type="number" value="'+r.prior+'" onchange="setFigure(\'receivedToDate\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td>'+MONTHS.map((m,i)=>'<td>'+r.received[i]+'</td><td>'+r.used[i]+'</td>').join('')+'<td><b>'+r.totalReceived+'</b></td><td><b>'+r.totalUsed+'</b></td><td class="'+(r.balance<0?'negative':'positive')+'"><b>'+r.balance+'</b></td></tr>').join('')+'<tr><th colspan="4">GRAND TOTAL</th>'+MONTHS.map((m,i)=>'<th>'+rows.reduce((a,r)=>a+r.received[i],0)+'</th><th>'+rows.reduce((a,r)=>a+r.used[i],0)+'</th>').join('')+'<th>'+rows.reduce((a,r)=>a+r.totalReceived,0)+'</th><th>'+rows.reduce((a,r)=>a+r.totalUsed,0)+'</th><th>'+rows.reduce((a,r)=>a+r.balance,0)+'</th></tr></table></div><div class="actions"><button onclick="exportCSV(\'combined\')">Export CSV</button><button class="secondary" onclick="window.print()">Print summary</button></div>';
-}else if(activeTab==='hospitals'){let hs=allHospitals();c.innerHTML=`<h3>Hospital Profile</h3><label>Select Hospital / CVD</label><select id="profileHospital" onchange="renderHospitalProfile()"><option value="">-- Select a hospital --</option>${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select><div id="hospitalProfile"><p class="muted">Please select a hospital to view its profile.</p></div><div class="actions"><button type="button" onclick="generateAllHospitalsExcel()">📊 Generate Consolidated Report</button></div><p class="muted">The report includes all hospitals created by Admin.</p>`;
+}else if(activeTab==='hospitals'){let hs=allHospitals();c.innerHTML=`<h3>CVD / Hospital Profile</h3><p class="muted">Monthly vaccine expenditure is grouped by the hospital selected at entry. Select a CVD to view its profile.</p><label>Select CVD / Hospital</label><select id="profileHospital" onchange="renderHospitalProfile()">${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select><div class="actions"><button type="button" onclick="generateAllHospitalsExcel()">📊 Generate Report</button></div><p class="muted">Generate Report downloads one Excel workbook containing the consolidated vaccine summary for every hospital, including monthly received / used doses, staff breakdown, opening and prior balance, totals and remaining balance.</p><div id="hospitalProfile"></div>`;renderHospitalProfile()
 }else if(activeTab==='leaves'){renderLeaveAdmin(c)}else if(activeTab==='inspections'){adminInspections(c)}else if(activeTab==='diary'){renderAdminDiary(c)}else if(activeTab==='records'){c.innerHTML=`<h3>All Vaccine Records</h3><div class="actions"><button onclick="exportCSV('all')">Export all records CSV</button><button class="secondary" onclick="window.print()">Print</button></div><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${records.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td><button onclick="editRecord('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteRecord('${esc(r.id)}')">Delete</button></td></tr>`).join('')}</table></div>`}
 else renderSettings(c)}
 function setFigure(kind,s,v,n){config[kind][s+'|'+v]=Number(n)||0;save();renderAdmin()}
@@ -658,30 +660,21 @@ function generateAllHospitalsExcel(){
 }
 function renderHospitalProfile(){
  let h=val('profileHospital'),el=document.getElementById('hospitalProfile');if(!el)return;
- if(!h){el.innerHTML='<p class="muted">Please select a hospital to view its profile.</p>';return}
- const assigned=staffForHospital(h);
- const previousStaff=document.getElementById('profileStaff')?.value||'';
- const selectedStaff=assigned.includes(previousStaff)?previousStaff:'';
- const ss=selectedStaff?[selectedStaff]:[],vs=allVaccines();if(!hospitalViewerMode||role==='admin')refreshAdminStaffAdd();
- let out=`<label>Select Staff</label><select id="profileStaff" onchange="renderHospitalProfile()"><option value="">-- Select assigned staff --</option>${assigned.map(st=>`<option value="${esc(st)}" ${st===selectedStaff?'selected':''}>${esc(st)}</option>`).join('')}</select>`;
- if(!selectedStaff){el.innerHTML=out+'<p class="muted">Select a staff member to view their hospital vaccine profile.</p>';return}
- out+='<p class="muted">Assigned staff: '+esc(selectedStaff)+'</p>';
- out+=`<h3>${esc(h)} — ${esc(selectedStaff)} Vaccine Summary</h3><p class="muted">Monthly columns show received / used doses for the selected staff member.</p><div class="tablewrap"><table><tr><th>Vaccine</th>${MONTHS.map(m=>`<th>${m}<br><small>Received / Used</small></th>`).join('')}<th>Total Received</th><th>Total Used</th><th>Opening + Prior</th><th>Remaining</th></tr>`;
+ let ss=staffForHospital(h),vs=allVaccines();refreshAdminStaffAdd();
+ let out='<p class="muted">Assigned staff: '+(ss.length?ss.map(esc).join(', '):'No staff assigned yet')+'</p>';
+ out+=`<h3>${esc(h)} — Consolidated Vaccine Summary</h3><p class="muted">One row per vaccine. Monthly columns show received / used doses. Totals include all assigned staff.</p><div class="tablewrap"><table><tr><th>Vaccine</th><th>Staff breakdown</th>${MONTHS.map(m=>`<th>${m}<br><small>Received / Used</small></th>`).join('')}<th>Total Received</th><th>Total Used</th><th>Opening + Prior</th><th>Remaining</th></tr>`;
  for(let v of vs){
-  const rec=MONTHS.map(m=>sum(selectedStaff,v,'received',m,h));
-  const used=MONTHS.map(m=>sum(selectedStaff,v,'used',m,h));
+  const staffBreakdown=ss.map(st=>{const rec=MONTHS.reduce((a,m)=>a+sum(st,v,'received',m,h),0),used=MONTHS.reduce((a,m)=>a+sum(st,v,'used',m,h),0);return rec||used?`${esc(st)}: ${rec} / ${used}`:''}).filter(Boolean).join('<br>')||'—';
+  const rec=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'received',m,h),0));
+  const used=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'used',m,h),0));
   const rt=rec.reduce((a,b)=>a+b,0),ut=used.reduce((a,b)=>a+b,0);
-  const prior=Number(config.opening[selectedStaff+'|'+v]||0)+Number(config.receivedToDate[selectedStaff+'|'+v]||0);
+  const prior=ss.reduce((a,st)=>a+Number(config.opening[st+'|'+v]||0)+Number(config.receivedToDate[st+'|'+v]||0),0);
   const bal=prior+rt-ut;
-  out+=`<tr><td><b>${esc(v)}</b></td>${MONTHS.map((m,i)=>`<td>${rec[i]} / ${used[i]}</td>`).join('')}<td><b>${rt}</b></td><td><b>${ut}</b></td><td>${prior}</td><td class="${bal<0?'negative':'positive'}"><b>${bal}</b></td></tr>`;
+  out+=`<tr><td><b>${esc(v)}</b></td><td>${staffBreakdown}</td>${MONTHS.map((m,i)=>`<td>${rec[i]} / ${used[i]}</td>`).join('')}<td><b>${rt}</b></td><td><b>${ut}</b></td><td>${prior}</td><td class="${bal<0?'negative':'positive'}"><b>${bal}</b></td></tr>`;
  }
  out+='</table></div>';
- const hospitalRecords=records.filter(r=>r.hospital===h&&r.staff===selectedStaff).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
- if(hospitalViewerMode&&role==='staff'){
-  out+=`<h3 style="margin-top:22px">${esc(h)} — ${esc(selectedStaff)} Submitted Vaccine Records</h3><div class="tablewrap"><table><tr><th>Date</th><th>Staff</th><th>Vaccine</th><th>Type</th><th>Doses</th></tr>${hospitalRecords.length?hospitalRecords.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.staff)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${Number(r.doses)||0}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">No vaccine records available for this hospital.</td></tr>'}</table></div>`;
- }else{
-  out+=`<h3 style="margin-top:22px">${esc(h)} — ${esc(selectedStaff)} Submitted Vaccine Records (Admin Corrections)</h3><p class="muted">Edit fields and press Save. Admin can correct or delete any record for this hospital.</p><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${hospitalRecords.length?hospitalRecords.map(r=>vaccineRecordEditorRow(r,true)).join(''):'<tr><td colspan="8" class="muted">No vaccine records for this hospital.</td></tr>'}</table></div>`;
- }
+ const hospitalRecords=records.filter(r=>r.hospital===h).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ out+=`<h3 style="margin-top:22px">${esc(h)} — Submitted Vaccine Records (Admin Corrections)</h3><p class="muted">Edit fields and press Save. Admin can correct or delete any record for this hospital.</p><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${hospitalRecords.length?hospitalRecords.map(r=>vaccineRecordEditorRow(r,true)).join(''):'<tr><td colspan="8" class="muted">No vaccine records for this hospital.</td></tr>'}</table></div>`;
  el.innerHTML=out;
 }
 function capitaliseUsername(input){const value=String(input.value||'');input.value=value.length?value.charAt(0).toUpperCase()+value.slice(1):value;}
