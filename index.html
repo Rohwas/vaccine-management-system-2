@@ -137,7 +137,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 const SUPABASE_URL='https://ivbxspfsffwppjvffsqk.supabase.co';
 const SUPABASE_KEY='sb_publishable_2-87PspwaeYmULZEpE8HqQ_qKrjrZra';
 const AUTH_ENDPOINT=SUPABASE_URL+'/functions/v1/vms-auth';
-let authSession=null,currentProfile=null,requestedArea='staff';
+let authSession=null,currentProfile=null,requestedArea='staff',hospitalViewerMode=false;
 let leaveUpdateTimer=null;
 let cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]},settingsSnapshot=null;
 let cloudSyncQueue=Promise.resolve();
@@ -205,7 +205,7 @@ async function cloudLoadData(){
  // Field staff only need their own submissions. Admins still load the complete
  // shared register; limiting staff queries reduces transfer and render time.
  const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+
-  (currentProfile.role==='staff'?'&created_by=eq.'+encodeURIComponent(authSession.user.id):'');
+  (currentProfile.role==='staff'&&!hospitalViewerMode?'&created_by=eq.'+encodeURIComponent(authSession.user.id):'');
  const [rows,settings]=await Promise.all([
   cloudRequest(recordsQuery),
   cloudRequest('/rest/v1/vms_settings?select=key,value&key=eq.app')
@@ -346,7 +346,7 @@ function save(){
 }
 function opts(id,arr,manual=true){let el=document.getElementById(id);el.innerHTML=arr.map(x=>`<option>${esc(x)}</option>`).join('')+(manual?'<option value="__manual">Add Manual</option>':'');}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function staffForHospital(h){if(currentProfile?.role==='staff')return h===currentProfile.cvd&&currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
+function staffForHospital(h){if(currentProfile?.role==='staff'&&!hospitalViewerMode)return h===currentProfile.cvd&&currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
 function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
 function monthFromDate(dateText){if(!dateText)return '';let d=new Date(dateText+'T12:00:00');return MONTHS[(d.getMonth()+6)%12]}
 function updateMonth(){document.getElementById('month').value=monthFromDate(val('entryDate'))}
@@ -392,15 +392,16 @@ async function login(){
  const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
  try{
   const result=await authRequest('login',{username:u,pin:p});
-  if((requestedArea==='admin'||requestedArea==='hospital')&&result.profile.role!=='admin')throw new Error('This is not an administrator account.');
+  if(requestedArea==='admin'&&result.profile.role!=='admin')throw new Error('This is not an administrator account.');
+  if(requestedArea==='hospital'&&!['admin','staff'].includes(result.profile.role))throw new Error('Please sign in with a staff or admin account.');
   if(requestedArea!=='admin'&&requestedArea!=='hospital'&&result.profile.role!=='staff')throw new Error('Use the Admin option for the administrator account.');
-  authSession=result.session;currentProfile=result.profile;role=result.profile.role;
+  authSession=result.session;currentProfile=result.profile;role=result.profile.role;hospitalViewerMode=requestedArea==='hospital';
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
   await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
-  if(requestedArea==='admin'||requestedArea==='hospital'){document.getElementById('admin').classList.remove('hidden');if(requestedArea==='hospital')activeTab='hospitals';renderAdmin();}
+  if(requestedArea==='admin'||requestedArea==='hospital'){document.getElementById('admin').classList.remove('hidden');if(requestedArea==='hospital'){activeTab='hospitals';if(role==='staff')startStaffIdleTimer();}renderAdmin();}
   else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();}
   else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
- }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
+ }catch(err){authSession=null;currentProfile=null;role=null;hospitalViewerMode=false;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
 }
 async function bootstrapAdmin(){
@@ -412,7 +413,7 @@ async function bootstrapAdmin(){
 }
 function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
 function logout(){
- stopStaffIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
+ stopStaffIdleTimer();hospitalViewerMode=false;if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();if(val('transaction')==='used'&&!canEnterDosesUsed()){alert('Doses Used entry is allowed only on the 20th–23rd of each month, unless Admin enables it.');updateDosesUsedAvailability();return}let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
@@ -592,7 +593,7 @@ function sum(staff,vaccine,type,month,hospital){
  return totals.get(key)||0;
 }
 function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...records.map(r=>r.staff)])]}
-function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
+function allHospitals(){if(currentProfile?.role==='staff'&&!hospitalViewerMode)return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
 function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine)])]}
 function renderAdmin(){let c=document.getElementById('adminContent');
 if(activeTab==='received'||activeTab==='used'){
@@ -660,7 +661,7 @@ function generateAllHospitalsExcel(){
 }
 function renderHospitalProfile(){
  let h=val('profileHospital'),el=document.getElementById('hospitalProfile');if(!el)return;
- let ss=staffForHospital(h),vs=allVaccines();refreshAdminStaffAdd();
+ let ss=staffForHospital(h),vs=allVaccines();if(!hospitalViewerMode||role==='admin')refreshAdminStaffAdd();
  let out='<p class="muted">Assigned staff: '+(ss.length?ss.map(esc).join(', '):'No staff assigned yet')+'</p>';
  out+=`<h3>${esc(h)} — Consolidated Vaccine Summary</h3><p class="muted">One row per vaccine. Monthly columns show received / used doses. Totals include all assigned staff.</p><div class="tablewrap"><table><tr><th>Vaccine</th><th>Staff breakdown</th>${MONTHS.map(m=>`<th>${m}<br><small>Received / Used</small></th>`).join('')}<th>Total Received</th><th>Total Used</th><th>Opening + Prior</th><th>Remaining</th></tr>`;
  for(let v of vs){
@@ -674,7 +675,11 @@ function renderHospitalProfile(){
  }
  out+='</table></div>';
  const hospitalRecords=records.filter(r=>r.hospital===h).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
- out+=`<h3 style="margin-top:22px">${esc(h)} — Submitted Vaccine Records (Admin Corrections)</h3><p class="muted">Edit fields and press Save. Admin can correct or delete any record for this hospital.</p><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${hospitalRecords.length?hospitalRecords.map(r=>vaccineRecordEditorRow(r,true)).join(''):'<tr><td colspan="8" class="muted">No vaccine records for this hospital.</td></tr>'}</table></div>`;
+ if(hospitalViewerMode&&role==='staff'){
+  out+=`<h3 style="margin-top:22px">${esc(h)} — Submitted Vaccine Records</h3><div class="tablewrap"><table><tr><th>Date</th><th>Staff</th><th>Vaccine</th><th>Type</th><th>Doses</th></tr>${hospitalRecords.length?hospitalRecords.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.staff)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${Number(r.doses)||0}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">No vaccine records available for this hospital.</td></tr>'}</table></div>`;
+ }else{
+  out+=`<h3 style="margin-top:22px">${esc(h)} — Submitted Vaccine Records (Admin Corrections)</h3><p class="muted">Edit fields and press Save. Admin can correct or delete any record for this hospital.</p><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${hospitalRecords.length?hospitalRecords.map(r=>vaccineRecordEditorRow(r,true)).join(''):'<tr><td colspan="8" class="muted">No vaccine records for this hospital.</td></tr>'}</table></div>`;
+ }
  el.innerHTML=out;
 }
 function capitaliseUsername(input){const value=String(input.value||'');input.value=value.length?value.charAt(0).toUpperCase()+value.slice(1):value;}
