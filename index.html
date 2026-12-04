@@ -857,8 +857,8 @@ function initDiaryForm(){
  if(selectedHospital&&[...h.options].some(o=>o.value===selectedHospital))h.value=selectedHospital;
  const groups=[
   {title:'Daily Activities',fields:DIARY_FIELDS.slice(0,6)},
-  {title:'Programs & Participants',fields:DIARY_FIELDS.slice(6,10)},
-  {title:'Vaccines',fields:DIARY_FIELDS.slice(10)}
+  {title:'Vaccines',fields:DIARY_FIELDS.slice(10)},
+  {title:'Programs & Participants',fields:DIARY_FIELDS.slice(6,10)}
  ];
  document.getElementById('diaryForms').innerHTML=`<form id="diaryEntryForm" onsubmit="submitDiary(event)">
   <div class="panel" style="margin:12px 0">
