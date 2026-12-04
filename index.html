@@ -864,7 +864,7 @@ function initDiaryForm(){
  document.getElementById('diaryForms').innerHTML=`<form id="diaryEntryForm" onsubmit="submitDiary(event)">
   <div class="panel" style="margin:12px 0">
    <h3 id="diaryEntryHeading">Diary Entry — ${esc(monthSelect.value)} ${diaryActualYear(selectedFY,monthSelect.value)} (FY ${selectedFY}–${selectedFY+1})</h3>
-   <p class="muted">Enter only activities completed. Leave other counts blank. Vaccine totals are added automatically from Doses Used for this hospital and selected month.</p>
+   <p class="muted">Enter only activities completed. Leave other counts blank. Diary period: 21st of the previous month through the 20th of the selected month. Vaccine totals are added automatically from Doses Used by all staff at this hospital.</p>
    ${groups.map(g=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f);return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_entry_${i}" placeholder="0" inputmode="numeric"></div>`}).join('')}</div></section>`).join('')}
    <details style="margin:12px 0"><summary style="cursor:pointer;font-weight:700;color:var(--maroon)">Add another category (optional)</summary><div class="grid" style="margin-top:8px"><div><label>Category Name</label><input id="diary_entry_manual_name" placeholder="Other activity"></div><div><label>Count</label><input type="number" min="0" step="1" id="diary_entry_manual_value" placeholder="0" inputmode="numeric"></div></div></details>
    <div class="actions"><button type="submit">Save Monthly Diary</button><button type="reset" class="secondary">Clear</button></div>
@@ -947,6 +947,8 @@ function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values|
 function vaccineDiaryPeriod(dateText){
  const p=String(dateText||'').split('-').map(Number);if(p.length!==3||!p[0]||!p[1]||!p[2])return null;
  const d=new Date(p[0],p[1]-1,p[2]);
+ // Diary month runs from the 21st of the previous calendar month through the 20th of the selected month.
+ if(d.getDate()>=21)d.setMonth(d.getMonth()+1);
  const month=DIARY_MONTHS[(d.getMonth()+6)%12],fy=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;
  return {month,fy};
 }
@@ -1019,7 +1021,7 @@ function renderAdminDiaryReport(){
   }
  }
  root.innerHTML=`<h3>${esc(selectedHospital||'Selected CVD')} — Monthly Diary Report</h3>
- <p class="muted">Months run from July through June. Only records for the selected CVD are included.</p>
+ <p class="muted">Months run from July through June. Each diary month covers the 21st of the previous month through the 20th of the selected month. Only records for the selected CVD are included.</p>
  <div class="tablewrap"><table>
  <tr><th rowspan="2">Hospital / CVD</th><th rowspan="2">Cases Category</th><th colspan="13">Previous Financial Year (${prevFY}–${prevFY+1})</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th></tr>
  <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
