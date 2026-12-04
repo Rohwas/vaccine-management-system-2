@@ -913,11 +913,20 @@ function saveAllStaffDiarySummary(){
  for(const item of updates){const matching=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy&&r.month===item.month);if(!matching.length&&item.value>0)diaryRecords.push({id:Date.now()+Math.random(),hospital,year:diaryActualYear(fy,item.month),financialYear:fy,month:item.month,period:'current',values:{[item.category]:item.value},createdBy:loggedStaff,submittedAt:new Date().toISOString()});else if(matching.length)matching.forEach((r,index)=>{r.values=r.values||{};if(index===0){if(item.value)r.values[item.category]=item.value;else delete r.values[item.category];}else delete r.values[item.category];});}
  save();staffDiarySummaryEditing=false;renderStaffDiaryReport();alert('Monthly Diary summary changes saved.');
 }
+function staffDiaryCanDelete(r){
+ if(currentProfile?.role!=='staff'||r.createdBy!==loggedStaff)return false;
+ const submitted=Date.parse(r.submittedAt||r.createdAt||'');
+ return Number.isFinite(submitted)&&Date.now()-submitted>=0&&Date.now()-submitted<=60*60*1000;
+}
 function deleteStaffDiarySummarySelected(){
  const categories=[...document.querySelectorAll('#diaryStaffSummary tr td:first-child')].map(td=>td.textContent.trim()).filter(Boolean);if(!categories.length){alert('There are no categories to delete.');return;}
  const category=prompt('Enter the exact category name to delete:\n'+categories.join('\n'));if(category===null)return;if(!categories.includes(category)){alert('Category not found. Enter its exact name.');return;}
- const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();if(!confirm('Delete all figures for '+category+' from the selected financial year?'))return;
- diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy).forEach(r=>{if(r.values)delete r.values[category];});save();renderStaffDiaryReport();
+ const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();
+ const eligible=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy&&staffDiaryCanDelete(r)&&Object.prototype.hasOwnProperty.call(r.values||{},category));
+ if(!eligible.length){alert('You can delete only your own Monthly Diary entries within 60 minutes of submission. The deletion period may have expired.');return;}
+ if(!confirm('Delete '+category+' from your eligible entries? The changes will also appear in Admin.'))return;
+ eligible.forEach(r=>{if(r.values)delete r.values[category];});
+ save();renderStaffDiaryReport();
 }
 function submitDiary(e){
  e.preventDefault();const hospital=val('diaryHospital');
@@ -952,7 +961,7 @@ function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
  const rows=diaryRecords.filter(r=>r.createdBy===loggedStaff);
  t.innerHTML='<tr><th>Hospital</th><th>Year</th><th>Month</th><th>Period</th><th>Cases / Values</th><th>Actions</th></tr>'+
- (rows.length?rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${r.period==='previous'?'Previous year':'Current year'}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiary('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiary('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">No monthly diary records submitted.</td></tr>');
+ (rows.length?rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${r.period==='previous'?'Previous year':'Current year'}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiary('${esc(r.id)}')">Edit</button>${staffDiaryCanDelete(r)?`<button class="danger" onclick="deleteDiary('${esc(r.id)}')">Delete</button>`:'Admin only'}</td></tr>`).join(''):'<tr><td colspan="6" class="muted">No monthly diary records submitted.</td></tr>');
 }
 function editDiary(id){
  const r=diaryRecords.find(x=>String(x.id)===String(id));if(!r)return;
@@ -961,7 +970,14 @@ function editDiary(id){
  const hospital=prompt('Hospital / CVD:',r.hospital);if(hospital===null)return;
  Object.assign(r,{hospital:hospital.trim()||r.hospital,values:vals});save();renderMyDiary();
 }
-function deleteDiary(id){if(!confirm('Delete this Monthly Diary submission?'))return;diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(id));save();renderMyDiary();}
+function deleteDiary(id){
+ const r=diaryRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ if(currentProfile?.role==='staff'&&!staffDiaryCanDelete(r)){alert('You can delete only your own Monthly Diary entries within 60 minutes of submission. After 60 minutes, only Admin can delete this entry.');return;}
+ if(currentProfile?.role!=='admin'&&currentProfile?.role!=='staff')return;
+ if(currentProfile.role==='staff'&&r.createdBy!==loggedStaff)return;
+ if(!confirm('Delete this Monthly Diary submission? It will also be removed from the Admin view.'))return;
+ diaryRecords=diaryRecords.filter(x=>String(x.id)!==String(id));save();renderMyDiary();renderStaffDiaryReport();
+}
 function recordFinancialYear(r){
  if(Number.isFinite(Number(r.financialYear)))return Number(r.financialYear);
  return diaryActualYear(Number(r.year)-( ['January','February','March','April','May','June'].includes(r.month)?1:0),r.month);
