@@ -402,7 +402,7 @@ document.addEventListener('change',e=>{
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
 function hideAll(){['home','login','staffMenu','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
-async async function mainLogin(){
+async function mainLogin(){
  requestedArea='auto';
  document.getElementById('loginUser').value=document.getElementById('mainUser').value.trim();
  document.getElementById('loginPin').value=document.getElementById('mainPin').value;
