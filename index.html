@@ -891,12 +891,13 @@ function renderStaffDiaryReport(){
   const total=values.reduce((a,b)=>a+b,0);
   if(total){
    const key=encodeURIComponent(cat);
-   body+=`<tr><td>${esc(cat)}</td>${values.map((n,i)=>`<td><input class="diary-summary-value" type="number" min="0" step="1" id="staffDiaryCell_${key}_${fy}_${i}" value="${n}" style="width:72px;min-width:65px"></td>`).join('')}<td><b>${total}</b></td><td><button type="button" onclick="saveStaffDiarySummaryCategory('${key}')">Save</button><button type="button" class="danger" onclick="deleteStaffDiarySummaryCategory('${key}')">Delete</button></td></tr>`;
+   body+=`<tr><td>${esc(cat)}</td>${values.map((n,i)=>`<td><input class="diary-summary-value" type="number" min="0" step="1" id="staffDiaryCell_${key}_${fy}_${i}" value="${n}" style="width:72px;min-width:65px" disabled></td>`).join('')}<td><b>${total}</b></td></tr>`;
    values.forEach((n,i)=>grand[i]+=n);grandTotal+=total;
   }
  }
  root.innerHTML=`<h3>${esc(hospital)} — Monthly Diary Summary (${fy}–${fy+1})</h3>
- <p class="muted">This summary includes only the selected financial year. Edit monthly figures directly in the table, then select Save. Delete removes that category's figures from this financial year. Months run July through June.</p>
+ <p class="muted">This summary includes only the selected financial year. Use the controls at the top-right to edit, save all changes, or delete a category. Months run July through June.</p>
+ <div class="actions" style="justify-content:flex-end;gap:8px;margin:8px 0"><button type="button" onclick="toggleStaffDiarySummaryEdit()">Edit</button><button type="button" onclick="saveAllStaffDiarySummary()">Save</button><button type="button" class="danger" onclick="deleteStaffDiarySummarySelected()">Delete</button></div>
  <div class="tablewrap"><table>
  <tr><th rowspan="2">Cases Category</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th><th rowspan="2">Actions</th></tr>
  <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
@@ -904,32 +905,19 @@ function renderStaffDiaryReport(){
  <tr><th>CVD TOTAL</th>${grand.map(n=>`<th>${n}</th>`).join('')}<th>${grandTotal}</th><th></th></tr>
  </table></div>`;
 }
-function saveStaffDiarySummaryCategory(encodedCategory){
- const category=decodeURIComponent(encodedCategory),hospital=val('diaryHospital');
- const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),months=DIARY_MONTHS,updates=[];
- for(let i=0;i<months.length;i++){
-  const input=document.getElementById('staffDiaryCell_'+encodedCategory+'_'+fy+'_'+i);
-  if(!input)continue;
-  const value=Number(input.value);
-  if(!Number.isInteger(value)||value<0){alert('Enter whole numbers of zero or more.');input.focus();return;}
-  updates.push({year:fy,month:months[i],value});
- }
- for(const item of updates){
-  const matching=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===item.year&&r.month===item.month);
-  if(!matching.length&&item.value>0){
-   diaryRecords.push({id:Date.now()+Math.random(),hospital,year:diaryActualYear(item.year,item.month),financialYear:item.year,month:item.month,period:'current',values:{[category]:item.value},createdBy:loggedStaff,submittedAt:new Date().toISOString()});
-  }else if(matching.length){
-   matching.forEach((r,index)=>{r.values=r.values||{};if(index===0){if(item.value)r.values[category]=item.value;else delete r.values[category];}else delete r.values[category];});
-  }
- }
- save();renderStaffDiaryReport();alert('Monthly Diary summary changes saved.');
+let staffDiarySummaryEditing=false;
+function toggleStaffDiarySummaryEdit(){staffDiarySummaryEditing=!staffDiarySummaryEditing;document.querySelectorAll('#diaryStaffSummary .diary-summary-value').forEach(input=>input.disabled=!staffDiarySummaryEditing);}
+function saveAllStaffDiarySummary(){
+ const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),inputs=[...document.querySelectorAll('#diaryStaffSummary .diary-summary-value')],updates=[];
+ for(const input of inputs){const value=Number(input.value);if(!Number.isInteger(value)||value<0){alert('Enter whole numbers of zero or more.');input.focus();return;}const p=input.id.split('_');updates.push({category:decodeURIComponent(p[1]),month:DIARY_MONTHS[Number(p[3])],value});}
+ for(const item of updates){const matching=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy&&r.month===item.month);if(!matching.length&&item.value>0)diaryRecords.push({id:Date.now()+Math.random(),hospital,year:diaryActualYear(fy,item.month),financialYear:fy,month:item.month,period:'current',values:{[item.category]:item.value},createdBy:loggedStaff,submittedAt:new Date().toISOString()});else if(matching.length)matching.forEach((r,index)=>{r.values=r.values||{};if(index===0){if(item.value)r.values[item.category]=item.value;else delete r.values[item.category];}else delete r.values[item.category];});}
+ save();staffDiarySummaryEditing=false;renderStaffDiaryReport();alert('Monthly Diary summary changes saved.');
 }
-function deleteStaffDiarySummaryCategory(encodedCategory){
- const category=decodeURIComponent(encodedCategory),hospital=val('diaryHospital');
- const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();
- if(!confirm('Delete all figures for '+category+' from the selected financial year?'))return;
- diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy).forEach(r=>{if(r.values)delete r.values[category];});
- save();renderStaffDiaryReport();
+function deleteStaffDiarySummarySelected(){
+ const categories=[...document.querySelectorAll('#diaryStaffSummary tr td:first-child')].map(td=>td.textContent.trim()).filter(Boolean);if(!categories.length){alert('There are no categories to delete.');return;}
+ const category=prompt('Enter the exact category name to delete:\n'+categories.join('\n'));if(category===null)return;if(!categories.includes(category)){alert('Category not found. Enter its exact name.');return;}
+ const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();if(!confirm('Delete all figures for '+category+' from the selected financial year?'))return;
+ diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy).forEach(r=>{if(r.values)delete r.values[category];});save();renderStaffDiaryReport();
 }
 function submitDiary(e){
  e.preventDefault();const hospital=val('diaryHospital');
