@@ -555,7 +555,7 @@ function renderStaffBalance(preferredStaff){
   let totRec=rows.reduce((a,r)=>a+r.rec,0);
   let totUsed=rows.reduce((a,r)=>a+r.used,0);
   let totBal=rows.reduce((a,r)=>a+r.bal,0);
-  tbl.innerHTML='<tr><th>Vaccine</th><th>Balance on 21-06-2026</th><th>Received till 30-06-2026</th><th>Total Received</th><th>Total Used</th><th>Current Balance</th></tr>'+
+  tbl.innerHTML='<tr><th>Vaccine</th><th>Balance on 21-06-2026</th><th>Received till 30-06-2026</th><th>Total Received</th><th>Total Used</th><th>Balance on 21-6-2027</th></tr>'+
     rows.map(r=>`<tr><td>${esc(r.v)}</td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
     `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
 }
