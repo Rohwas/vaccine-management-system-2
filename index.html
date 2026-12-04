@@ -28,28 +28,19 @@ button{background:var(--maroon);color:white;border:0;border-radius:8px;padding:1
 input,select{padding:10px;border:1px solid #cfc4c8;border-radius:7px;background:white;min-width:0;width:100%;font:inherit}
 label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
 .hidden{display:none!important}.muted{color:#71676b;font-size:13px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.tablewrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}
-.diary-admin-fixed-table{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px;position:relative}.diary-admin-fixed-table table{min-width:100%;border-collapse:separate;border-spacing:0}.diary-admin-fixed-table th{position:sticky;top:0;z-index:3}.diary-admin-fixed-table.diary-summary th:nth-child(-n+2),.diary-admin-fixed-table.diary-summary td:nth-child(-n+2){position:sticky;background:#fff;z-index:2}.diary-admin-fixed-table.diary-summary th:nth-child(-n+2){background:#f0e4e8;z-index:5}.diary-admin-fixed-table.diary-summary th:first-child,.diary-admin-fixed-table.diary-summary td:first-child{left:0;min-width:145px}.diary-admin-fixed-table.diary-summary th:nth-child(2),.diary-admin-fixed-table.diary-summary td:nth-child(2){left:145px;min-width:150px}.diary-admin-fixed-table.diary-records td:first-child,.diary-admin-fixed-table.diary-records th:first-child{position:sticky;left:0;background:#fff;z-index:2}.diary-admin-fixed-table.diary-records th:first-child{background:#f0e4e8;z-index:5}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{border:1px solid var(--line);padding:7px 9px;text-align:right}th{background:#f0e4e8;color:#4d1022;position:sticky;top:0;z-index:1}th:first-child,td:first-child{text-align:left}td input{min-width:75px;padding:6px}td select{min-width:110px;padding:6px}.negative{color:#c00024;background:#ffe2e5;font-weight:700}.positive{color:#087a37;background:#ddf7e6;font-weight:700}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#8c6571}.tabs button.active{background:var(--dark)}.notice{background:#fff7e5;padding:10px;border-left:4px solid #c58b2a;border-radius:5px;margin:10px 0}.pill{background:#f3e4e9;color:#65112a;border-radius:20px;padding:4px 9px;font-size:12px}.err{color:#c00024;font-size:13px;font-weight:600}
+.tablewrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{border:1px solid var(--line);padding:7px 9px;text-align:right}th{background:#f0e4e8;color:#4d1022;position:sticky;top:0;z-index:1}th:first-child,td:first-child{text-align:left}td input{min-width:75px;padding:6px}td select{min-width:110px;padding:6px}.negative{color:#c00024;background:#ffe2e5;font-weight:700}.positive{color:#087a37;background:#ddf7e6;font-weight:700}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#8c6571}.tabs button.active{background:var(--dark)}.notice{background:#fff7e5;padding:10px;border-left:4px solid #c58b2a;border-radius:5px;margin:10px 0}.pill{background:#f3e4e9;color:#65112a;border-radius:20px;padding:4px 9px;font-size:12px}.err{color:#c00024;font-size:13px;font-weight:600}
  .wide{grid-column:1/-1}.diary-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.diary-field{background:#faf7f8;border:1px solid var(--line);border-radius:8px;padding:7px}.diary-field label{margin:0 0 5px}.diary-field input{padding:8px}.choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-top:6px}.choice-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{margin:0;background:#fff;color:var(--maroon);border:2px solid #d7c3ca;border-radius:9px;padding:12px 8px;font-weight:700;min-height:46px}.choice.selected{background:var(--maroon);border-color:var(--maroon);color:#fff;box-shadow:0 0 0 2px #f0d6a2 inset}.choice:focus-visible{outline:3px solid #d9a84d;outline-offset:2px}
-#transactionChoices [data-value="received"]{background:#dff3e4;border:2px solid #26934a;color:#176b32}
-#transactionChoices [data-value="received"].selected{background:#218c43;border-color:#176b32;color:#fff;box-shadow:0 0 0 2px #b9e7c5 inset}
-#transactionChoices [data-value="used"]{background:#fbe4ef;border:2px solid #df78a6;color:#a52c63}
-#transactionChoices [data-value="used"].selected{background:#d94b87;border-color:#b8326b;color:#fff;box-shadow:0 0 0 2px #f6b8d2 inset}
 @media(max-width:600px){main{padding:0 9px}.panel{padding:13px}header{padding:18px 10px}.choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.choice-grid.two{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
 <main>
 <section id="home" class="panel">
-<h2 style="text-align:center">Main Login</h2>
-<form id="mainLoginForm" onsubmit="event.preventDefault();mainLogin()">
-<div class="grid">
-<div><label>Username</label><input id="mainUser" autocomplete="username" oninput="capitaliseUsername(this)" required></div>
-<div><label>PIN / Password</label><input id="mainPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div>
+<h2 style="text-align:center">Welcome</h2>
+<div class="home">
+<button class="tile" onclick="showLogin('staff')"><span>👨‍⚕️</span>Field Staff</button>
+<button class="tile" onclick="showLogin('admin')"><span>🛡️</span>Admin</button>
 </div>
-<div class="actions"><button type="submit">Login to Profile</button><button type="button" class="secondary" onclick="bootstrapAdmin()">First-time Admin Setup</button></div>
-<p id="mainLoginMsg" class="err"></p>
-</form>
 <p class="muted" style="text-align:center;margin-top:18px">Shared VMS · Sign in to access records across devices</p>
 </section>
 <section id="login" class="panel hidden">
@@ -60,19 +51,9 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </form>
 <p class="muted">No email is required. Staff accounts are created by the administrator. If a staff PIN is forgotten, ask the administrator to reset it.</p><p id="loginMsg" class="err"></p>
 </section>
-<section id="staffMenu" class="panel hidden">
-<div class="topbar"><h2>Field Staff Profile</h2><div><span id="menuStaffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
-<h3>Select an option</h3>
-<div class="home">
-<button class="tile" onclick="enterStaffModule('vaccine')"><span>💉</span>Vaccine Records</button>
-<button class="tile" onclick="enterStaffModule('diary')"><span>📔</span>Monthly Diary</button>
-<button class="tile" onclick="enterStaffModule('inspection')"><span>📋</span>Inspections</button>
-<button class="tile" onclick="enterStaffModule('leave')"><span>🗓️</span>Leave Application</button>
-</div>
-</section>
 <section id="staff" class="panel hidden">
-<div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="showStaffMenu()">Back to Menu</button><button class="secondary" onclick="logout()">Logout</button></div></div>
-<div id="staffActions" class="actions"></div>
+<div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
+<div class="actions"><button type="button" onclick="showStaffArea('vaccine')">💉 Vaccine Records</button><button type="button" onclick="showStaffArea('inspection')">📋 Inspections</button><button type="button" onclick="showStaffArea('leave')">🗓️ Leave Application</button><button type="button" onclick="showStaffArea('diary')">📔 Monthly Diary</button></div>
 <div id="staffVaccineArea">
 <form id="entryForm">
 <div class="grid">
@@ -84,7 +65,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="wide"><label>Transaction Type — select one</label><div id="transactionChoices" class="choice-grid two" role="group" aria-label="Transaction type">
 <button type="button" class="choice transaction-choice" data-value="received">＋ Doses Received</button>
 <button type="button" class="choice transaction-choice" data-value="used">− Doses Used</button>
-</div><input id="transaction" type="hidden" value="received" required><p id="dosesUsedNotice" class="muted" style="margin:6px 0 0">Doses Used entry opens on the 20th–23rd of each month unless Admin enables it.</p></div>
+</div><input id="transaction" type="hidden" value="received" required></div>
 <div><label>Number of Doses</label><input id="doses" type="number" min="1" step="1" required></div>
 </div><div class="actions"><button type="submit">Submit Record</button><button type="reset" class="secondary">Clear</button></div>
 </form>
@@ -117,11 +98,11 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <p class="muted">Choose the financial year, month and hospital, then enter counts only for the activities completed. All existing diary categories are retained.</p>
 <div class="grid"><div><label>Financial Year</label><select id="diaryStaffYear"></select></div><div><label>Month (July to June)</label><select id="diaryMonth"></select></div><div><label>Hospital / CVD</label><select id="diaryHospital"></select></div></div>
 <div id="diaryForms"></div>
-<div id="diaryStaffSummary" style="margin-top:20px"></div>
+<h3 style="margin-top:20px">My Submitted Monthly Diary</h3><div class="tablewrap"><table id="myDiaryRecords"></table></div>
 </div>
 </section>
 <section id="leave" class="panel hidden">
-<div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="showStaffMenu()">Back to Menu</button><button class="secondary" onclick="logout()">Logout</button></div></div>
+<div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="showStaffArea('vaccine')">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
 <form id="leaveForm">
 <div class="grid">
 <div><label>CVD / Hospital</label><select id="leaveHospital" required></select></div>
@@ -201,9 +182,7 @@ function safeConfig(source){
  const c=source&&typeof source==='object'?source:{};
  return {opening:c.opening&&typeof c.opening==='object'?c.opening:{},
   receivedToDate:c.receivedToDate&&typeof c.receivedToDate==='object'?c.receivedToDate:{},
-  hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{},
-  allowDosesUsedOutsideWindow:c.allowDosesUsedOutsideWindow===true,
-  vaccineReportLabels:c.vaccineReportLabels&&typeof c.vaccineReportLabels==='object'?c.vaccineReportLabels:{}};
+  hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{}};
 }
 function cleanCloudRecord(record){
  const out={...record};delete out._dbId;delete out._createdById;delete out._createdAt;return out;
@@ -223,10 +202,8 @@ async function cloudLoadData(){
  const hadLocal=local.records.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length>0;
  // Field staff only need their own submissions. Admins still load the complete
  // shared register; limiting staff queries reduces transfer and render time.
- const staffScope=currentProfile.role==='staff'
-  ? '&or='+encodeURIComponent('(created_by.eq.'+authSession.user.id+',and(kind.eq.vaccine,cvd.eq.'+currentProfile.cvd+'))')
-  : '';
- const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+staffScope;
+ const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+
+  (currentProfile.role==='staff'?'&created_by=eq.'+encodeURIComponent(authSession.user.id):'');
  const [rows,settings]=await Promise.all([
   cloudRequest(recordsQuery),
   cloudRequest('/rest/v1/vms_settings?select=key,value&key=eq.app')
@@ -253,7 +230,7 @@ async function cloudLoadData(){
  invalidateVaccineTotals();
  if(settings.length)config=safeConfig(settings[0].value);
  else config=currentProfile.role==='admin'?local.config:safeConfig({});
- config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};config.vaccineReportLabels=config.vaccineReportLabels||{};
+ config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
  cloudSnapshots.vaccine=remote.records.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.inspection=remote.inspectionRecords.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.leave=remote.leaveRecords.filter(r=>r._dbId).map(r=>({...r}));
@@ -331,7 +308,7 @@ let leaveRecords=loadJSON(LEAVE_KEY,[]);if(!Array.isArray(leaveRecords))leaveRec
 let inspectionRecords=loadJSON(INSPECTION_KEY,[]);if(!Array.isArray(inspectionRecords))inspectionRecords=[];
 let diaryRecords=loadJSON(DIARY_KEY,[]);if(!Array.isArray(diaryRecords))diaryRecords=[];
 delete config.staffUser;delete config.staffPin;delete config.adminUser;delete config.adminPin;
-config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};config.vaccineReportLabels=config.vaccineReportLabels||{};
+config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
 let role=null,loggedStaff='',activeTab='received';
 const STAFF_IDLE_LIMIT=30*60*1000, STAFF_LAST_ACTIVITY_KEY='vms_staff_last_activity_v1';
 let staffIdleTimer=null;
@@ -371,63 +348,33 @@ function staffForHospital(h){if(currentProfile?.role==='staff')return h===curren
 function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
 function monthFromDate(dateText){if(!dateText)return '';let d=new Date(dateText+'T12:00:00');return MONTHS[(d.getMonth()+6)%12]}
 function updateMonth(){document.getElementById('month').value=monthFromDate(val('entryDate'))}
-function dosesUsedWindowOpen(dateText=val('entryDate')){
- const parts=String(dateText||'').split('-').map(Number);
- return parts.length===3&&parts[2]>=20&&parts[2]<=23;
-}
-function canEnterDosesUsed(dateText=val('entryDate')){
- return dosesUsedWindowOpen(dateText)||config.allowDosesUsedOutsideWindow===true;
-}
-function updateDosesUsedAvailability(){
- const btn=document.querySelector('#transactionChoices [data-value="used"]');if(!btn)return;
- const allowed=canEnterDosesUsed();
- btn.disabled=!allowed;
- btn.title=allowed?'Doses Used entry is allowed':'Doses Used entry is available only on the 20th–23rd, unless Admin enables it';
- btn.setAttribute('aria-disabled',String(!allowed));
- const status=document.getElementById('dosesUsedNotice');
- if(status)status.textContent=allowed?(dosesUsedWindowOpen()?'Doses Used entry is open for the 20th–23rd.':'Admin has enabled Doses Used entry for this date.'):'Doses Used entry opens on the 20th–23rd of each month. Outside these dates, Admin permission is required.';
- if(!allowed&&val('transaction')==='used')selectChoice('transactionChoices','received',true);
-}
-function selectChoice(group,value,force=false){
- if(group==='transactionChoices'&&value==='used'&&!force&&!canEnterDosesUsed()){
-  alert('Doses Used entry is allowed only on the 20th–23rd of each month, unless Admin enables it.');return;
- }
- document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));
- document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value;
-}
-function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('')+`<button type="button" class="choice vaccine-choice" id="addManualVaccine">＋ Add Manual Vaccine</button>`;document.querySelectorAll('#vaccineChoices .vaccine-choice').forEach(b=>b.addEventListener('click',()=>{if(b.id==='addManualVaccine'){addManualVaccine();return}selectChoice('vaccineChoices',b.dataset.value)}));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received');updateDosesUsedAvailability()}
+function selectChoice(group,value){document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value}
+function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('')+`<button type="button" class="choice vaccine-choice" id="addManualVaccine">＋ Add Manual Vaccine</button>`;document.querySelectorAll('#vaccineChoices .vaccine-choice').forEach(b=>b.addEventListener('click',()=>{if(b.id==='addManualVaccine'){addManualVaccine();return}selectChoice('vaccineChoices',b.dataset.value)}));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received')}
 function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
 function fill(){opts('hospital',allHospitals(),false);if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);document.getElementById('entryDate').value=new Date().toISOString().slice(0,10);updateMonth()}
 document.addEventListener('change',e=>{
   if(e.target.id==='hospital'){fillStaffOptions();renderStaffBalance(val('staffName'))}
   else if(e.target.id==='staffName'&&e.target.value!=='__manual'){renderStaffBalance(val('staffName'))}
-  else if(e.target.id==='entryDate'){updateMonth();updateDosesUsedAvailability()}
+  else if(e.target.id==='entryDate'){updateMonth()}
 });
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
-function hideAll(){['home','login','staffMenu','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
+function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
-async function mainLogin(){
- requestedArea='auto';
- document.getElementById('loginUser').value=document.getElementById('mainUser').value.trim();
- document.getElementById('loginPin').value=document.getElementById('mainPin').value;
- document.getElementById('mainLoginMsg').textContent='Signing in…';
- await login();
- const msg=document.getElementById('loginMsg').textContent;
- document.getElementById('mainLoginMsg').textContent=msg||'';
-}
-function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Vaccine Records':r==='leave'?'Staff Leave':r==='diary'?'Monthly Diary':r==='inspection'?'Inspections':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
+function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Field Staff':r==='leave'?'Staff Leave':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
 async function login(){
  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
  if(!u||!p){document.getElementById('loginMsg').textContent='Enter your username and four-digit PIN.';return}
  const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
  try{
   const result=await authRequest('login',{username:u,pin:p});
-  if(!['admin','staff'].includes(result.profile.role))throw new Error('This account role is not supported.');
+  if(requestedArea==='admin'&&result.profile.role!=='admin')throw new Error('This is not an administrator account.');
+  if(requestedArea!=='admin'&&result.profile.role!=='staff')throw new Error('Use the Admin option for the administrator account.');
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
-  await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);setInterval(refreshHospitalVaccineRecords,20000);hideAll();
-  if(role==='admin'){document.getElementById('admin').classList.remove('hidden');renderAdmin();}
-  else{document.getElementById('staffMenu').classList.remove('hidden');document.getElementById('menuStaffBadge').textContent=loggedStaff;document.getElementById('staffBadge').textContent=loggedStaff;document.getElementById('staffActions').classList.add('hidden');fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
+  await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
+  if(requestedArea==='admin'){document.getElementById('admin').classList.remove('hidden');renderAdmin();}
+  else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();}
+  else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
  }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
 }
@@ -435,7 +382,7 @@ async function bootstrapAdmin(){
  const secret=prompt('Enter the one-time setup secret saved in Supabase Edge Function Secrets:');if(!secret)return;
  const pin=prompt('Create a four-digit PIN for admin username Rohan:');if(!/^[0-9]{4}$/.test(pin||'')){alert('PIN must contain exactly four digits.');return}
  const confirmPin=prompt('Enter the same four-digit PIN again:');if(pin!==confirmPin){alert('The PINs do not match.');return}
- try{await authRequest('bootstrap_admin',{username:'Rohan',pin},secret);alert('Admin account created. Log in using username Rohan and your new PIN.');document.getElementById('mainUser').value='Rohan';document.getElementById('mainPin').value='';}
+ try{await authRequest('bootstrap_admin',{username:'Rohan',pin},secret);alert('Admin account created. Log in using username Rohan and your new PIN.');document.getElementById('loginUser').value='Rohan';document.getElementById('loginPin').value='';}
  catch(err){alert(err.message||'Admin setup failed.');}
 }
 function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
@@ -443,15 +390,9 @@ function logout(){
  stopStaffIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();if(val('transaction')==='used'&&!canEnterDosesUsed()){alert('Doses Used entry is allowed only on the 20th–23rd of each month, unless Admin enables it.');updateDosesUsedAvailability();return}let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
 
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
-function enterStaffModule(which){
- document.getElementById('staffMenu').classList.add('hidden');
- if(which==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();return;}
- showStaffArea(which);
-}
-function showStaffMenu(){document.getElementById('staff').classList.add('hidden');document.getElementById('leave').classList.add('hidden');document.getElementById('staffMenu').classList.remove('hidden');}
 function showStaffArea(which){
  if(which==='leave'){
   document.getElementById('staff').classList.add('hidden');
@@ -559,8 +500,7 @@ function renderStaffBalance(preferredStaff){
   let totRec=rows.reduce((a,r)=>a+r.rec,0);
   let totUsed=rows.reduce((a,r)=>a+r.used,0);
   let totBal=rows.reduce((a,r)=>a+r.bal,0);
-  const labels=config.vaccineReportLabels||{};
-  tbl.innerHTML='<tr><th>Vaccine</th><th>'+esc(labels.opening||'Balance on 21-06-2026')+'</th><th>'+esc(labels.received||'Received till 30-06-2026')+'</th><th>Total Received</th><th>Total Used</th><th>'+esc(labels.closing||'Balance on 21-6-2027')+'</th></tr>'+
+  tbl.innerHTML='<tr><th>Vaccine</th><th>Balance on 21-06-2026</th><th>Received till 31-07-2026</th><th>Total Received</th><th>Total Used</th><th>Current Balance</th></tr>'+
     rows.map(r=>`<tr><td>${esc(r.v)}</td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
     `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
 }
@@ -631,19 +571,15 @@ function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.
 function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine)])]}
 function renderAdmin(){let c=document.getElementById('adminContent');
 if(activeTab==='received'||activeTab==='used'){
-const selectedFY=Number(document.getElementById('vaccineReportFY')?.value)||currentFinancialYearStart();
-const reportRecords=records.filter(r=>{const d=String(r.date||'');return d>=selectedFY+'-07-01'&&d<=(selectedFY+1)+'-06-30';});
-const fySum=(st,v,type,month)=>reportRecords.filter(r=>r.staff===st&&r.vaccine===v&&r.type===type&&r.month===month).reduce((n,r)=>n+Number(r.doses||0),0);
 let rows=allStaff().flatMap(st=>allVaccines().map(v=>{
- const received=MONTHS.map(m=>fySum(st,v,'received',m)),used=MONTHS.map(m=>fySum(st,v,'used',m));
+ const received=MONTHS.map(m=>sum(st,v,'received',m)),used=MONTHS.map(m=>sum(st,v,'used',m));
  const totalReceived=received.reduce((a,b)=>a+b,0),totalUsed=used.reduce((a,b)=>a+b,0);
  const opening=Number(config.opening[st+'|'+v]||0),prior=Number(config.receivedToDate[st+'|'+v]||0);
  const balance=opening+prior+totalReceived-totalUsed;
  return {st,v,received,used,totalReceived,totalUsed,opening,prior,balance};
 }));
-let head='<tr><th>Field Staff</th><th>Vaccine</th><th>Opening Balance</th><th>Received till 30-06-2026</th>'+MONTHS.map(m=>'<th>'+m+' Received</th><th>'+m+' Used</th>').join('')+'<th>Total Received</th><th>Total Expenditure</th><th>Balance on 31-6-2027</th></tr>';
-const years=Array.from({length:11},(_,i)=>currentFinancialYearStart()+5-i);
-c.innerHTML='<h3>Vaccine Received &amp; Expenditure</h3><p class="muted">Select a financial year (July to June). Monthly receipts, expenditure and balances are calculated only from records in the selected financial year.</p><div style="max-width:260px;margin:10px 0 14px"><label>Financial Year</label><select id="vaccineReportFY" onchange="renderAdmin()">'+years.map(y=>'<option value="'+y+'" '+(y===selectedFY?'selected':'')+'>'+y+'–'+(y+1)+'</option>').join('')+'</select></div><div class="tablewrap"><table>'+head+rows.map(r=>'<tr><td>'+esc(r.st)+'</td><td>'+esc(r.v)+'</td><td><input type="number" value="'+r.opening+'" onchange="setFigure(\'opening\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td><td><input type="number" value="'+r.prior+'" onchange="setFigure(\'receivedToDate\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td>'+MONTHS.map((m,i)=>'<td>'+r.received[i]+'</td><td>'+r.used[i]+'</td>').join('')+'<td><b>'+r.totalReceived+'</b></td><td><b>'+r.totalUsed+'</b></td><td class="'+(r.balance<0?'negative':'positive')+'"><b>'+r.balance+'</b></td></tr>').join('')+'<tr><th colspan="4">GRAND TOTAL</th>'+MONTHS.map((m,i)=>'<th>'+rows.reduce((a,r)=>a+r.received[i],0)+'</th><th>'+rows.reduce((a,r)=>a+r.used[i],0)+'</th>').join('')+'<th>'+rows.reduce((a,r)=>a+r.totalReceived,0)+'</th><th>'+rows.reduce((a,r)=>a+r.totalUsed,0)+'</th><th>'+rows.reduce((a,r)=>a+r.balance,0)+'</th></tr></table></div><div class="actions"><button onclick="exportCSV(\'combined\')">Export CSV</button><button class="secondary" onclick="window.print()">Print summary</button></div>';
+let head='<tr><th>Field Staff</th><th>Vaccine</th><th>Opening Balance</th><th>Received till 31-07-2026</th>'+MONTHS.map(m=>'<th>'+m+' Received</th><th>'+m+' Used</th>').join('')+'<th>Total Received</th><th>Total Expenditure</th><th>Current Balance</th></tr>';
+c.innerHTML='<h3>Vaccine Received &amp; Expenditure</h3><p class="muted">Financial year runs July to June. Receipts, expenditure and balance are shown together. Opening and prior-period figures remain editable.</p><div class="tablewrap"><table>'+head+rows.map(r=>'<tr><td>'+esc(r.st)+'</td><td>'+esc(r.v)+'</td><td><input type="number" value="'+r.opening+'" onchange="setFigure(\'opening\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td><td><input type="number" value="'+r.prior+'" onchange="setFigure(\'receivedToDate\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td>'+MONTHS.map((m,i)=>'<td>'+r.received[i]+'</td><td>'+r.used[i]+'</td>').join('')+'<td><b>'+r.totalReceived+'</b></td><td><b>'+r.totalUsed+'</b></td><td class="'+(r.balance<0?'negative':'positive')+'"><b>'+r.balance+'</b></td></tr>').join('')+'<tr><th colspan="4">GRAND TOTAL</th>'+MONTHS.map((m,i)=>'<th>'+rows.reduce((a,r)=>a+r.received[i],0)+'</th><th>'+rows.reduce((a,r)=>a+r.used[i],0)+'</th>').join('')+'<th>'+rows.reduce((a,r)=>a+r.totalReceived,0)+'</th><th>'+rows.reduce((a,r)=>a+r.totalUsed,0)+'</th><th>'+rows.reduce((a,r)=>a+r.balance,0)+'</th></tr></table></div><div class="actions"><button onclick="exportCSV(\'combined\')">Export CSV</button><button class="secondary" onclick="window.print()">Print summary</button></div>';
 }else if(activeTab==='hospitals'){let hs=allHospitals();c.innerHTML=`<h3>CVD / Hospital Profile</h3><p class="muted">Monthly vaccine expenditure is grouped by the hospital selected at entry. Select a CVD to view its profile.</p><label>Select CVD / Hospital</label><select id="profileHospital" onchange="renderHospitalProfile()">${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select><div class="actions"><button type="button" onclick="generateAllHospitalsExcel()">📊 Generate Report</button></div><p class="muted">Generate Report downloads one Excel workbook containing the consolidated vaccine summary for every hospital, including monthly received / used doses, staff breakdown, opening and prior balance, totals and remaining balance.</p><div id="hospitalProfile"></div>`;renderHospitalProfile()
 }else if(activeTab==='leaves'){renderLeaveAdmin(c)}else if(activeTab==='inspections'){adminInspections(c)}else if(activeTab==='diary'){renderAdminDiary(c)}else if(activeTab==='records'){c.innerHTML=`<h3>All Vaccine Records</h3><div class="actions"><button onclick="exportCSV('all')">Export all records CSV</button><button class="secondary" onclick="window.print()">Print</button></div><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${records.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td>${esc(r.vaccine)}</td><td>${esc(r.type)}</td><td>${r.doses}</td><td><button onclick="editRecord('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteRecord('${esc(r.id)}')">Delete</button></td></tr>`).join('')}</table></div>`}
 else renderSettings(c)}
@@ -718,27 +654,9 @@ function renderHospitalProfile(){
 }
 function capitaliseUsername(input){const value=String(input.value||'');input.value=value.length?value.charAt(0).toUpperCase()+value.slice(1):value;}
 function displayUsername(value){const s=String(value||'');return s.length?s.charAt(0).toUpperCase()+s.slice(1):s;}
-function saveDosesUsedPermission(allowed){
- config.allowDosesUsedOutsideWindow=allowed===true;save();
- const status=document.getElementById('dosesUsedPermissionStatus');
- if(status)status.textContent=config.allowDosesUsedOutsideWindow?'Enabled: staff can enter Doses Used on any date.':'Disabled: staff can enter Doses Used only on the 20th–23rd.';
- alert(config.allowDosesUsedOutsideWindow?'Doses Used entry enabled for all dates.':'Doses Used entry restricted to the 20th–23rd.');
-}
-function saveVaccineReportLabels(){
- const opening=val('vaccineLabelOpening').trim(),received=val('vaccineLabelReceived').trim(),closing=val('vaccineLabelClosing').trim();
- if(!opening||!received||!closing){alert('Please enter all three report headings.');return;}
- config.vaccineReportLabels={opening,received,closing};save();renderAdmin();
- alert('Vaccine report headings saved. They will be shared with all staff after cloud sync.');
-}
 function renderSettings(c){
  c.innerHTML=`<h3>Admin Settings</h3>
  <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves.</p>
- <div class="panel"><h3>Vaccine Balance Report Headings</h3>
- <p class="muted">Change these three column labels. The updated headings will be shared with all staff accounts.</p>
- <div class="grid"><div><label>Opening balance heading</label><input id="vaccineLabelOpening" maxlength="80" value="${esc(config.vaccineReportLabels?.opening||'Balance on 21-06-2026')}"></div>
- <div><label>Received till heading</label><input id="vaccineLabelReceived" maxlength="80" value="${esc(config.vaccineReportLabels?.received||'Received till 30-06-2026')}"></div>
- <div><label>Closing balance heading</label><input id="vaccineLabelClosing" maxlength="80" value="${esc(config.vaccineReportLabels?.closing||'Balance on 21-6-2027')}"></div></div>
- <div class="actions"><button type="button" onclick="saveVaccineReportLabels()">Save Report Headings</button></div></div>
  <div class="panel"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
@@ -746,10 +664,6 @@ function renderSettings(c){
  <div><label>Four-digit PIN</label><input id="staffAccountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div></div>
  <div class="actions"><button type="submit">Create Staff Account</button></div></form></div>
  <div class="panel"><h3>Staff Accounts</h3><div id="staffAccountsList">Loading accounts…</div></div>
- <div class="panel"><h3>Doses Used Entry Permission</h3>
- <p class="muted">Field staff can normally enter Doses Used on the 20th, 21st, 22nd and 23rd of each month. Enable the option below to allow Doses Used entry on any date.</p>
- <label style="display:flex;align-items:center;gap:10px"><input id="allowDosesUsedOutsideWindow" type="checkbox" ${config.allowDosesUsedOutsideWindow?'checked':''} onchange="saveDosesUsedPermission(this.checked)" style="width:auto"> Allow Doses Used entry on all dates</label>
- <p id="dosesUsedPermissionStatus" class="muted">${config.allowDosesUsedOutsideWindow?'Enabled: staff can enter Doses Used on any date.':'Disabled: staff can enter Doses Used only on the 20th–23rd.'}</p></div>
  <div class="panel"><h3>Change Admin PIN</h3><div class="grid"><div><label>New four-digit PIN</label><input id="newAdminPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></div></div><button onclick="changeOwnAdminPin()">Update Admin PIN</button></div>
  <div class="notice">Forgotten staff PINs can be reset here. Do not share PINs in chat. Keep your Supabase project owner account secure.</div>
  `;
@@ -860,94 +774,23 @@ function initDiaryForm(){
  if(selectedHospital&&[...h.options].some(o=>o.value===selectedHospital))h.value=selectedHospital;
  const groups=[
   {title:'Daily Activities',fields:DIARY_FIELDS.slice(0,6)},
-  {title:'Programs & Participants',fields:DIARY_FIELDS.slice(6,10)}
+  {title:'Programs & Participants',fields:DIARY_FIELDS.slice(6,10)},
+  {title:'Vaccines',fields:DIARY_FIELDS.slice(10)}
  ];
- const vaccineTypes=DIARY_FIELDS.slice(10,19);
  document.getElementById('diaryForms').innerHTML=`<form id="diaryEntryForm" onsubmit="submitDiary(event)">
   <div class="panel" style="margin:12px 0">
    <h3 id="diaryEntryHeading">Diary Entry — ${esc(monthSelect.value)} ${diaryActualYear(selectedFY,monthSelect.value)} (FY ${selectedFY}–${selectedFY+1})</h3>
-   <p class="muted">Enter only activities completed. Leave other counts blank. Diary period: 21st of the previous month through the 20th of the selected month. Current financial-year vaccine totals are calculated automatically from Doses Used by all staff at this hospital; enter vaccine figures manually for previous financial years.</p>
-   ${groups.map(g=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f);return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_entry_${i}" placeholder="0" inputmode="numeric"></div>`}).join('')}</div></section>`).join('')}
-   <section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">Vaccines</h3><p class="muted" id="diaryVaccineHelp">Select a vaccine tab to enter its dose count. Manual vaccine entry is for previous financial years.</p><div class="choice-grid">${vaccineTypes.map(f=>`<button type="button" class="choice diary-vaccine-tab" data-vaccine="${f[0]}" onclick="toggleDiaryVaccineTab('${f[0]}')">${f[0]}</button>`).join('')}</div><div class="diary-fields" style="margin-top:9px">${vaccineTypes.map(f=>`<div class="diary-field hidden" id="diaryVaccinePanel_${f[0]}"><label for="diary_entry_${DIARY_FIELDS.indexOf(f)}">${f[0]} doses</label><input type="number" min="0" step="1" id="diary_entry_${DIARY_FIELDS.indexOf(f)}" placeholder="0" inputmode="numeric"></div>`).join('')}</div></section>
-   <details style="margin:12px 0"><summary style="cursor:pointer;font-weight:700;color:var(--maroon)">Add another category (optional)</summary><div class="grid" style="margin-top:8px"><div><label>Category Name</label><input id="diary_entry_manual_name" placeholder="Other activity"></div><div><label>Count</label><input type="number" min="0" step="1" id="diary_entry_manual_value" placeholder="0" inputmode="numeric"></div></div></details>
-   <div class="actions"><button type="submit">Save Monthly Diary</button><button type="reset" class="secondary">Clear</button></div>
+   ${groups.map((g,gi)=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f);return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_entry_${i}" value="0" inputmode="numeric" required></div>`}).join('')}</div></section>`).join('')}
+   <section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">Additional Category</h3><div class="grid"><div><label>Category Name</label><input id="diary_entry_manual_name" placeholder="Enter another case category"></div><div><label>Count</label><input type="number" min="0" step="1" id="diary_entry_manual_value" value="0" inputmode="numeric"></div></div></section>
+   <div class="actions"><button type="submit">Submit Monthly Diary</button><button type="reset" class="secondary">Clear Counts</button></div>
   </div>
  </form>`;
- updateDiaryVaccineEntryMode();
  const updateHeading=()=>{
   const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),m=val('diaryMonth');
   const heading=document.getElementById('diaryEntryHeading');
   if(heading)heading.textContent=`Diary Entry — ${m} ${diaryActualYear(fy,m)} (FY ${fy}–${fy+1})`;
  };
- yearSelect.onchange=()=>{updateHeading();updateDiaryVaccineEntryMode();renderStaffDiaryReport();};
- monthSelect.onchange=updateHeading;
- h.onchange=renderStaffDiaryReport;
- renderStaffDiaryReport();
-}
-function toggleDiaryVaccineTab(vaccine){
- const panel=document.getElementById('diaryVaccinePanel_'+vaccine);
- const button=document.querySelector('.diary-vaccine-tab[data-vaccine="'+vaccine+'"]');
- if(!panel||!button||button.disabled)return;
- panel.classList.toggle('hidden');
- button.classList.toggle('selected',!panel.classList.contains('hidden'));
- if(!panel.classList.contains('hidden'))panel.querySelector('input')?.focus();
-}
-function updateDiaryVaccineEntryMode(){
- const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),manual=fy<currentFinancialYearStart();
- document.querySelectorAll('.diary-vaccine-tab').forEach(b=>{b.disabled=!manual;b.classList.toggle('selected',false);});
- document.querySelectorAll('[id^="diaryVaccinePanel_"]').forEach(p=>{p.classList.add('hidden');const input=p.querySelector('input');if(input){input.disabled=!manual;if(!manual)input.value='';}});
- const help=document.getElementById('diaryVaccineHelp');
- if(help)help.textContent=manual?'Select one or more vaccine tabs and enter the doses for this previous financial year.':'Vaccine figures for the current financial year are calculated automatically from Doses Used by all staff at this hospital.';
-}
-function renderStaffDiaryReport(){
- const root=document.getElementById('diaryStaffSummary');if(!root)return;
- const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();
- const hospital=val('diaryHospital');
- if(!hospital){root.innerHTML='<p class="muted">Select a hospital to view the calculated Monthly Diary summary.</p>';return;}
- const rows=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy);
- const cats=diaryCategories(rows),months=DIARY_MONTHS;
- let body='',grand=Array(12).fill(0),grandTotal=0;
- for(const cat of cats){
-  const values=months.map(m=>diaryCategoryTotal(hospital,fy,m,cat,rows.filter(r=>r.month===m)));
-  const total=values.reduce((a,b)=>a+b,0);
-  if(total){
-   const key=encodeURIComponent(cat);
-   body+=`<tr><td>${esc(cat)}</td>${values.map((n,i)=>`<td><input class="diary-summary-value" type="number" min="0" step="1" id="staffDiaryCell_${key}_${fy}_${i}" value="${n}" style="width:72px;min-width:65px" disabled></td>`).join('')}<td><b>${total}</b></td></tr>`;
-   values.forEach((n,i)=>grand[i]+=n);grandTotal+=total;
-  }
- }
- root.innerHTML=`<h3>${esc(hospital)} — Monthly Diary Summary (${fy}–${fy+1})</h3>
- <p class="muted">This summary includes only the selected financial year. Use the controls at the top-right to edit, save all changes, or delete a category. Months run July through June.</p>
- <div class="actions" style="justify-content:flex-end;gap:8px;margin:8px 0"><button type="button" onclick="toggleStaffDiarySummaryEdit()">Edit</button><button type="button" onclick="saveAllStaffDiarySummary()">Save</button><button type="button" class="danger" onclick="deleteStaffDiarySummarySelected()">Delete</button></div>
- <div class="tablewrap"><table>
- <tr><th rowspan="2">Cases Category</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th><th rowspan="2">Actions</th></tr>
- <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
- ${body||'<tr><td colspan="15" class="muted">No diary data for this hospital in the selected financial year.</td></tr>'}
- <tr><th>CVD TOTAL</th>${grand.map(n=>`<th>${n}</th>`).join('')}<th>${grandTotal}</th><th></th></tr>
- </table></div>`;
-}
-let staffDiarySummaryEditing=false;
-function toggleStaffDiarySummaryEdit(){staffDiarySummaryEditing=!staffDiarySummaryEditing;document.querySelectorAll('#diaryStaffSummary .diary-summary-value').forEach(input=>input.disabled=!staffDiarySummaryEditing);}
-function saveAllStaffDiarySummary(){
- const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),inputs=[...document.querySelectorAll('#diaryStaffSummary .diary-summary-value')],updates=[];
- for(const input of inputs){const value=Number(input.value);if(!Number.isInteger(value)||value<0){alert('Enter whole numbers of zero or more.');input.focus();return;}const p=input.id.split('_');updates.push({category:decodeURIComponent(p[1]),month:DIARY_MONTHS[Number(p[3])],value});}
- for(const item of updates){const matching=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy&&r.month===item.month);if(!matching.length&&item.value>0)diaryRecords.push({id:Date.now()+Math.random(),hospital,year:diaryActualYear(fy,item.month),financialYear:fy,month:item.month,period:'current',values:{[item.category]:item.value},createdBy:loggedStaff,submittedAt:new Date().toISOString()});else if(matching.length)matching.forEach((r,index)=>{r.values=r.values||{};if(index===0){if(item.value)r.values[item.category]=item.value;else delete r.values[item.category];}else delete r.values[item.category];});}
- save();staffDiarySummaryEditing=false;renderStaffDiaryReport();alert('Monthly Diary summary changes saved.');
-}
-function staffDiaryCanDelete(r){
- if(currentProfile?.role!=='staff'||r.createdBy!==loggedStaff)return false;
- const submitted=Date.parse(r.submittedAt||r.createdAt||'');
- return Number.isFinite(submitted)&&Date.now()-submitted>=0&&Date.now()-submitted<=60*60*1000;
-}
-function deleteStaffDiarySummarySelected(){
- const categories=[...document.querySelectorAll('#diaryStaffSummary tr td:first-child')].map(td=>td.textContent.trim()).filter(Boolean);if(!categories.length){alert('There are no categories to delete.');return;}
- const category=prompt('Enter the exact category name to delete:\n'+categories.join('\n'));if(category===null)return;if(!categories.includes(category)){alert('Category not found. Enter its exact name.');return;}
- const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();
- const eligible=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===fy&&staffDiaryCanDelete(r)&&Object.prototype.hasOwnProperty.call(r.values||{},category));
- if(!eligible.length){alert('You can delete only your own Monthly Diary entries within 60 minutes of submission. The deletion period may have expired.');return;}
- if(!confirm('Delete '+category+' from your eligible entries? The changes will also appear in Admin.'))return;
- eligible.forEach(r=>{if(r.values)delete r.values[category];});
- save();renderStaffDiaryReport();
+ yearSelect.onchange=updateHeading;monthSelect.onchange=updateHeading;
 }
 function submitDiary(e){
  e.preventDefault();const hospital=val('diaryHospital');
@@ -955,39 +798,19 @@ function submitDiary(e){
  const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),month=val('diaryMonth');
  const info={year:diaryActualYear(fy,month),financialYear:fy,month,period:'current'};
  const values={};
- DIARY_FIELDS.slice(0,10).forEach((f,i)=>{const n=Number(val(`diary_entry_${i}`));if(Number.isInteger(n)&&n>0)values[f[0]]=n;});
- if(fy<currentFinancialYearStart())DIARY_FIELDS.slice(10,19).forEach((f,i)=>{const n=Number(val(`diary_entry_${i+10}`));if(Number.isInteger(n)&&n>0)values[f[0]]=n;});
- const manualName=(val('diary_entry_manual_name')||'').trim(),manualValue=Number(val('diary_entry_manual_value'));
- if(manualName&&Number.isInteger(manualValue)&&manualValue>0)values[manualName]=manualValue;
- if(!Object.keys(values).length){alert('Enter at least one activity or program count before saving.');return;}
+ DIARY_FIELDS.forEach((f,i)=>values[f[0]]=Math.max(0,Number(val(`diary_entry_${i}`))||0));
+ const manualName=(val('diary_entry_manual_name')||'').trim(),manualValue=Math.max(0,Number(val('diary_entry_manual_value'))||0);
+ if(manualName)values[manualName]=manualValue;
  diaryRecords.push({id:Date.now()+Math.random(),hospital,year:info.year,financialYear:info.financialYear,month:info.month,period:info.period,values,createdBy:loggedStaff,submittedAt:new Date().toISOString()});
- save();renderMyDiary();renderStaffDiaryReport();renderStaffDiaryReport();e.target.reset();alert('Monthly Diary saved. Vaccine totals are calculated automatically from all staff assigned to this hospital.');
+ save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved.');
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
-function vaccineDiaryPeriod(dateText){
- const p=String(dateText||'').split('-').map(Number);if(p.length!==3||!p[0]||!p[1]||!p[2])return null;
- const d=new Date(p[0],p[1]-1,p[2]);
- // Diary month runs from the 21st of the previous calendar month through the 20th of the selected month.
- if(d.getDate()>=21)d.setMonth(d.getMonth()+1);
- const month=DIARY_MONTHS[(d.getMonth()+6)%12],fy=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;
- return {month,fy};
-}
-function diaryCategoryTotal(hospital,fy,month,category,diaryRows){
- const manual=diaryTotal(diaryRows,category);
- const isVaccine=['HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'].includes(category);
- if(!isVaccine)return manual;
- if(fy<currentFinancialYearStart())return manual;
- const used=records.filter(r=>r.hospital===hospital&&r.type==='used'&&r.vaccine===category).reduce((sum,r)=>{
-  const period=vaccineDiaryPeriod(r.date);return sum+(period&&period.fy===fy&&period.month===month?Number(r.doses)||0:0);
- },0);
- return used;
-}
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{}))])]}
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
  const rows=diaryRecords.filter(r=>r.createdBy===loggedStaff);
  t.innerHTML='<tr><th>Hospital</th><th>Year</th><th>Month</th><th>Period</th><th>Cases / Values</th><th>Actions</th></tr>'+
- (rows.length?rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${r.period==='previous'?'Previous year':'Current year'}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiary('${esc(r.id)}')">Edit</button>${staffDiaryCanDelete(r)?`<button class="danger" onclick="deleteDiary('${esc(r.id)}')">Delete</button>`:'Admin only'}</td></tr>`).join(''):'<tr><td colspan="6" class="muted">No monthly diary records submitted.</td></tr>');
+ (rows.length?rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${r.period==='previous'?'Previous year':'Current year'}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiary('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiary('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">No monthly diary records submitted.</td></tr>');
 }
 function editDiary(id){
  const r=diaryRecords.find(x=>String(x.id)===String(id));if(!r)return;
@@ -996,14 +819,7 @@ function editDiary(id){
  const hospital=prompt('Hospital / CVD:',r.hospital);if(hospital===null)return;
  Object.assign(r,{hospital:hospital.trim()||r.hospital,values:vals});save();renderMyDiary();
 }
-function deleteDiary(id){
- const r=diaryRecords.find(x=>String(x.id)===String(id));if(!r)return;
- if(currentProfile?.role==='staff'&&!staffDiaryCanDelete(r)){alert('You can delete only your own Monthly Diary entries within 60 minutes of submission. After 60 minutes, only Admin can delete this entry.');return;}
- if(currentProfile?.role!=='admin'&&currentProfile?.role!=='staff')return;
- if(currentProfile.role==='staff'&&r.createdBy!==loggedStaff)return;
- if(!confirm('Delete this Monthly Diary submission? It will also be removed from the Admin view.'))return;
- diaryRecords=diaryRecords.filter(x=>String(x.id)!==String(id));save();renderMyDiary();renderStaffDiaryReport();
-}
+function deleteDiary(id){if(!confirm('Delete this Monthly Diary submission?'))return;diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(id));save();renderMyDiary();}
 function recordFinancialYear(r){
  if(Number.isFinite(Number(r.financialYear)))return Number(r.financialYear);
  return diaryActualYear(Number(r.year)-( ['January','February','March','April','May','June'].includes(r.month)?1:0),r.month);
@@ -1033,8 +849,8 @@ function renderAdminDiaryReport(){
  let body='',grandPrev=Array(12).fill(0),grandCurr=Array(12).fill(0),grandPrevTotal=0,grandCurrTotal=0;
  for(const h of hospitals)for(const cat of cats){
   const hr=rows.filter(r=>r.hospital===h);
-  const prev=months.map(m=>diaryCategoryTotal(h,prevFY,m,cat,hr.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m)));
-  const curr=months.map(m=>diaryCategoryTotal(h,fy,m,cat,hr.filter(r=>recordFinancialYear(r)===fy&&r.month===m)));
+  const prev=months.map(m=>diaryTotal(hr.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
+  const curr=months.map(m=>diaryTotal(hr.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
   const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
   if(pt||ct){
    body+=`<tr><td>${esc(h)}</td><td>${esc(cat)}</td>${prev.map(n=>`<td>${n}</td>`).join('')}<td><b>${pt}</b></td>${curr.map(n=>`<td>${n}</td>`).join('')}<td><b>${ct}</b></td></tr>`;
@@ -1042,15 +858,15 @@ function renderAdminDiaryReport(){
   }
  }
  root.innerHTML=`<h3>${esc(selectedHospital||'Selected CVD')} — Monthly Diary Report</h3>
- <p class="muted">Months run from July through June. Each diary month covers the 21st of the previous month through the 20th of the selected month. Only records for the selected CVD are included.</p>
- <div class="tablewrap diary-admin-fixed-table diary-summary"><table>
+ <p class="muted">Months run from July through June. Only records for the selected CVD are included.</p>
+ <div class="tablewrap"><table>
  <tr><th rowspan="2">Hospital / CVD</th><th rowspan="2">Cases Category</th><th colspan="13">Previous Financial Year (${prevFY}–${prevFY+1})</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th></tr>
  <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
  ${body||'<tr><td colspan="28" class="muted">No diary data for this CVD in these financial years.</td></tr>'}
  <tr><th colspan="2">CVD TOTAL</th>${grandPrev.map(n=>`<th>${n}</th>`).join('')}<th>${grandPrevTotal}</th>${grandCurr.map(n=>`<th>${n}</th>`).join('')}<th>${grandCurrTotal}</th></tr>
  </table></div>`;
  const all=diaryRecords.filter(r=>r.hospital===selectedHospital).sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt)));
- list.innerHTML=`<div class="tablewrap diary-admin-fixed-table diary-records"><table><tr><th>Hospital</th><th>Financial Year</th><th>Year</th><th>Month</th><th>Submitted By</th><th>Case Category / Values</th><th>Actions</th></tr>${all.length?all.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${esc(r.createdBy||'')}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiaryAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiaryAdmin('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No diary submissions for this CVD.</td></tr>'}</table></div>`;
+ list.innerHTML=`<div class="tablewrap"><table><tr><th>Hospital</th><th>Financial Year</th><th>Year</th><th>Month</th><th>Submitted By</th><th>Case Category / Values</th><th>Actions</th></tr>${all.length?all.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${esc(r.createdBy||'')}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiaryAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiaryAdmin('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No diary submissions for this CVD.</td></tr>'}</table></div>`;
 }
 function exportDiaryExcel(){
  const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart(),prevFY=fy-1;
@@ -1066,8 +882,8 @@ function exportDiaryExcel(){
  xml+='<Row>'+['Hospital / CVD','Cases Category',...months.map(m=>m+' '+prevFY),'Previous FY Total',...months.map(m=>m+' '+fy),'Selected FY Total'].map(cell).join('')+'</Row>';
  let gp=Array(12).fill(0),gc=Array(12).fill(0),gpt=0,gct=0,hasData=false;
  for(const cat of cats){
-  const prev=months.map(m=>diaryCategoryTotal(hospital,prevFY,m,cat,rows.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m)));
-  const curr=months.map(m=>diaryCategoryTotal(hospital,fy,m,cat,rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m)));
+  const prev=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
+  const curr=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
   const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
   if(!pt&&!ct)continue;hasData=true;
   prev.forEach((n,i)=>gp[i]+=n);curr.forEach((n,i)=>gc[i]+=n);gpt+=pt;gct+=ct;
@@ -1143,21 +959,6 @@ function renderMyLeaves(){
  const a=leaveRecords.filter(r=>r.createdBy===loggedStaff);
  t.innerHTML='<tr><th>CVD</th><th>Staff</th><th>Start Date</th><th>End Date</th><th>Days</th><th>Reason</th><th>Balance</th><th>Status</th><th>Admin Instructions</th><th>Actions</th></tr>'+
  (a.length?a.map(r=>{const balance=25-leaveUsed(r.staff);return `<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td>${balance}</td><td>${esc(r.status||'Pending')}</td><td>${esc(r.adminInstruction||'')}</td><td>${staffCanDeleteLeave(r)?`<button class="danger" onclick="deleteMyLeave('${esc(r.id)}')">Delete</button>`:'Admin only'}</td></tr>`}).join(''):'<tr><td colspan="10" class="muted" style="text-align:center">No leave applications submitted.</td></tr>');
-}
-async function refreshHospitalVaccineRecords(){
- if(!authSession||!currentProfile||!['staff','admin'].includes(currentProfile.role))return;
- try{
-  await cloudSyncQueue;
-  const scope=currentProfile.role==='staff'?'&cvd=eq.'+encodeURIComponent(currentProfile.cvd):'';
-  const rows=await cloudRequest('/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at&kind=eq.vaccine'+scope);
-  const remote=rowsToRecords(rows,'vaccine');
-  records=remote;
-  invalidateVaccineTotals();
-  localStorage.setItem(KEY,JSON.stringify(records));
-  if(currentProfile.role==='staff'&&!document.getElementById('staffDiaryArea').classList.contains('hidden'))renderStaffDiaryReport();
-  if(document.getElementById('diaryAdminReport'))renderAdminDiaryReport();
-  if(currentProfile.role==='staff'&&!document.getElementById('staffVaccineArea').classList.contains('hidden'))renderMine();
- }catch(err){console.error('Could not refresh hospital vaccine totals:',err)}
 }
 async function refreshStaffLeaveUpdates(){
  if(role!=='staff'||!authSession||!currentProfile)return;
