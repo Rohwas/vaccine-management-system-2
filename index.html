@@ -39,6 +39,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <h2 style="text-align:center">Welcome</h2>
 <div class="home">
 <button class="tile" onclick="showLogin('staff')"><span>👨‍⚕️</span>Field Staff</button>
+<button class="tile" onclick="showLogin('vaccine')"><span>💉</span>Vaccine Records</button>
 <button class="tile" onclick="showLogin('admin')"><span>🛡️</span>Admin</button>
 <button class="tile" onclick="showLogin('diary')"><span>📔</span>Monthly Diary</button>
 <button class="tile" onclick="showLogin('leave')"><span>🗓️</span>Leave Application</button>
@@ -56,7 +57,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </section>
 <section id="staff" class="panel hidden">
 <div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
-<div id="staffActions" class="actions"><button type="button" onclick="showStaffArea('vaccine')">💉 Vaccine Records</button></div>
+<div id="staffActions" class="actions"></div>
 <div id="staffVaccineArea">
 <form id="entryForm">
 <div class="grid">
@@ -387,7 +388,7 @@ document.addEventListener('change',e=>{
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
 function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
-function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Field Staff':r==='leave'?'Staff Leave':r==='diary'?'Monthly Diary':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
+function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Vaccine Records':r==='leave'?'Staff Leave':r==='diary'?'Monthly Diary':r==='inspection'?'Inspections':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
 async function login(){
  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
  if(!u||!p){document.getElementById('loginMsg').textContent='Enter your username and four-digit PIN.';return}
@@ -395,13 +396,14 @@ async function login(){
  try{
   const result=await authRequest('login',{username:u,pin:p});
   if((requestedArea==='admin'||requestedArea==='hospital')&&result.profile.role!=='admin')throw new Error('This is not an administrator account.');
+  if(result.profile.role==='admin'&&requestedArea!=='admin'&&requestedArea!=='hospital')throw new Error('Use the Admin option for the administrator account.');
   if(requestedArea!=='admin'&&requestedArea!=='hospital'&&result.profile.role!=='staff')throw new Error('Use the Admin option for the administrator account.');
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
   await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
   if(requestedArea==='admin'||requestedArea==='hospital'){document.getElementById('admin').classList.remove('hidden');if(requestedArea==='hospital')activeTab='hospitals';renderAdmin();}
   else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();}
-  else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;document.getElementById('staffActions').classList.toggle('hidden',requestedArea==='diary'||requestedArea==='inspection');fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();if(requestedArea==='diary')showStaffArea('diary');else if(requestedArea==='inspection')showStaffArea('inspection');startStaffIdleTimer();}
+  else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;document.getElementById('staffActions').classList.add('hidden');fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();if(requestedArea==='diary')showStaffArea('diary');else if(requestedArea==='inspection')showStaffArea('inspection');startStaffIdleTimer();}
  }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
 }
