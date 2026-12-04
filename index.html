@@ -36,21 +36,17 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
 <main>
 <section id="home" class="panel">
-<h2 style="text-align:center">Welcome</h2>
-<div class="home">
-<button class="tile" onclick="showLogin('staff')"><span>👨‍⚕️</span>Field Staff</button>
-<button class="tile" onclick="showLogin('admin')"><span>🛡️</span>Admin</button>
-
-</div>
-<p class="muted" style="text-align:center;margin-top:18px">Shared VMS · Sign in to access records across devices</p>
-</section>
-<section id="login" class="panel hidden">
-<div class="topbar"><h2 id="loginTitle">Login</h2><button class="secondary" onclick="goHome()">Back</button></div>
+<h2 style="text-align:center">Login</h2>
 <form id="loginForm" onsubmit="event.preventDefault();login()">
-<div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username" oninput="capitaliseUsername(this)"></div><div><label>PIN / Password</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password"></div></div>
+<div class="grid">
+<div><label>Login As</label><select id="loginRole" onchange="requestedArea=this.value"><option value="staff">Field Staff</option><option value="admin">Admin</option></select></div>
+<div><label>Username</label><input id="loginUser" autocomplete="username" oninput="capitaliseUsername(this)" required></div>
+<div><label>PIN</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div>
+</div>
 <div class="actions"><button type="submit">Login</button><button type="button" class="secondary" onclick="bootstrapAdmin()">First-time Admin Setup</button></div>
 </form>
-<p class="muted">No email is required. Staff accounts are created by the administrator. If a staff PIN is forgotten, ask the administrator to reset it.</p><p id="loginMsg" class="err"></p>
+<p class="muted" style="text-align:center;margin-top:16px">Select Admin or Field Staff, then enter your username and four-digit PIN. Staff accounts are created by the administrator.</p>
+<p id="loginMsg" class="err"></p>
 </section>
 <section id="staff" class="panel hidden">
 <div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
@@ -383,10 +379,11 @@ document.addEventListener('change',e=>{
   else if(e.target.id==='entryDate'){updateMonth();updateDosesUsedAvailability()}
 });
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
-function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
+function hideAll(){['home','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
-function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Field Staff':r==='leave'?'Staff Leave':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
+function showLogin(r){requestedArea=r;document.getElementById('loginRole').value=r;role=null;goHome();document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
 async function login(){
+ requestedArea=document.getElementById('loginRole').value;
  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
  if(!u||!p){document.getElementById('loginMsg').textContent='Enter your username and four-digit PIN.';return}
  const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
