@@ -54,7 +54,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </section>
 <section id="staff" class="panel hidden">
 <div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
-<div class="actions"><button type="button" onclick="showStaffArea('vaccine')">💉 Vaccine Records</button><button type="button" onclick="showStaffArea('inspection')">📋 Inspections</button><button type="button" onclick="showStaffArea('leave')">🗓️ Leave Application</button></div>
+<div id="staffActions" class="actions"><button type="button" onclick="showStaffArea('vaccine')">💉 Vaccine Records</button><button type="button" onclick="showStaffArea('inspection')">📋 Inspections</button><button type="button" onclick="showStaffArea('leave')">🗓️ Leave Application</button></div>
 <div id="staffVaccineArea">
 <form id="entryForm">
 <div class="grid">
@@ -399,7 +399,7 @@ async function login(){
   await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
   if(requestedArea==='admin'||requestedArea==='hospital'){document.getElementById('admin').classList.remove('hidden');if(requestedArea==='hospital')activeTab='hospitals';renderAdmin();}
   else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();}
-  else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();if(requestedArea==='diary')showStaffArea('diary');startStaffIdleTimer();}
+  else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;document.getElementById('staffActions').classList.toggle('hidden',requestedArea==='diary');fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();if(requestedArea==='diary')showStaffArea('diary');startStaffIdleTimer();}
  }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
 }
