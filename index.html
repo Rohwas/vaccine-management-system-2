@@ -1024,8 +1024,8 @@ function exportDiaryExcel(){
  xml+='<Row>'+['Hospital / CVD','Cases Category',...months.map(m=>m+' '+prevFY),'Previous FY Total',...months.map(m=>m+' '+fy),'Selected FY Total'].map(cell).join('')+'</Row>';
  let gp=Array(12).fill(0),gc=Array(12).fill(0),gpt=0,gct=0,hasData=false;
  for(const cat of cats){
-  const prev=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
-  const curr=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
+  const prev=months.map(m=>diaryCategoryTotal(hospital,prevFY,m,cat,rows.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m)));
+  const curr=months.map(m=>diaryCategoryTotal(hospital,fy,m,cat,rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m)));
   const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
   if(!pt&&!ct)continue;hasData=true;
   prev.forEach((n,i)=>gp[i]+=n);curr.forEach((n,i)=>gc[i]+=n);gpt+=pt;gct+=ct;
