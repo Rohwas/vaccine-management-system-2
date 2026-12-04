@@ -39,7 +39,6 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <h2 style="text-align:center">Main Login</h2>
 <form id="mainLoginForm" onsubmit="event.preventDefault();mainLogin()">
 <div class="grid">
-<div><label>Login As</label><select id="mainRole"><option value="staff">Field Staff</option><option value="admin">Admin</option></select></div>
 <div><label>Username</label><input id="mainUser" autocomplete="username" oninput="capitaliseUsername(this)" required></div>
 <div><label>PIN / Password</label><input id="mainPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div>
 </div>
@@ -400,14 +399,13 @@ document.addEventListener('change',e=>{
 function hideAll(){['home','login','staffMenu','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
 async function mainLogin(){
- const selected=document.getElementById('mainRole').value;
- requestedArea=selected;
+ requestedArea='auto';
  document.getElementById('loginUser').value=document.getElementById('mainUser').value.trim();
  document.getElementById('loginPin').value=document.getElementById('mainPin').value;
  document.getElementById('mainLoginMsg').textContent='Signing in…';
  await login();
  const msg=document.getElementById('loginMsg').textContent;
- if(msg)document.getElementById('mainLoginMsg').textContent=msg;
+ document.getElementById('mainLoginMsg').textContent=msg||'';
 }
 function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Vaccine Records':r==='leave'?'Staff Leave':r==='diary'?'Monthly Diary':r==='inspection'?'Inspections':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
 async function login(){
@@ -416,14 +414,11 @@ async function login(){
  const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
  try{
   const result=await authRequest('login',{username:u,pin:p});
-  if((requestedArea==='admin'||requestedArea==='hospital')&&result.profile.role!=='admin')throw new Error('This is not an administrator account.');
-  if(result.profile.role==='admin'&&requestedArea!=='admin'&&requestedArea!=='hospital')throw new Error('Use the Admin option for the administrator account.');
-  if(requestedArea!=='admin'&&requestedArea!=='hospital'&&result.profile.role!=='staff')throw new Error('Use the Admin option for the administrator account.');
+  if(!['admin','staff'].includes(result.profile.role))throw new Error('This account role is not supported.');
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
   await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
-  if(requestedArea==='admin'||requestedArea==='hospital'){document.getElementById('admin').classList.remove('hidden');if(requestedArea==='hospital')activeTab='hospitals';renderAdmin();}
-  else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();}
+  if(role==='admin'){document.getElementById('admin').classList.remove('hidden');renderAdmin();}
   else{document.getElementById('staffMenu').classList.remove('hidden');document.getElementById('menuStaffBadge').textContent=loggedStaff;document.getElementById('staffBadge').textContent=loggedStaff;document.getElementById('staffActions').classList.add('hidden');fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
  }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
@@ -432,7 +427,7 @@ async function bootstrapAdmin(){
  const secret=prompt('Enter the one-time setup secret saved in Supabase Edge Function Secrets:');if(!secret)return;
  const pin=prompt('Create a four-digit PIN for admin username Rohan:');if(!/^[0-9]{4}$/.test(pin||'')){alert('PIN must contain exactly four digits.');return}
  const confirmPin=prompt('Enter the same four-digit PIN again:');if(pin!==confirmPin){alert('The PINs do not match.');return}
- try{await authRequest('bootstrap_admin',{username:'Rohan',pin},secret);alert('Admin account created. Log in using username Rohan and your new PIN.');document.getElementById('loginUser').value='Rohan';document.getElementById('loginPin').value='';}
+ try{await authRequest('bootstrap_admin',{username:'Rohan',pin},secret);alert('Admin account created. Log in using username Rohan and your new PIN.');document.getElementById('mainUser').value='Rohan';document.getElementById('mainPin').value='';}
  catch(err){alert(err.message||'Admin setup failed.');}
 }
 function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
