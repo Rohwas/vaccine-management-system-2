@@ -885,19 +885,22 @@ function renderStaffDiaryReport(){
 }
 function saveStaffDiarySummaryCategory(encodedCategory){
  const category=decodeURIComponent(encodedCategory),hospital=val('diaryHospital');
- const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),years=[fy-1,fy],months=DIARY_MONTHS;
- for(const year of years)months.forEach((month,i)=>{
+ const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),years=[fy-1,fy],months=DIARY_MONTHS,updates=[];
+ for(const year of years)for(let i=0;i<months.length;i++){
   const input=document.getElementById('staffDiaryCell_'+encodedCategory+'_'+year+'_'+i);
-  if(!input)return;
+  if(!input)continue;
   const value=Number(input.value);
   if(!Number.isInteger(value)||value<0){alert('Enter whole numbers of zero or more.');input.focus();return;}
-  const matching=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===year&&r.month===month);
-  if(!matching.length&&value>0){
-   diaryRecords.push({id:Date.now()+Math.random(),hospital,year:diaryActualYear(year,month),financialYear:year,month,period:'current',values:{[category]:value},createdBy:loggedStaff,submittedAt:new Date().toISOString()});
+  updates.push({year,month:months[i],value});
+ }
+ for(const item of updates){
+  const matching=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===item.year&&r.month===item.month);
+  if(!matching.length&&item.value>0){
+   diaryRecords.push({id:Date.now()+Math.random(),hospital,year:diaryActualYear(item.year,item.month),financialYear:item.year,month:item.month,period:'current',values:{[category]:item.value},createdBy:loggedStaff,submittedAt:new Date().toISOString()});
   }else if(matching.length){
-   matching.forEach((r,index)=>{r.values=r.values||{};if(index===0){if(value)r.values[category]=value;else delete r.values[category];}else delete r.values[category];});
+   matching.forEach((r,index)=>{r.values=r.values||{};if(index===0){if(item.value)r.values[category]=item.value;else delete r.values[category];}else delete r.values[category];});
   }
- });
+ }
  save();renderStaffDiaryReport();alert('Monthly Diary summary changes saved.');
 }
 function deleteStaffDiarySummaryCategory(encodedCategory){
