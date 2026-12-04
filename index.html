@@ -887,7 +887,7 @@ function renderStaffDiaryReport(){
  const cats=diaryCategories(rows),months=DIARY_MONTHS;
  let body='',grand=Array(12).fill(0),grandTotal=0;
  for(const cat of cats){
-  const values=months.map(m=>diaryTotal(rows.filter(r=>r.month===m),cat));
+  const values=months.map(m=>diaryCategoryTotal(hospital,fy,m,cat,rows.filter(r=>r.month===m)));
   const total=values.reduce((a,b)=>a+b,0);
   if(total){
    const key=encodeURIComponent(cat);
@@ -932,6 +932,21 @@ function submitDiary(e){
  save();renderMyDiary();renderStaffDiaryReport();e.target.reset();alert('Monthly Diary submitted and saved.');
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
+function vaccineDiaryPeriod(dateText){
+ const p=String(dateText||'').split('-').map(Number);if(p.length!==3||!p[0]||!p[1]||!p[2])return null;
+ let d=new Date(p[0],p[1]-1,p[2]);if(p[2]>=21)d.setMonth(d.getMonth()+1);
+ const month=DIARY_MONTHS[(d.getMonth()+6)%12],fy=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;
+ return {month,fy};
+}
+function diaryCategoryTotal(hospital,fy,month,category,diaryRows){
+ const manual=diaryTotal(diaryRows,category);
+ const isVaccine=['HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'].includes(category);
+ if(!isVaccine)return manual;
+ const used=records.filter(r=>r.hospital===hospital&&r.type==='used'&&r.vaccine===category).reduce((sum,r)=>{
+  const period=vaccineDiaryPeriod(r.date);return sum+(period&&period.fy===fy&&period.month===month?Number(r.doses)||0:0);
+ },0);
+ return used;
+}
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{}))])]}
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
@@ -976,8 +991,8 @@ function renderAdminDiaryReport(){
  let body='',grandPrev=Array(12).fill(0),grandCurr=Array(12).fill(0),grandPrevTotal=0,grandCurrTotal=0;
  for(const h of hospitals)for(const cat of cats){
   const hr=rows.filter(r=>r.hospital===h);
-  const prev=months.map(m=>diaryTotal(hr.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
-  const curr=months.map(m=>diaryTotal(hr.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
+  const prev=months.map(m=>diaryCategoryTotal(h,prevFY,m,cat,hr.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m)));
+  const curr=months.map(m=>diaryCategoryTotal(h,fy,m,cat,hr.filter(r=>recordFinancialYear(r)===fy&&r.month===m)));
   const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
   if(pt||ct){
    body+=`<tr><td>${esc(h)}</td><td>${esc(cat)}</td>${prev.map(n=>`<td>${n}</td>`).join('')}<td><b>${pt}</b></td>${curr.map(n=>`<td>${n}</td>`).join('')}<td><b>${ct}</b></td></tr>`;
