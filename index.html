@@ -36,11 +36,18 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
 <main>
 <section id="home" class="panel">
-<h2 style="text-align:center">Welcome</h2>
-<div class="home">
-<button class="tile" onclick="showLogin('staff')"><span>👨‍⚕️</span>Field Staff</button>
+<h2 style="text-align:center">Main Login</h2>
+<form id="mainLoginForm" onsubmit="event.preventDefault();mainLogin()">
+<div class="grid">
+<div><label>Login As</label><select id="mainRole"><option value="staff">Field Staff</option><option value="admin">Admin</option></select></div>
+<div><label>Username</label><input id="mainUser" autocomplete="username" oninput="capitaliseUsername(this)" required></div>
+<div><label>PIN / Password</label><input id="mainPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div>
+</div>
+<div class="actions"><button type="submit">Login to Profile</button><button type="button" class="secondary" onclick="bootstrapAdmin()">First-time Admin Setup</button></div>
+<p id="mainLoginMsg" class="err"></p>
+</form>
+<div class="home" style="margin-top:18px">
 <button class="tile" onclick="showLogin('vaccine')"><span>💉</span>Vaccine Records</button>
-<button class="tile" onclick="showLogin('admin')"><span>🛡️</span>Admin</button>
 <button class="tile" onclick="showLogin('diary')"><span>📔</span>Monthly Diary</button>
 <button class="tile" onclick="showLogin('leave')"><span>🗓️</span>Leave Application</button>
 <button class="tile" onclick="showLogin('inspection')"><span>📋</span>Inspections</button>
@@ -388,6 +395,16 @@ document.addEventListener('change',e=>{
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
 function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
+async function mainLogin(){
+ const selected=document.getElementById('mainRole').value;
+ requestedArea=selected;
+ document.getElementById('loginUser').value=document.getElementById('mainUser').value.trim();
+ document.getElementById('loginPin').value=document.getElementById('mainPin').value;
+ document.getElementById('mainLoginMsg').textContent='Signing in…';
+ await login();
+ const msg=document.getElementById('loginMsg').textContent;
+ if(msg)document.getElementById('mainLoginMsg').textContent=msg;
+}
 function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Vaccine Records':r==='leave'?'Staff Leave':r==='diary'?'Monthly Diary':r==='inspection'?'Inspections':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
 async function login(){
  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
