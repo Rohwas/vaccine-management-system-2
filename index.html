@@ -861,24 +861,42 @@ function initDiaryForm(){
   {title:'Daily Activities',fields:DIARY_FIELDS.slice(0,6)},
   {title:'Programs & Participants',fields:DIARY_FIELDS.slice(6,10)}
  ];
+ const vaccineTypes=DIARY_FIELDS.slice(10,19);
  document.getElementById('diaryForms').innerHTML=`<form id="diaryEntryForm" onsubmit="submitDiary(event)">
   <div class="panel" style="margin:12px 0">
    <h3 id="diaryEntryHeading">Diary Entry — ${esc(monthSelect.value)} ${diaryActualYear(selectedFY,monthSelect.value)} (FY ${selectedFY}–${selectedFY+1})</h3>
-   <p class="muted">Enter only activities completed. Leave other counts blank. Diary period: 21st of the previous month through the 20th of the selected month. Vaccine totals are added automatically from Doses Used by all staff at this hospital.</p>
+   <p class="muted">Enter only activities completed. Leave other counts blank. Diary period: 21st of the previous month through the 20th of the selected month. Current financial-year vaccine totals are calculated automatically from Doses Used by all staff at this hospital; enter vaccine figures manually for previous financial years.</p>
    ${groups.map(g=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f);return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_entry_${i}" placeholder="0" inputmode="numeric"></div>`}).join('')}</div></section>`).join('')}
+   <section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">Vaccines</h3><p class="muted" id="diaryVaccineHelp">Select a vaccine tab to enter its dose count. Manual vaccine entry is for previous financial years.</p><div class="choice-grid">${vaccineTypes.map(f=>`<button type="button" class="choice diary-vaccine-tab" data-vaccine="${f[0]}" onclick="toggleDiaryVaccineTab('${f[0]}')">${f[0]}</button>`).join('')}</div><div class="diary-fields" style="margin-top:9px">${vaccineTypes.map(f=>`<div class="diary-field hidden" id="diaryVaccinePanel_${f[0]}"><label for="diary_entry_${DIARY_FIELDS.indexOf(f)}">${f[0]} doses</label><input type="number" min="0" step="1" id="diary_entry_${DIARY_FIELDS.indexOf(f)}" placeholder="0" inputmode="numeric"></div>`).join('')}</div></section>
    <details style="margin:12px 0"><summary style="cursor:pointer;font-weight:700;color:var(--maroon)">Add another category (optional)</summary><div class="grid" style="margin-top:8px"><div><label>Category Name</label><input id="diary_entry_manual_name" placeholder="Other activity"></div><div><label>Count</label><input type="number" min="0" step="1" id="diary_entry_manual_value" placeholder="0" inputmode="numeric"></div></div></details>
    <div class="actions"><button type="submit">Save Monthly Diary</button><button type="reset" class="secondary">Clear</button></div>
   </div>
  </form>`;
+ updateDiaryVaccineEntryMode();
  const updateHeading=()=>{
   const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),m=val('diaryMonth');
   const heading=document.getElementById('diaryEntryHeading');
   if(heading)heading.textContent=`Diary Entry — ${m} ${diaryActualYear(fy,m)} (FY ${fy}–${fy+1})`;
  };
- yearSelect.onchange=()=>{updateHeading();renderStaffDiaryReport();};
+ yearSelect.onchange=()=>{updateHeading();updateDiaryVaccineEntryMode();renderStaffDiaryReport();};
  monthSelect.onchange=updateHeading;
  h.onchange=renderStaffDiaryReport;
  renderStaffDiaryReport();
+}
+function toggleDiaryVaccineTab(vaccine){
+ const panel=document.getElementById('diaryVaccinePanel_'+vaccine);
+ const button=document.querySelector('.diary-vaccine-tab[data-vaccine="'+vaccine+'"]');
+ if(!panel||!button||button.disabled)return;
+ panel.classList.toggle('hidden');
+ button.classList.toggle('selected',!panel.classList.contains('hidden'));
+ if(!panel.classList.contains('hidden'))panel.querySelector('input')?.focus();
+}
+function updateDiaryVaccineEntryMode(){
+ const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),manual=fy<currentFinancialYearStart();
+ document.querySelectorAll('.diary-vaccine-tab').forEach(b=>{b.disabled=!manual;b.classList.toggle('selected',false);});
+ document.querySelectorAll('[id^="diaryVaccinePanel_"]').forEach(p=>{p.classList.add('hidden');const input=p.querySelector('input');if(input){input.disabled=!manual;if(!manual)input.value='';}});
+ const help=document.getElementById('diaryVaccineHelp');
+ if(help)help.textContent=manual?'Select one or more vaccine tabs and enter the doses for this previous financial year.':'Vaccine figures for the current financial year are calculated automatically from Doses Used by all staff at this hospital.';
 }
 function renderStaffDiaryReport(){
  const root=document.getElementById('diaryStaffSummary');if(!root)return;
@@ -937,6 +955,7 @@ function submitDiary(e){
  const info={year:diaryActualYear(fy,month),financialYear:fy,month,period:'current'};
  const values={};
  DIARY_FIELDS.slice(0,10).forEach((f,i)=>{const n=Number(val(`diary_entry_${i}`));if(Number.isInteger(n)&&n>0)values[f[0]]=n;});
+ if(fy<currentFinancialYearStart())DIARY_FIELDS.slice(10,19).forEach((f,i)=>{const n=Number(val(`diary_entry_${i+10}`));if(Number.isInteger(n)&&n>0)values[f[0]]=n;});
  const manualName=(val('diary_entry_manual_name')||'').trim(),manualValue=Number(val('diary_entry_manual_value'));
  if(manualName&&Number.isInteger(manualValue)&&manualValue>0)values[manualName]=manualValue;
  if(!Object.keys(values).length){alert('Enter at least one activity or program count before saving.');return;}
@@ -956,6 +975,7 @@ function diaryCategoryTotal(hospital,fy,month,category,diaryRows){
  const manual=diaryTotal(diaryRows,category);
  const isVaccine=['HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'].includes(category);
  if(!isVaccine)return manual;
+ if(fy<currentFinancialYearStart())return manual;
  const used=records.filter(r=>r.hospital===hospital&&r.type==='used'&&r.vaccine===category).reduce((sum,r)=>{
   const period=vaccineDiaryPeriod(r.date);return sum+(period&&period.fy===fy&&period.month===month?Number(r.doses)||0:0);
  },0);
