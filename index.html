@@ -113,7 +113,6 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="grid"><div><label>Financial Year</label><select id="diaryStaffYear"></select></div><div><label>Month (July to June)</label><select id="diaryMonth"></select></div><div><label>Hospital / CVD</label><select id="diaryHospital"></select></div></div>
 <div id="diaryForms"></div>
 <div id="diaryStaffSummary" style="margin-top:20px"></div>
-<h3 style="margin-top:20px">My Submitted Monthly Diary</h3><div class="tablewrap"><table id="myDiaryRecords"></table></div>
 </div>
 </section>
 <section id="leave" class="panel hidden">
@@ -870,18 +869,43 @@ function renderStaffDiaryReport(){
   const curr=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
   const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
   if(pt||ct){
-   body+=`<tr><td>${esc(cat)}</td>${prev.map(n=>`<td>${n}</td>`).join('')}<td><b>${pt}</b></td>${curr.map(n=>`<td>${n}</td>`).join('')}<td><b>${ct}</b></td></tr>`;
+   const key=encodeURIComponent(cat);
+   body+=`<tr><td>${esc(cat)}</td>${prev.map((n,i)=>`<td><input class="diary-summary-value" type="number" min="0" step="1" id="staffDiaryCell_${key}_${prevFY}_${i}" value="${n}" style="width:72px;min-width:65px"></td>`).join('')}<td><b>${pt}</b></td>${curr.map((n,i)=>`<td><input class="diary-summary-value" type="number" min="0" step="1" id="staffDiaryCell_${key}_${fy}_${i}" value="${n}" style="width:72px;min-width:65px"></td>`).join('')}<td><b>${ct}</b></td><td><button type="button" onclick="saveStaffDiarySummaryCategory('${key}')">Save</button><button type="button" class="danger" onclick="deleteStaffDiarySummaryCategory('${key}')">Delete</button></td></tr>`;
    prev.forEach((n,i)=>grandPrev[i]+=n);curr.forEach((n,i)=>grandCurr[i]+=n);grandPrevTotal+=pt;grandCurrTotal+=ct;
   }
  }
  root.innerHTML=`<h3>${esc(hospital)} — Calculated Monthly Diary Summary</h3>
- <p class="muted">This report uses all submitted records for the selected hospital, like the Admin report. Months run July through June.</p>
+ <p class="muted">Edit monthly figures directly in the table, then select Save. Delete removes that category's figures for both displayed financial years. Months run July through June.</p>
  <div class="tablewrap"><table>
- <tr><th rowspan="2">Cases Category</th><th colspan="13">Previous Financial Year (${prevFY}–${prevFY+1})</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th></tr>
+ <tr><th rowspan="2">Cases Category</th><th colspan="13">Previous Financial Year (${prevFY}–${prevFY+1})</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th><th rowspan="2">Actions</th></tr>
  <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
- ${body||'<tr><td colspan="27" class="muted">No diary data for this hospital in these financial years.</td></tr>'}
- <tr><th>CVD TOTAL</th>${grandPrev.map(n=>`<th>${n}</th>`).join('')}<th>${grandPrevTotal}</th>${grandCurr.map(n=>`<th>${n}</th>`).join('')}<th>${grandCurrTotal}</th></tr>
+ ${body||'<tr><td colspan="28" class="muted">No diary data for this hospital in these financial years.</td></tr>'}
+ <tr><th>CVD TOTAL</th>${grandPrev.map(n=>`<th>${n}</th>`).join('')}<th>${grandPrevTotal}</th>${grandCurr.map(n=>`<th>${n}</th>`).join('')}<th>${grandCurrTotal}</th><th></th></tr>
  </table></div>`;
+}
+function saveStaffDiarySummaryCategory(encodedCategory){
+ const category=decodeURIComponent(encodedCategory),hospital=val('diaryHospital');
+ const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),years=[fy-1,fy],months=DIARY_MONTHS;
+ for(const year of years)months.forEach((month,i)=>{
+  const input=document.getElementById('staffDiaryCell_'+encodedCategory+'_'+year+'_'+i);
+  if(!input)return;
+  const value=Number(input.value);
+  if(!Number.isInteger(value)||value<0){alert('Enter whole numbers of zero or more.');input.focus();return;}
+  const matching=diaryRecords.filter(r=>r.hospital===hospital&&recordFinancialYear(r)===year&&r.month===month);
+  if(!matching.length&&value>0){
+   diaryRecords.push({id:Date.now()+Math.random(),hospital,year:diaryActualYear(year,month),financialYear:year,month,period:'current',values:{[category]:value},createdBy:loggedStaff,submittedAt:new Date().toISOString()});
+  }else if(matching.length){
+   matching.forEach((r,index)=>{r.values=r.values||{};if(index===0){if(value)r.values[category]=value;else delete r.values[category];}else delete r.values[category];});
+  }
+ });
+ save();renderStaffDiaryReport();alert('Monthly Diary summary changes saved.');
+}
+function deleteStaffDiarySummaryCategory(encodedCategory){
+ const category=decodeURIComponent(encodedCategory),hospital=val('diaryHospital');
+ const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();
+ if(!confirm('Delete all figures for '+category+' from the displayed summary years?'))return;
+ diaryRecords.filter(r=>r.hospital===hospital&&[fy-1,fy].includes(recordFinancialYear(r))).forEach(r=>{if(r.values)delete r.values[category];});
+ save();renderStaffDiaryReport();
 }
 function submitDiary(e){
  e.preventDefault();const hospital=val('diaryHospital');
