@@ -859,15 +859,15 @@ function initDiaryForm(){
  if(selectedHospital&&[...h.options].some(o=>o.value===selectedHospital))h.value=selectedHospital;
  const groups=[
   {title:'Daily Activities',fields:DIARY_FIELDS.slice(0,6)},
-  {title:'Vaccines',fields:DIARY_FIELDS.slice(10)},
   {title:'Programs & Participants',fields:DIARY_FIELDS.slice(6,10)}
  ];
  document.getElementById('diaryForms').innerHTML=`<form id="diaryEntryForm" onsubmit="submitDiary(event)">
   <div class="panel" style="margin:12px 0">
    <h3 id="diaryEntryHeading">Diary Entry — ${esc(monthSelect.value)} ${diaryActualYear(selectedFY,monthSelect.value)} (FY ${selectedFY}–${selectedFY+1})</h3>
-   ${groups.map((g,gi)=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f);return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_entry_${i}" value="0" inputmode="numeric" required></div>`}).join('')}</div></section>`).join('')}
-   <section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">Additional Category</h3><div class="grid"><div><label>Category Name</label><input id="diary_entry_manual_name" placeholder="Enter another case category"></div><div><label>Count</label><input type="number" min="0" step="1" id="diary_entry_manual_value" value="0" inputmode="numeric"></div></div></section>
-   <div class="actions"><button type="submit">Submit Monthly Diary</button><button type="reset" class="secondary">Clear Counts</button></div>
+   <p class="muted">Enter only activities completed. Leave other counts blank. Vaccine totals are added automatically from Doses Used for this hospital and selected month.</p>
+   ${groups.map(g=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f);return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_entry_${i}" placeholder="0" inputmode="numeric"></div>`}).join('')}</div></section>`).join('')}
+   <details style="margin:12px 0"><summary style="cursor:pointer;font-weight:700;color:var(--maroon)">Add another category (optional)</summary><div class="grid" style="margin-top:8px"><div><label>Category Name</label><input id="diary_entry_manual_name" placeholder="Other activity"></div><div><label>Count</label><input type="number" min="0" step="1" id="diary_entry_manual_value" placeholder="0" inputmode="numeric"></div></div></details>
+   <div class="actions"><button type="submit">Save Monthly Diary</button><button type="reset" class="secondary">Clear</button></div>
   </div>
  </form>`;
  const updateHeading=()=>{
@@ -936,11 +936,12 @@ function submitDiary(e){
  const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),month=val('diaryMonth');
  const info={year:diaryActualYear(fy,month),financialYear:fy,month,period:'current'};
  const values={};
- DIARY_FIELDS.forEach((f,i)=>values[f[0]]=Math.max(0,Number(val(`diary_entry_${i}`))||0));
- const manualName=(val('diary_entry_manual_name')||'').trim(),manualValue=Math.max(0,Number(val('diary_entry_manual_value'))||0);
- if(manualName)values[manualName]=manualValue;
+ DIARY_FIELDS.slice(0,10).forEach((f,i)=>{const n=Number(val(`diary_entry_${i}`));if(Number.isInteger(n)&&n>0)values[f[0]]=n;});
+ const manualName=(val('diary_entry_manual_name')||'').trim(),manualValue=Number(val('diary_entry_manual_value'));
+ if(manualName&&Number.isInteger(manualValue)&&manualValue>0)values[manualName]=manualValue;
+ if(!Object.keys(values).length){alert('Enter at least one activity or program count before saving.');return;}
  diaryRecords.push({id:Date.now()+Math.random(),hospital,year:info.year,financialYear:info.financialYear,month:info.month,period:info.period,values,createdBy:loggedStaff,submittedAt:new Date().toISOString()});
- save();renderMyDiary();renderStaffDiaryReport();e.target.reset();alert('Monthly Diary submitted and saved.');
+ save();renderMyDiary();renderStaffDiaryReport();renderStaffDiaryReport();e.target.reset();alert('Monthly Diary saved. Vaccine totals are calculated automatically from all staff assigned to this hospital.');
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function vaccineDiaryPeriod(dateText){
