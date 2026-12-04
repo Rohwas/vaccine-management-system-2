@@ -201,7 +201,8 @@ function safeConfig(source){
  return {opening:c.opening&&typeof c.opening==='object'?c.opening:{},
   receivedToDate:c.receivedToDate&&typeof c.receivedToDate==='object'?c.receivedToDate:{},
   hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{},
-  allowDosesUsedOutsideWindow:c.allowDosesUsedOutsideWindow===true};
+  allowDosesUsedOutsideWindow:c.allowDosesUsedOutsideWindow===true,
+  vaccineReportLabels:c.vaccineReportLabels&&typeof c.vaccineReportLabels==='object'?c.vaccineReportLabels:{}};
 }
 function cleanCloudRecord(record){
  const out={...record};delete out._dbId;delete out._createdById;delete out._createdAt;return out;
@@ -249,7 +250,7 @@ async function cloudLoadData(){
  invalidateVaccineTotals();
  if(settings.length)config=safeConfig(settings[0].value);
  else config=currentProfile.role==='admin'?local.config:safeConfig({});
- config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
+ config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};config.vaccineReportLabels=config.vaccineReportLabels||{};
  cloudSnapshots.vaccine=remote.records.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.inspection=remote.inspectionRecords.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.leave=remote.leaveRecords.filter(r=>r._dbId).map(r=>({...r}));
@@ -327,7 +328,7 @@ let leaveRecords=loadJSON(LEAVE_KEY,[]);if(!Array.isArray(leaveRecords))leaveRec
 let inspectionRecords=loadJSON(INSPECTION_KEY,[]);if(!Array.isArray(inspectionRecords))inspectionRecords=[];
 let diaryRecords=loadJSON(DIARY_KEY,[]);if(!Array.isArray(diaryRecords))diaryRecords=[];
 delete config.staffUser;delete config.staffPin;delete config.adminUser;delete config.adminPin;
-config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
+config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};config.vaccineReportLabels=config.vaccineReportLabels||{};
 let role=null,loggedStaff='',activeTab='received';
 const STAFF_IDLE_LIMIT=30*60*1000, STAFF_LAST_ACTIVITY_KEY='vms_staff_last_activity_v1';
 let staffIdleTimer=null;
@@ -555,7 +556,8 @@ function renderStaffBalance(preferredStaff){
   let totRec=rows.reduce((a,r)=>a+r.rec,0);
   let totUsed=rows.reduce((a,r)=>a+r.used,0);
   let totBal=rows.reduce((a,r)=>a+r.bal,0);
-  tbl.innerHTML='<tr><th>Vaccine</th><th>Balance on 21-06-2026</th><th>Received till 30-06-2026</th><th>Total Received</th><th>Total Used</th><th>Balance on 21-6-2027</th></tr>'+
+  const labels=config.vaccineReportLabels||{};
+  tbl.innerHTML='<tr><th>Vaccine</th><th>'+esc(labels.opening||'Balance on 21-06-2026')+'</th><th>'+esc(labels.received||'Received till 30-06-2026')+'</th><th>Total Received</th><th>Total Used</th><th>'+esc(labels.closing||'Balance on 21-6-2027')+'</th></tr>'+
     rows.map(r=>`<tr><td>${esc(r.v)}</td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
     `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
 }
@@ -719,9 +721,21 @@ function saveDosesUsedPermission(allowed){
  if(status)status.textContent=config.allowDosesUsedOutsideWindow?'Enabled: staff can enter Doses Used on any date.':'Disabled: staff can enter Doses Used only on the 20th–23rd.';
  alert(config.allowDosesUsedOutsideWindow?'Doses Used entry enabled for all dates.':'Doses Used entry restricted to the 20th–23rd.');
 }
+function saveVaccineReportLabels(){
+ const opening=val('vaccineLabelOpening').trim(),received=val('vaccineLabelReceived').trim(),closing=val('vaccineLabelClosing').trim();
+ if(!opening||!received||!closing){alert('Please enter all three report headings.');return;}
+ config.vaccineReportLabels={opening,received,closing};save();renderAdmin();
+ alert('Vaccine report headings saved. They will be shared with all staff after cloud sync.');
+}
 function renderSettings(c){
  c.innerHTML=`<h3>Admin Settings</h3>
  <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves.</p>
+ <div class="panel"><h3>Vaccine Balance Report Headings</h3>
+ <p class="muted">Change these three column labels. The updated headings will be shared with all staff accounts.</p>
+ <div class="grid"><div><label>Opening balance heading</label><input id="vaccineLabelOpening" maxlength="80" value="${esc(config.vaccineReportLabels?.opening||'Balance on 21-06-2026')}"></div>
+ <div><label>Received till heading</label><input id="vaccineLabelReceived" maxlength="80" value="${esc(config.vaccineReportLabels?.received||'Received till 30-06-2026')}"></div>
+ <div><label>Closing balance heading</label><input id="vaccineLabelClosing" maxlength="80" value="${esc(config.vaccineReportLabels?.closing||'Balance on 21-6-2027')}"></div></div>
+ <div class="actions"><button type="button" onclick="saveVaccineReportLabels()">Save Report Headings</button></div></div>
  <div class="panel"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
