@@ -76,6 +76,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div style="min-width:200px"><select id="balanceStaff" onchange="renderStaffBalance(this.value)"></select></div>
 </div>
 <div class="tablewrap" style="margin:10px 0 18px"><table id="staffBalance"></table></div>
+<div id="monthlyDiaryVaccineReport" style="margin:10px 0 18px"></div>
 <h3>My submitted records</h3><div class="tablewrap"><table id="myRecords"></table></div>
 </div>
 <div id="staffInspectionArea" class="hidden">
@@ -347,8 +348,45 @@ function opts(id,arr,manual=true){let el=document.getElementById(id);el.innerHTM
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function staffForHospital(h){if(currentProfile?.role==='staff')return h===currentProfile.cvd&&currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
 function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
-function monthFromDate(dateText){if(!dateText)return '';let d=new Date(dateText+'T12:00:00');return MONTHS[(d.getMonth()+6)%12]}
-function updateMonth(){document.getElementById('month').value=monthFromDate(val('entryDate'))}
+function vaccineDiaryPeriod(dateText){
+ if(!dateText)return null;
+ const d=new Date(dateText+'T12:00:00');
+ if(Number.isNaN(d.getTime()))return null;
+ // Diary month runs from the 21st through the 20th of the following month.
+ // Dates on the 1st–20th belong to the preceding diary month.
+ if(d.getDate()<=20)d.setMonth(d.getMonth()-1);
+ const month=MONTHS[(d.getMonth()+6)%12];
+ const financialYear=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;
+ return {month,financialYear};
+}
+function monthFromDate(dateText){return vaccineDiaryPeriod(dateText)?.month||''}
+function updateMonth(){
+ document.getElementById('month').value=monthFromDate(val('entryDate'));
+ renderMonthlyDiaryVaccineReport();
+}
+function renderMonthlyDiaryVaccineReport(){
+ const table=document.getElementById('monthlyDiaryVaccineReport');
+ if(!table)return;
+ const hospital=val('hospital');
+ const period=vaccineDiaryPeriod(val('entryDate'))||vaccineDiaryPeriod(new Date().toISOString().slice(0,10));
+ const fy=period.financialYear,months=MONTHS;
+ const vaccines=allVaccines();
+ let grandByMonth=Array(12).fill(0),grandTotal=0;
+ const body=vaccines.map(v=>{
+  const values=months.map(m=>records.filter(r=>{
+   const p=vaccineDiaryPeriod(r.date);
+   return r.hospital===hospital&&r.vaccine===v&&r.type==='used'&&p&&p.month===m&&p.financialYear===fy;
+  }).reduce((n,r)=>n+(Number(r.doses)||0),0));
+  const total=values.reduce((a,b)=>a+b,0);
+  values.forEach((n,i)=>grandByMonth[i]+=n);grandTotal+=total;
+  return `<tr><td>${esc(v)}</td>${values.map(n=>`<td>${n}</td>`).join('')}<td><b>${total}</b></td></tr>`;
+ }).join('');
+ table.innerHTML=`<h3>Monthly Diary Report</h3>
+ <p class="muted">Doses used at ${esc(hospital||'selected hospital')} · Financial year ${fy}–${fy+1}. Diary months run from the 21st to the 20th; dates before the 21st are counted in the preceding month. Totals include all staff assigned to this hospital.</p>
+ <div class="tablewrap"><table><tr><th>Vaccine</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
+ ${body||'<tr><td colspan="14" class="muted">No vaccine entries for this financial year.</td></tr>'}
+ <tr><th>GRAND TOTAL</th>${grandByMonth.map(n=>`<th>${n}</th>`).join('')}<th>${grandTotal}</th></tr></table></div>`;
+}
 function selectChoice(group,value){document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value}
 function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('')+`<button type="button" class="choice vaccine-choice" id="addManualVaccine">＋ Add Manual Vaccine</button>`;document.querySelectorAll('#vaccineChoices .vaccine-choice').forEach(b=>b.addEventListener('click',()=>{if(b.id==='addManualVaccine'){addManualVaccine();return}selectChoice('vaccineChoices',b.dataset.value)}));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received')}
 function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
@@ -401,7 +439,7 @@ function logout(){
  stopStaffIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);alert('Vaccine record saved.')});
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
 
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function showStaffArea(which){
@@ -564,6 +602,7 @@ function deleteMyRecord(id){
   save();
   renderMine();
   renderStaffBalance(rec.staff);
+  renderMonthlyDiaryVaccineReport();
   if(!document.getElementById('admin').classList.contains('hidden'))renderAdmin();
 }
 function tab(t,b){activeTab=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
