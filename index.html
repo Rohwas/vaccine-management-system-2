@@ -386,10 +386,7 @@ function renderMonthlyDiaryVaccineReport(){
  const vaccines=allVaccines();
  let grandByMonth=Array(12).fill(0),grandTotal=0;
  const body=vaccines.map(v=>{
-  const values=months.map(m=>records.filter(r=>{
-   const p=vaccineDiaryPeriod(r.date);
-   return r.hospital===hospital&&r.vaccine===v&&r.type==='used'&&p&&p.month===m&&p.financialYear===fy;
-  }).reduce((n,r)=>n+(Number(r.doses)||0),0));
+  const values=months.map(m=>hospitalVaccineUsedTotal(hospital,v,fy,m));
   const total=values.reduce((a,b)=>a+b,0);
   values.forEach((n,i)=>grandByMonth[i]+=n);grandTotal+=total;
   return `<tr><td>${esc(v)}</td>${values.map(n=>`<td>${n}</td>`).join('')}<td><b>${total}</b></td></tr>`;
@@ -868,7 +865,7 @@ function submitDiary(e){
  save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved.');
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
-function hospitalVaccineUsedTotal(hospital,vaccine,fy,month){return records.reduce((total,r)=>{if(r.hospital!==hospital||r.vaccine!==vaccine||r.type!=='used')return total;const p=vaccineDiaryPeriod(r.date);return p&&p.financialYear===fy&&p.month===month?total+(Number(r.doses)||0):total},0)}
+function hospitalVaccineUsedTotal(hospital,vaccine,fy,month){const assigned=new Set(staffForHospital(hospital));return records.reduce((total,r)=>{if(r.hospital!==hospital||!assigned.has(r.staff)||r.vaccine!==vaccine||r.type!=='used')return total;const p=vaccineDiaryPeriod(r.date);return p&&p.financialYear===fy&&p.month===month?total+(Number(r.doses)||0):total},0)}
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{})),...allVaccines()])] }
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
