@@ -36,12 +36,15 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
 <main>
 <section id="home" class="panel">
-<h2 style="text-align:center">Welcome</h2>
+<h2 style="text-align:center">Vaccine Management System</h2>
 <div class="home">
-<button class="tile" onclick="showLogin('staff')"><span>👨‍⚕️</span>Field Staff</button>
-<button class="tile" onclick="showLogin('admin')"><span>🛡️</span>Admin</button>
+<button class="tile" onclick="showLogin('vaccine')"><span>💉</span>Vaccine Records</button>
+<button class="tile" onclick="showLogin('diary')"><span>📔</span>Monthly Diary</button>
+<button class="tile" onclick="showLogin('leaves')"><span>🗓️</span>Leave Count</button>
+<button class="tile" onclick="showLogin('inspections')"><span>📋</span>Inspections</button>
 </div>
-<p class="muted" style="text-align:center;margin-top:18px">Shared VMS · Sign in to access records across devices</p>
+<div class="actions" style="justify-content:center;margin-top:20px"><button onclick="showLogin('direct')">Login</button></div>
+<p class="muted" style="text-align:center;margin-top:12px">Sign in with your own username and PIN. Your account determines Staff or Admin access.</p>
 </section>
 <section id="login" class="panel hidden">
 <div class="topbar"><h2 id="loginTitle">Login</h2><button class="secondary" onclick="goHome()">Back</button></div>
@@ -360,21 +363,18 @@ document.addEventListener('change',e=>{
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
 function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
 function goHome(){hideAll();document.getElementById('home').classList.remove('hidden')}
-function showLogin(r){requestedArea=r;role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent=(r==='staff'?'Field Staff':r==='leave'?'Staff Leave':'Admin')+' Login';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
+function showLogin(r){requestedArea=r||'direct';role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent='Sign in';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
 async function login(){
  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
  if(!u||!p){document.getElementById('loginMsg').textContent='Enter your username and four-digit PIN.';return}
  const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
  try{
   const result=await authRequest('login',{username:u,pin:p});
-  if(requestedArea==='admin'&&result.profile.role!=='admin')throw new Error('This is not an administrator account.');
-  if(requestedArea!=='admin'&&result.profile.role!=='staff')throw new Error('Use the Admin option for the administrator account.');
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
   await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
-  if(requestedArea==='admin'){document.getElementById('admin').classList.remove('hidden');renderAdmin();}
-  else if(requestedArea==='leave'){document.getElementById('leave').classList.remove('hidden');document.getElementById('leaveBadge').textContent=loggedStaff;initLeaveForm();renderMyLeaves();startStaffIdleTimer();}
-  else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
+  if(role==='admin'){document.getElementById('admin').classList.remove('hidden');renderAdmin();}
+  else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();if(['vaccine','inspection','diary'].includes(requestedArea))showStaffArea(requestedArea);else if(requestedArea==='leaves')showStaffArea('leave');}
  }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
 }
