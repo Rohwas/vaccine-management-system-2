@@ -37,6 +37,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <main>
 <section id="home" class="panel hidden">
 <h2 style="text-align:center">Vaccine Management System</h2>
+<p id="homeHospitalLabel" class="muted" style="text-align:center"></p>
 <div class="home">
 <button class="tile" onclick="openModule('vaccine')"><span>💉</span>Vaccine Records</button>
 <button class="tile" onclick="openModule('diary')"><span>📔</span>Monthly Diary</button>
@@ -48,11 +49,18 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <section id="login" class="panel">
 <div class="topbar"><h2 id="loginTitle">Sign in</h2></div>
 <form id="loginForm" onsubmit="event.preventDefault();login()">
-<div><label>Choose Hospital / CVD (required for Field Staff; Admin may leave unselected)</label><div id="loginHospitalTabs" class="choice-grid" role="group" aria-label="Hospital selection"></div><input id="loginHospital" type="hidden" value=""></div>
-<div class="grid" style="margin-top:12px"><div><label>Username</label><input id="loginUser" autocomplete="username" oninput="capitaliseUsername(this)"></div><div><label>PIN / Password</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password"></div></div>
+<div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username" oninput="capitaliseUsername(this)" required></div><div><label>PIN / Password</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div></div>
 <div class="actions"><button type="submit">Login</button><button type="button" class="secondary" onclick="bootstrapAdmin()">First-time Admin Setup</button></div>
 </form>
 <p class="muted">No email is required. Staff accounts are created by the administrator. If a staff PIN is forgotten, ask the administrator to reset it.</p><p id="loginMsg" class="err"></p>
+</section>
+<section id="hospitalSelect" class="panel hidden">
+ <div class="topbar"><h2>Select Hospital / CVD</h2></div>
+ <p class="muted">Select your assigned hospital to continue to the main menu.</p>
+ <div id="postLoginHospitalTabs" class="choice-grid" role="group" aria-label="Hospital selection"></div>
+ <input id="postLoginHospital" type="hidden" value="">
+ <p id="hospitalSelectMsg" class="err"></p>
+ <div class="actions"><button type="button" onclick="continueFromHospital()">Continue</button><button type="button" class="secondary hidden" id="adminAllHospitalsBtn" onclick="continueFromHospital(true)">Continue as Admin — All Hospitals</button></div>
 </section>
 <section id="staff" class="panel hidden">
 <div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
@@ -411,8 +419,9 @@ document.addEventListener('change',e=>{
   else if(e.target.id==='entryDate'){updateMonth()}
 });
 ['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
-function hideAll(){['home','login','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
-function goHome(){hideAll();document.getElementById(authSession?'home':'login').classList.remove('hidden')}
+let selectedHospitalForSession='';
+function hideAll(){['home','login','hospitalSelect','staff','leave','admin'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
+function goHome(){hideAll();document.getElementById(authSession?(selectedHospitalForSession?'home':'hospitalSelect'):'login').classList.remove('hidden')}
 function openModule(which){
  if(!authSession||!currentProfile){hideAll();document.getElementById('login').classList.remove('hidden');return}
  hideAll();
@@ -425,30 +434,44 @@ function openModule(which){
   showStaffArea(which==='leaves'?'leave':which==='inspections'?'inspection':which);
  }
 }
-function renderLoginHospitalTabs(){
- const wrap=document.getElementById('loginHospitalTabs');if(!wrap)return;
- wrap.innerHTML=HOSPITALS.map(h=>'<button type="button" class="choice'+(val('loginHospital')===h?' selected':'')+'" data-hospital="'+esc(h)+'">'+esc(h)+'</button>').join('');
+function showLogin(r){requestedArea=r||'direct';role=null;selectedHospitalForSession='';hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent='Sign in';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
+function renderPostLoginHospitalTabs(){
+ const wrap=document.getElementById('postLoginHospitalTabs');if(!wrap)return;
+ const allowed=role==='staff'?[currentProfile?.cvd].filter(Boolean):HOSPITALS;
+ wrap.innerHTML=allowed.map(h=>'<button type="button" class="choice'+(val('postLoginHospital')===h?' selected':'')+'" data-hospital="'+esc(h)+'">'+esc(h)+'</button>').join('');
  wrap.querySelectorAll('[data-hospital]').forEach(b=>b.addEventListener('click',()=>{
-  document.getElementById('loginHospital').value=b.dataset.hospital;
+  document.getElementById('postLoginHospital').value=b.dataset.hospital;
   wrap.querySelectorAll('.choice').forEach(x=>x.classList.toggle('selected',x===b));
-  document.getElementById('loginMsg').textContent='';
+  document.getElementById('hospitalSelectMsg').textContent='';
  }));
+ document.getElementById('adminAllHospitalsBtn').classList.toggle('hidden',role!=='admin');
 }
-function showLogin(r){requestedArea=r||'direct';role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent='Sign in';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';renderLoginHospitalTabs();document.getElementById('loginUser').focus()}
+function showHospitalSelection(){
+ hideAll();document.getElementById('hospitalSelect').classList.remove('hidden');
+ document.getElementById('postLoginHospital').value='';document.getElementById('hospitalSelectMsg').textContent='';
+ renderPostLoginHospitalTabs();
+}
+function continueFromHospital(allHospitals=false){
+ const selected=val('postLoginHospital');
+ if(role==='staff'&&selected!==currentProfile?.cvd){document.getElementById('hospitalSelectMsg').textContent='Please select your assigned hospital.';return}
+ if(role==='admin'&&!allHospitals&&!selected){document.getElementById('hospitalSelectMsg').textContent='Please select a hospital or continue with all hospitals.';return}
+ selectedHospitalForSession=allHospitals?'All Hospitals':selected;
+ document.getElementById('home').classList.remove('hidden');document.getElementById('hospitalSelect').classList.add('hidden');
+ const label=document.getElementById('homeHospitalLabel');if(label)label.textContent=selectedHospitalForSession;
+}
 async function login(){
- const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value,selectedHospital=val('loginHospital');
+ const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
  if(!u||!p){document.getElementById('loginMsg').textContent='Enter your username and four-digit PIN.';return}
  const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
  try{
   const result=await authRequest('login',{username:u,pin:p});
-  if(result.profile.role==='staff'&&(!selectedHospital||selectedHospital!==result.profile.cvd)){throw new Error(selectedHospital?'Selected hospital does not match this staff account. Please choose the assigned hospital.':'Please select your hospital before signing in.')}
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;startAccountIdleTimer();
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
-  await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
-  document.getElementById('home').classList.remove('hidden');
+  await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);
   if(role==='admin'){activeTab='received';renderAdmin();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));}
   else{document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();}
- }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
+  showHospitalSelection();
+ }catch(err){authSession=null;currentProfile=null;role=null;selectedHospitalForSession='';document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
 }
 async function bootstrapAdmin(){
@@ -460,7 +483,7 @@ async function bootstrapAdmin(){
 }
 function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
 function logout(){
- stopAccountIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
+ stopAccountIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';selectedHospitalForSession='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
