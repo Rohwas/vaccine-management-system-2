@@ -359,7 +359,12 @@ function vaccineDiaryPeriod(dateText){
  const financialYear=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;
  return {month,financialYear};
 }
-function monthFromDate(dateText){return vaccineDiaryPeriod(dateText)?.month||''}
+function monthFromDate(dateText){
+ if(!dateText)return '';
+ const d=new Date(dateText+'T12:00:00');
+ if(Number.isNaN(d.getTime()))return '';
+ return MONTHS[(d.getMonth()+6)%12];
+}
 function updateMonth(){
  const dateInput=document.getElementById('entryDate');
  const monthInput=document.getElementById('month');
