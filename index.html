@@ -373,7 +373,7 @@ async function login(){
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
   await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
-  if(role==='admin'){document.getElementById('admin').classList.remove('hidden');renderAdmin();}
+  if(role==='admin'){if(['leaves','inspections','diary'].includes(requestedArea))activeTab=requestedArea;else if(requestedArea==='vaccine')activeTab='received';document.getElementById('admin').classList.remove('hidden');renderAdmin();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));}
   else{document.getElementById('staff').classList.remove('hidden');document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();if(['vaccine','inspection','diary'].includes(requestedArea))showStaffArea(requestedArea);else if(requestedArea==='leaves')showStaffArea('leave');}
  }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
