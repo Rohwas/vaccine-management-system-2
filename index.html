@@ -464,6 +464,7 @@ function showStaffArea(which){
  document.getElementById('staffVaccineArea').classList.toggle('hidden',which!=='vaccine');
  document.getElementById('staffInspectionArea').classList.toggle('hidden',which!=='inspection');
  document.getElementById('staffDiaryArea').classList.toggle('hidden',which!=='diary');
+ if(which==='vaccine'){fill();renderMine();renderStaffBalance(val('staffName'));renderMonthlyDiaryVaccineReport();}
  if(which==='inspection'){initInspectionForm();renderMyInspections();}
  if(which==='diary'){initDiaryForm();renderMyDiary();}
 }
