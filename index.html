@@ -868,7 +868,8 @@ function submitDiary(e){
  save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved.');
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
-function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{}))])]}
+function hospitalVaccineUsedTotal(hospital,vaccine,fy,month){return records.reduce((total,r)=>{if(r.hospital!==hospital||r.vaccine!==vaccine||r.type!=='used')return total;const p=vaccineDiaryPeriod(r.date);return p&&p.financialYear===fy&&p.month===month?total+(Number(r.doses)||0):total},0)}
+function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{})),...allVaccines()])] }
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
  const rows=diaryRecords.filter(r=>r.createdBy===loggedStaff);
@@ -912,8 +913,9 @@ function renderAdminDiaryReport(){
  let body='',grandPrev=Array(12).fill(0),grandCurr=Array(12).fill(0),grandPrevTotal=0,grandCurrTotal=0;
  for(const h of hospitals)for(const cat of cats){
   const hr=rows.filter(r=>r.hospital===h);
-  const prev=months.map(m=>diaryTotal(hr.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
-  const curr=months.map(m=>diaryTotal(hr.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
+  const isVaccine=allVaccines().includes(cat);
+  const prev=months.map(m=>isVaccine?hospitalVaccineUsedTotal(h,cat,prevFY,m):diaryTotal(hr.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
+  const curr=months.map(m=>isVaccine?hospitalVaccineUsedTotal(h,cat,fy,m):diaryTotal(hr.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
   const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
   if(pt||ct){
    body+=`<tr><td>${esc(h)}</td><td>${esc(cat)}</td>${prev.map(n=>`<td>${n}</td>`).join('')}<td><b>${pt}</b></td>${curr.map(n=>`<td>${n}</td>`).join('')}<td><b>${ct}</b></td></tr>`;
@@ -945,8 +947,9 @@ function exportDiaryExcel(){
  xml+='<Row>'+['Hospital / CVD','Cases Category',...months.map(m=>m+' '+prevFY),'Previous FY Total',...months.map(m=>m+' '+fy),'Selected FY Total'].map(cell).join('')+'</Row>';
  let gp=Array(12).fill(0),gc=Array(12).fill(0),gpt=0,gct=0,hasData=false;
  for(const cat of cats){
-  const prev=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
-  const curr=months.map(m=>diaryTotal(rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
+  const isVaccine=allVaccines().includes(cat);
+  const prev=months.map(m=>isVaccine?hospitalVaccineUsedTotal(hospital,cat,prevFY,m):diaryTotal(rows.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
+  const curr=months.map(m=>isVaccine?hospitalVaccineUsedTotal(hospital,cat,fy,m):diaryTotal(rows.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
   const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
   if(!pt&&!ct)continue;hasData=true;
   prev.forEach((n,i)=>gp[i]+=n);curr.forEach((n,i)=>gc[i]+=n);gpt+=pt;gct+=ct;
