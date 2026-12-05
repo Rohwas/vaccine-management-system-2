@@ -846,8 +846,6 @@ function initDiaryForm(){
    <div class="actions"><button type="submit">Submit Monthly Diary</button><button type="reset" class="secondary">Clear Counts</button></div>
   </div>
  </form>`;
- const diaryForm=document.getElementById('diaryEntryForm');
- if(diaryForm)diaryForm.addEventListener('submit',submitDiary);
  const updateHeading=()=>{
   const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),m=val('diaryMonth');
   const heading=document.getElementById('diaryEntryHeading');
