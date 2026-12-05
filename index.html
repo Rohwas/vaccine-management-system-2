@@ -392,7 +392,7 @@ function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VAC
 function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
 function fill(){opts('hospital',allHospitals(),false);if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);document.getElementById('entryDate').value=new Date().toISOString().slice(0,10);updateMonth()}
 document.addEventListener('change',e=>{
-  if(e.target.id==='hospital'){fillStaffOptions();renderStaffBalance(val('staffName'))}
+  if(e.target.id==='hospital'){fillStaffOptions();renderStaffBalance(val('staffName'));renderMonthlyDiaryVaccineReport()}
   else if(e.target.id==='staffName'&&e.target.value!=='__manual'){renderStaffBalance(val('staffName'))}
   else if(e.target.id==='entryDate'){updateMonth()}
 });
