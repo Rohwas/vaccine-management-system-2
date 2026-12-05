@@ -312,14 +312,14 @@ let diaryRecords=loadJSON(DIARY_KEY,[]);if(!Array.isArray(diaryRecords))diaryRec
 delete config.staffUser;delete config.staffPin;delete config.adminUser;delete config.adminPin;
 config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
 let role=null,loggedStaff='',activeTab='received';
-const STAFF_IDLE_LIMIT=30*60*1000, STAFF_LAST_ACTIVITY_KEY='vms_staff_last_activity_v1';
-let staffIdleTimer=null;
-function stopStaffIdleTimer(){if(staffIdleTimer){clearInterval(staffIdleTimer);staffIdleTimer=null;}localStorage.removeItem(STAFF_LAST_ACTIVITY_KEY)}
-function touchStaffActivity(){if(role==='staff'&&(!document.getElementById('staff').classList.contains('hidden')||!document.getElementById('leave').classList.contains('hidden')))localStorage.setItem(STAFF_LAST_ACTIVITY_KEY,String(Date.now()))}
-function checkStaffIdle(){if(role!=='staff')return;const last=Number(localStorage.getItem(STAFF_LAST_ACTIVITY_KEY)||0);if(last&&Date.now()-last>=STAFF_IDLE_LIMIT){stopStaffIdleTimer();authSession=null;currentProfile=null;role=null;loggedStaff='';goHome();alert('You have been logged out because there was no activity for 30 minutes. Please log in again.')}}
-function startStaffIdleTimer(){stopStaffIdleTimer();touchStaffActivity();staffIdleTimer=setInterval(checkStaffIdle,15000)}
-['pointerdown','keydown','touchstart','scroll','input','change'].forEach(evt=>document.addEventListener(evt,()=>{if(role==='staff')touchStaffActivity()},{passive:true}));
-document.addEventListener('visibilitychange',()=>{if(role==='staff'&&!document.hidden)checkStaffIdle()});
+const ACCOUNT_IDLE_LIMIT=30*60*1000, ACCOUNT_LAST_ACTIVITY_KEY='vms_account_last_activity_v1';
+let accountIdleTimer=null;
+function stopAccountIdleTimer(){if(accountIdleTimer){clearInterval(accountIdleTimer);accountIdleTimer=null;}localStorage.removeItem(ACCOUNT_LAST_ACTIVITY_KEY)}
+function touchAccountActivity(){if(authSession&&currentProfile)localStorage.setItem(ACCOUNT_LAST_ACTIVITY_KEY,String(Date.now()))}
+function checkAccountIdle(){if(!authSession||!currentProfile)return;const last=Number(localStorage.getItem(ACCOUNT_LAST_ACTIVITY_KEY)||0);if(last&&Date.now()-last>=ACCOUNT_IDLE_LIMIT){stopAccountIdleTimer();authSession=null;currentProfile=null;role=null;loggedStaff='';if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}goHome();alert('Your account was logged out after 30 minutes of inactivity. Please log in again.')}}
+function startAccountIdleTimer(){stopAccountIdleTimer();touchAccountActivity();accountIdleTimer=setInterval(checkAccountIdle,15000)}
+['pointerdown','keydown','touchstart','scroll','input','change'].forEach(evt=>document.addEventListener(evt,()=>{if(authSession)touchAccountActivity()},{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(authSession&&!document.hidden)checkAccountIdle()});
 let vaccineTotalsCache=null;
 function invalidateVaccineTotals(){vaccineTotalsCache=null;}
 function getVaccineTotals(){
@@ -432,12 +432,12 @@ async function login(){
  const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
  try{
   const result=await authRequest('login',{username:u,pin:p});
-  authSession=result.session;currentProfile=result.profile;role=result.profile.role;
+  authSession=result.session;currentProfile=result.profile;role=result.profile.role;startAccountIdleTimer();
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
   await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
   document.getElementById('home').classList.remove('hidden');
   if(role==='admin'){activeTab='received';renderAdmin();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));}
-  else{document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();startStaffIdleTimer();}
+  else{document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();}
  }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
  finally{btn.disabled=false;}
 }
@@ -450,7 +450,7 @@ async function bootstrapAdmin(){
 }
 function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
 function logout(){
- stopStaffIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
+ stopAccountIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
