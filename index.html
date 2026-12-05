@@ -352,18 +352,17 @@ function vaccineDiaryPeriod(dateText){
  if(!dateText)return null;
  const d=new Date(dateText+'T12:00:00');
  if(Number.isNaN(d.getTime()))return null;
- // Diary month runs from the 21st through the 20th of the following month.
- // Dates on the 1st–20th belong to the preceding diary month.
- if(d.getDate()<=20)d.setMonth(d.getMonth()-1);
+ // Diary month is named for the month containing the 20th:
+ // 21 Nov–20 Dec = December diary; 21 Dec–20 Jan = January diary.
+ // Therefore dates from the 21st onward belong to the following diary month.
+ if(d.getDate()>=21)d.setMonth(d.getMonth()+1);
  const month=MONTHS[(d.getMonth()+6)%12];
  const financialYear=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;
  return {month,financialYear};
 }
 function monthFromDate(dateText){
- if(!dateText)return '';
- const d=new Date(dateText+'T12:00:00');
- if(Number.isNaN(d.getTime()))return '';
- return MONTHS[(d.getMonth()+6)%12];
+ const period=vaccineDiaryPeriod(dateText);
+ return period?period.month:'';
 }
 function updateMonth(){
  const dateInput=document.getElementById('entryDate');
