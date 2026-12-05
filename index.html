@@ -54,7 +54,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <p class="muted">No email is required. Staff accounts are created by the administrator. If a staff PIN is forgotten, ask the administrator to reset it.</p><p id="loginMsg" class="err"></p>
 </section>
 <section id="staff" class="panel hidden">
-<div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="logout()">Logout</button></div></div>
+<div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
 <div id="staffVaccineArea">
 <form id="entryForm">
 <div class="grid">
@@ -104,7 +104,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </div>
 </section>
 <section id="leave" class="panel hidden">
-<div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="showStaffArea('vaccine')">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
+<div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
 <form id="leaveForm">
 <div class="grid">
 <div><label>CVD / Hospital</label><select id="leaveHospital" required></select></div>
@@ -121,7 +121,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <h3>My Leave Applications</h3><div class="tablewrap"><table id="myLeaveTable"></table></div>
 </section>
 <section id="admin" class="panel hidden">
-<div class="topbar"><div><h2>Admin Dashboard</h2><span class="pill">Administrator</span></div><button class="secondary" onclick="logout()">Logout</button></div>
+<div class="topbar"><div><h2>Admin Dashboard</h2><span class="pill">Administrator</span></div><div><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
 <div class="tabs">
 <button data-tab="hospitals" onclick="tab('hospitals',this)">CVD / Hospital Profile</button>
 
