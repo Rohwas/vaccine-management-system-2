@@ -569,7 +569,12 @@ function staffRecordDeleteAllowed(rec){
   return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
 }
 function vaccineRecordEditorRow(r,admin){
- const editable=admin||staffRecordDeleteAllowed(r),id=esc(r.id),disabled=editable?'':'disabled';
+ const id=esc(r.id);
+ if(!admin){
+  const canDelete=staffRecordDeleteAllowed(r);
+  return `<tr><td>${esc(r.date||'')}</td><td>${esc(r.hospital||'')}</td><td>${esc(r.staff||'')}</td><td>${esc(r.month||'')}</td><td>${esc(r.vaccine||'')}</td><td>${r.type==='received'?'Received':'Used'}</td><td>${Number(r.doses)||0}</td><td>${canDelete?`<button type="button" class="danger" onclick="deleteMyRecord('${id}')">Delete</button>`:'<span class="muted">Deletion period expired — Admin assistance required</span>'}</td></tr>`;
+ }
+ const editable=true,disabled='';
  return `<tr>
  <td><input type="date" id="vr_date_${id}" value="${esc(r.date||'')}" ${disabled}></td>
  ${admin?`<td><input id="vr_hospital_${id}" value="${esc(r.hospital||'')}" ${disabled}></td><td><input id="vr_staff_${id}" value="${esc(r.staff||'')}" ${disabled}></td>`:`<td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td>`}
