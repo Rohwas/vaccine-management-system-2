@@ -37,7 +37,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <main>
 <section id="home" class="panel hidden">
 <h2 style="text-align:center">Vaccine Management System</h2>
-<div class="home">
+<div id="homeTiles" class="home">
 <button class="tile" onclick="openModule('vaccine')"><span>💉</span>Vaccine Records</button>
 <button class="tile" onclick="openModule('diary')"><span>📔</span>Monthly Diary</button>
 <button class="tile" onclick="openModule('leaves')"><span>🗓️</span>Leave Count</button>
@@ -126,13 +126,11 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </section>
 <section id="admin" class="panel hidden">
 <div class="topbar"><div><h2>Admin Dashboard</h2><span class="pill">Administrator</span></div><div><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
-<div class="tabs">
-<button data-tab="hospitals" onclick="tab('hospitals',this)">CVD / Hospital Profile</button>
-
-<button data-tab="leaves" onclick="tab('leaves',this)">🗓️ Leave Count</button>
-<button data-tab="inspections" onclick="tab('inspections',this)">📋 Inspections</button>
-<button data-tab="diary" onclick="tab('diary',this)">📔 Monthly Diary</button>
-<button data-tab="settings" onclick="tab('settings',this)">Settings</button>
+<div class="home admin-module-icons">
+<button class="tile" data-tab="hospitals" onclick="tab('hospitals',this)"><span>🏥</span>Hospital Profile</button>
+<button class="tile" data-tab="diary" onclick="tab('diary',this)"><span>📔</span>Monthly Diary</button>
+<button class="tile" data-tab="leaves" onclick="tab('leaves',this)"><span>🗓️</span>Leave Count</button>
+<button class="tile" data-tab="inspections" onclick="tab('inspections',this)"><span>📋</span>Inspections</button>
 </div>
 <div id="adminContent"></div>
 </section>
@@ -441,7 +439,7 @@ function openModule(which){
  if(!authSession||!currentProfile){hideAll();document.getElementById('login').classList.remove('hidden');return}
  hideAll();
  if(role==='admin'){
-  activeTab=which==='leaves'?'leaves':which==='inspections'?'inspections':which==='diary'?'diary':'received';
+  activeTab=which==='hospitals'?'hospitals':which==='leaves'?'leaves':which==='inspections'?'inspections':which==='diary'?'diary':'received';
   document.getElementById('admin').classList.remove('hidden');renderAdmin();
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
  }else{
@@ -467,6 +465,12 @@ async function login(){
   btn.disabled=false;return;
  }
  hideAll();document.getElementById('home').classList.remove('hidden');
+ const homeTiles=document.getElementById('homeTiles');
+ if(role==='admin'){
+  homeTiles.innerHTML='<button class="tile" onclick="openModule(\'hospitals\')"><span>🏥</span>Hospital Profile</button><button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>';
+ }else{
+  homeTiles.innerHTML='<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>';
+ }
  msg.textContent='';
  try{
   await cloudLoadData();
@@ -754,7 +758,7 @@ function deleteMyRecord(id){
   renderMonthlyDiaryVaccineReport();
   if(!document.getElementById('admin').classList.contains('hidden'))renderAdmin();
 }
-function tab(t,b){activeTab=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
+function tab(t,b){activeTab=t;document.querySelectorAll('.admin-module-icons button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
 function sum(staff,vaccine,type,month,hospital){
  const totals=getVaccineTotals();
  const base=[staff||'',vaccine||'',type];
