@@ -437,18 +437,40 @@ function openModule(which){
 function showLogin(r){requestedArea=r||'direct';role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent='Sign in';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
 async function login(){
  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
- if(!u||!p){document.getElementById('loginMsg').textContent='Enter your username and four-digit PIN.';return}
- const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;document.getElementById('loginMsg').textContent='Signing in…';
+ const msg=document.getElementById('loginMsg');
+ if(!u||!p){msg.textContent='Enter your username and four-digit PIN.';return}
+ const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;msg.textContent='Signing in…';
  try{
+  // Keep authentication separate from data loading so a database/RLS error
+  // cannot make a valid account appear to have failed its login.
   const result=await authRequest('login',{username:u,pin:p});
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;startAccountIdleTimer();
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
-  await cloudLoadData();if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);hideAll();
-  document.getElementById('home').classList.remove('hidden');
-  if(role==='admin'){activeTab='received';renderAdmin();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));}
-  else{document.getElementById('staffBadge').textContent=loggedStaff;fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();}
- }catch(err){authSession=null;currentProfile=null;role=null;document.getElementById('loginMsg').textContent=err.message||'Unable to sign in.';}
- finally{btn.disabled=false;}
+ }catch(err){
+  authSession=null;currentProfile=null;role=null;
+  msg.textContent=err.message||'Unable to sign in. Check your username and PIN.';
+  btn.disabled=false;return;
+ }
+ hideAll();document.getElementById('home').classList.remove('hidden');
+ msg.textContent='';
+ try{
+  await cloudLoadData();
+ }catch(err){
+  setCloudStatus('Signed in, but shared data could not be loaded: '+(err.message||'Unknown database error'),true);
+ }
+ try{
+  if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);
+  if(role==='admin'){
+   activeTab='received';renderAdmin();
+   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
+  }else{
+   document.getElementById('staffBadge').textContent=loggedStaff;
+   fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();
+  }
+ }catch(err){
+  setCloudStatus('Signed in, but the page could not finish loading: '+(err.message||'Unknown error'),true);
+ }
+ btn.disabled=false;
 }
 async function bootstrapAdmin(){
  const secret=prompt('Enter the one-time setup secret saved in Supabase Edge Function Secrets:');if(!secret)return;
