@@ -589,11 +589,12 @@ function renderStaffBalance(preferredStaff){
   let sel=document.getElementById('balanceStaff'),fySel=document.getElementById('balanceFinancialYear'),tbl=document.getElementById('staffBalance');
   if(!sel||!fySel||!tbl)return;
   const currentFY=currentFinancialYearStart();
-  const availableFY=[...new Set([2026,currentFY,...records.map(r=>{const d=String(r.date||'');const y=Number(d.slice(0,4)),m=Number(d.slice(5,7));return y&&m?(m>=7?y:y-1):null;}).filter(y=>Number.isFinite(y)&&y>=2026)])].sort((a,b)=>b-a);
+  const availableFY=[...new Set([...records.map(r=>{const d=String(r.date||'');const y=Number(d.slice(0,4)),m=Number(d.slice(5,7));return y&&m?(m>=7?y:y-1):null;}).filter(y=>Number.isFinite(y)&&y>=2026&&y!==2026),...(currentFY!==2026?[currentFY]:[])])].sort((a,b)=>b-a);
   const selectedFY=Number(fySel.value)||currentFY;
   fySel.innerHTML=availableFY.map(y=>`<option value="${y}">${y}–${y+1}</option>`).join('');
-  fySel.value=String(availableFY.includes(selectedFY)?selectedFY:currentFY);
-  const fy=Number(fySel.value);
+  if(availableFY.length)fySel.value=String(availableFY.includes(selectedFY)?selectedFY:availableFY[0]);
+  else fySel.value='';
+  const fy=Number(fySel.value)||availableFY[0]||currentFY;
   let staffList=allStaff();
   let current=preferredStaff&&staffList.includes(preferredStaff)?preferredStaff:(sel.value&&staffList.includes(sel.value)?sel.value:val('staffName'));
   sel.innerHTML=staffList.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -617,7 +618,7 @@ function renderStaffBalance(preferredStaff){
   const dateLabel=(day,month,year)=>String(day).padStart(2,'0')+'-'+String(month).padStart(2,'0')+'-'+year;
   const openingLabel=(config.balanceOpeningLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(21,6,fy));
   const receivedLabel=(config.balanceReceivedLabel||'Received till {date}').replace(/\{date\}/g,dateLabel(30,6,fy));
-  const closingLabel=(config.balanceClosingLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(20,6,fy+1));
+  const closingLabel=(config.balanceClosingLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(21,6,fy+1));
   tbl.innerHTML='<tr><th>Vaccine</th><th>'+esc(openingLabel)+'</th><th>'+esc(receivedLabel)+'</th><th>Total Received</th><th>Total Used</th><th>'+esc(closingLabel)+'</th></tr>'+
     rows.map(r=>`<tr><td><strong>${esc(r.v)}</strong></td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
     `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
