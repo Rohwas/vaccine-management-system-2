@@ -854,7 +854,7 @@ function initDiaryForm(){
   const heading=document.getElementById('diaryEntryHeading');
   if(heading)heading.textContent=`Diary Entry — ${m} ${diaryActualYear(fy,m)} (FY ${fy}–${fy+1})`;
  };
- yearSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues()};
+ yearSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues();renderMyDiary()};
  monthSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues()};
  h.onchange=refreshDiaryVaccineValues;
  refreshDiaryVaccineValues();
@@ -907,7 +907,8 @@ function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),
 function diaryMySubmittedCategoryLabel(category){return String(category).replace(/\s*\((?:school focus program|farmer day)\)/ig,'').trim();}
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
- const rows=diaryRecords.filter(r=>r.createdBy===loggedStaff);
+ const selectedFY=Number(val('diaryStaffYear'))||currentFinancialYearStart();
+ const rows=diaryRecords.filter(r=>r.createdBy===loggedStaff&&recordFinancialYear(r)===selectedFY);
  if(!rows.length){t.innerHTML='<tr><td class="muted">No monthly diary records submitted.</td></tr>';return;}
  const months=['July','August','September','October','November','December','January','February','March','April','May','June'];
  const groups=[...new Map(rows.map(r=>[String(recordFinancialYear(r))+'|'+String(r.hospital),{fy:recordFinancialYear(r),hospital:r.hospital}])).values()].sort((a,b)=>b.fy-a.fy||String(a.hospital).localeCompare(String(b.hospital)));
