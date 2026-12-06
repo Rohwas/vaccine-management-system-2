@@ -924,15 +924,8 @@ function renderMyDiary(){
   return '<div class="tablewrap diary-scroll-wrap"><table class="diary-freeze-first"><colgroup><col style="width:190px">'+months.map(()=>'<col style="width:105px">').join('')+'<col style="width:110px"></colgroup><thead><tr><th>Category</th>'+months.map(m=>'<th>'+m+'</th>').join('')+'<th>Grand Total</th></tr></thead><tbody>'+body+'<tr><th>Grand Total</th>'+monthTotals.map(n=>'<th>'+n+'</th>').join('')+'<th>'+grandTotal+'</th></tr></tbody></table></div>';
  }).join('')+
  '<h4 style="margin-top:18px">Manage submitted entries</h4><div class="tablewrap"><table><thead><tr><th>Hospital</th><th>Financial Year</th><th>Month</th><th>Actions</th></tr></thead><tbody>'+
- rows.map(r=>'<tr><td>'+esc(r.hospital)+'</td><td>'+recordFinancialYear(r)+'–'+(recordFinancialYear(r)+1)+'</td><td>'+esc(r.month)+'</td><td><button onclick="editDiary(\''+esc(r.id)+'\')">Edit</button> <button class="danger" onclick="deleteDiary(\''+esc(r.id)+'\')">Delete</button></td></tr>').join('')+
+ rows.map(r=>'<tr><td>'+esc(r.hospital)+'</td><td>'+recordFinancialYear(r)+'–'+(recordFinancialYear(r)+1)+'</td><td>'+esc(r.month)+'</td><td> <button class="danger" onclick="deleteDiary(\''+esc(r.id)+'\')">Delete</button></td></tr>').join('')+
  '</tbody></table></div>';
-}
-function editDiary(id){
- const r=diaryRecords.find(x=>String(x.id)===String(id));if(!r)return;
- const vals={...(r.values||{})};
- for(const k of Object.keys(vals)){const n=prompt('Enter count for '+k+':',vals[k]);if(n===null)return;const v=Number(n);if(!Number.isFinite(v)||v<0){alert('Enter a valid non-negative number.');return;}vals[k]=v;}
- const hospital=prompt('Hospital / CVD:',r.hospital);if(hospital===null)return;
- Object.assign(r,{hospital:hospital.trim()||r.hospital,values:vals});save();renderMyDiary();
 }
 function deleteDiary(id){if(!confirm('Delete this Monthly Diary submission?'))return;diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(id));save();renderMyDiary();}
 function recordFinancialYear(r){
