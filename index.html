@@ -909,8 +909,21 @@ function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
  const rows=diaryRecords.filter(r=>r.createdBy===loggedStaff);
- t.innerHTML='<tr><th>Hospital</th><th>Year</th><th>Month</th><th>Period</th><th>Cases / Values</th><th>Actions</th></tr>'+
- (rows.length?rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${r.period==='previous'?'Previous year':'Current year'}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiary('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiary('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">No monthly diary records submitted.</td></tr>');
+ if(!rows.length){t.innerHTML='<tr><td class="muted">No monthly diary records submitted.</td></tr>';return;}
+ const months=['July','August','September','October','November','December','January','February','March','April','May','June'];
+ const groups=[...new Map(rows.map(r=>[String(recordFinancialYear(r))+'|'+String(r.hospital),{fy:recordFinancialYear(r),hospital:r.hospital}])).values()].sort((a,b)=>b.fy-a.fy||String(a.hospital).localeCompare(String(b.hospital)));
+ t.innerHTML=groups.map(g=>{
+  const groupRows=rows.filter(r=>recordFinancialYear(r)===g.fy&&r.hospital===g.hospital);
+  const categories=diaryCategories(groupRows);
+  const body=categories.map(category=>'<tr><th>'+esc(category)+'</th>'+months.map(month=>{
+   const total=groupRows.filter(r=>r.month===month).reduce((sum,r)=>sum+Number((r.values||{})[category]||0),0);
+   return '<td>'+(total?total:'—')+'</td>';
+  }).join('')+'</tr>').join('');
+  return '<h4 style="margin:14px 0 6px">'+esc(g.hospital)+' — Financial Year '+g.fy+'–'+(g.fy+1)+'</h4><div class="tablewrap"><table><thead><tr><th>Category</th>'+months.map(m=>'<th>'+m+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+ }).join('')+
+ '<h4 style="margin-top:18px">Manage submitted entries</h4><div class="tablewrap"><table><thead><tr><th>Hospital</th><th>Financial Year</th><th>Month</th><th>Actions</th></tr></thead><tbody>'+
+ rows.map(r=>'<tr><td>'+esc(r.hospital)+'</td><td>'+recordFinancialYear(r)+'–'+(recordFinancialYear(r)+1)+'</td><td>'+esc(r.month)+'</td><td><button onclick="editDiary(\''+esc(r.id)+'\')">Edit</button> <button class="danger" onclick="deleteDiary(\''+esc(r.id)+'\')">Delete</button></td></tr>').join('')+
+ '</tbody></table></div>';
 }
 function editDiary(id){
  const r=diaryRecords.find(x=>String(x.id)===String(id));if(!r)return;
