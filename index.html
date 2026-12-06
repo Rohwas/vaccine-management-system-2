@@ -114,7 +114,8 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div><label>Start Date</label><input id="leaveStart" type="date" required></div>
 <div><label>End Date</label><input id="leaveEnd" type="date" required></div>
 <div><label>Number of Days (auto calculated)</label><input id="leaveDays" type="number" readonly></div>
-<div class="wide"><label>Reason</label><input id="leaveReason" required placeholder="Enter reason for leave"></div>
+<div class="wide"><label>Reason</label><select id="leaveReason" required><option value="">Select reason</option><option value="Illness">Illness</option><option value="Piece of Work">Piece of Work</option><option value="Marriage Ceremony">Marriage Ceremony</option><option value="Office Visit">Office Visit</option></select></div>
+<div class="wide hidden" id="leaveOfficeNameWrap"><label>Name of Office</label><input id="leaveOfficeName" placeholder="Enter name of office"></div>
 <div><label>Balance</label><input id="leaveRemaining" readonly></div>
 </div><div class="actions"><button type="submit">Submit Leave</button><button type="reset" class="secondary">Clear</button></div>
 </form>
@@ -1093,6 +1094,7 @@ function initLeaveForm(){
  fillLeaveStaff(currentProfile?.staff_name);
  const today=new Date().toISOString().slice(0,10);
  document.getElementById('leaveStart').value=today;document.getElementById('leaveEnd').value=today;
+ document.getElementById('leaveReason').value='';document.getElementById('leaveOfficeName').value='';toggleLeaveOfficeName();
  updateLeaveCalculation();
 }
 function fillLeaveStaff(selected){
@@ -1101,6 +1103,13 @@ function fillLeaveStaff(selected){
  el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');
  if(selected&&names.includes(selected))el.value=selected;else if(names.length)el.selectedIndex=0;
  updateLeaveCalculation();
+}
+function toggleLeaveOfficeName(){
+ const wrap=document.getElementById('leaveOfficeNameWrap'),input=document.getElementById('leaveOfficeName');
+ if(!wrap||!input)return;
+ const show=val('leaveReason')==='Office Visit';
+ wrap.classList.toggle('hidden',!show);input.required=show;
+ if(!show)input.value='';
 }
 function leaveDaysBetween(a,b){if(!a||!b)return 0;const start=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00');if(end<start)return 0;return Math.floor((end-start)/86400000)+1}
 function leaveUsed(staff,excludeId){return leaveRecords.filter(r=>r.staff===staff&&String(r.id)!==String(excludeId||'')&&r.status!=='Disapproved').reduce((n,r)=>n+Number(r.days||0),0)}
@@ -1116,14 +1125,16 @@ document.addEventListener('change',e=>{
  if(e.target.id==='leaveStaff'&&e.target.value==='__manual'){
   const name=prompt('Enter staff name:');if(name&&name.trim()){const h=val('leaveHospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),name.trim()];save();fillLeaveStaff(name.trim());}else fillLeaveStaff();
  }
+ if(e.target.id==='leaveReason')toggleLeaveOfficeName();
  if(['leaveStaff','leaveStart','leaveEnd'].includes(e.target.id))updateLeaveCalculation();
 });
 document.getElementById('leaveForm').addEventListener('submit',e=>{
  e.preventDefault();
- const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reason=val('leaveReason').trim();
- if(!staff||staff==='__manual'||!days||!reason){alert('Please complete all leave details and check the date range.');return}
+ const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reasonType=val('leaveReason'),officeName=val('leaveOfficeName').trim();
+ if(!staff||staff==='__manual'||!days||!reasonType||(reasonType==='Office Visit'&&!officeName)){alert('Please complete all leave details, enter the office name for Office Visit, and check the date range.');return}
+ const reason=reasonType==='Office Visit'?'Office Visit — '+officeName:reasonType;
  if(leaveUsed(staff)+days>25){alert('Insufficient leave balance. This application exceeds the remaining balance.');return}
- leaveRecords.push({id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()});
+ leaveRecords.push({id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,reasonType,officeName:reasonType==='Office Visit'?officeName:'',status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()});
  save();renderMyLeaves();updateLeaveCalculation();e.target.reset();initLeaveForm();alert('Leave application submitted for admin approval.');
 });
 function staffCanDeleteLeave(r){const created=Date.parse(r.createdAt||'');return Number.isFinite(created)&&Date.now()-created<=60*60*1000}
