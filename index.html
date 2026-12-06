@@ -72,8 +72,9 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </form>
 <div class="notice">Your entries appear in the Admin summary. Records are synchronized with the shared VMS database after you sign in.</div>
 <div class="topbar" style="margin-top:14px">
-<h3 style="margin:0">Current Vaccine Balance</h3>
-<div style="min-width:200px"><select id="balanceStaff" onchange="renderStaffBalance(this.value)"></select></div>
+<h3 style="margin:0">Vaccine Balance</h3>
+<div style="min-width:160px"><label for="balanceFinancialYear">Financial Year</label><select id="balanceFinancialYear" onchange="renderStaffBalance()"></select></div>
+<div style="min-width:200px"><label for="balanceStaff">Staff</label><select id="balanceStaff" onchange="renderStaffBalance(this.value)"></select></div>
 </div>
 <div class="tablewrap" style="margin:10px 0 18px"><table id="staffBalance"></table></div>
 <div id="monthlyDiaryVaccineReport" style="margin:10px 0 18px"></div>
@@ -551,8 +552,14 @@ function saveInspectionData(){save();alert('Inspection data saved on this device
 
 function val(id){return document.getElementById(id).value}
 function renderStaffBalance(preferredStaff){
-  let sel=document.getElementById('balanceStaff'),tbl=document.getElementById('staffBalance');
-  if(!sel||!tbl)return;
+  let sel=document.getElementById('balanceStaff'),fySel=document.getElementById('balanceFinancialYear'),tbl=document.getElementById('staffBalance');
+  if(!sel||!fySel||!tbl)return;
+  const currentFY=currentFinancialYearStart();
+  const availableFY=[...new Set([2026,currentFY,...records.map(r=>{const d=String(r.date||'');const y=Number(d.slice(0,4)),m=Number(d.slice(5,7));return y&&m?(m>=7?y:y-1):null;}).filter(y=>Number.isFinite(y)&&y>=2026)])].sort((a,b)=>b-a);
+  const selectedFY=Number(fySel.value)||currentFY;
+  fySel.innerHTML=availableFY.map(y=>`<option value="${y}">${y}–${y+1}</option>`).join('');
+  fySel.value=String(availableFY.includes(selectedFY)?selectedFY:currentFY);
+  const fy=Number(fySel.value);
   let staffList=allStaff();
   let current=preferredStaff&&staffList.includes(preferredStaff)?preferredStaff:(sel.value&&staffList.includes(sel.value)?sel.value:val('staffName'));
   sel.innerHTML=staffList.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -562,8 +569,9 @@ function renderStaffBalance(preferredStaff){
   let rows=vs.map(v=>{
     let opening=Number(config.opening[s+'|'+v]||0);
     let prior=Number(config.receivedToDate[s+'|'+v]||0);
-    let rec=sum(s,v,'received');
-    let used=sum(s,v,'used');
+    let inFY=records.filter(r=>r.staff===s&&r.vaccine===v&&Number(r.date?.slice(0,4))-(Number(r.date?.slice(5,7))<7?1:0)===fy);
+    let rec=inFY.filter(r=>r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0);
+    let used=inFY.filter(r=>r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0);
     let bal=opening+prior+rec-used;
     return {v,opening,prior,rec,used,bal};
   });
@@ -572,7 +580,8 @@ function renderStaffBalance(preferredStaff){
   let totRec=rows.reduce((a,r)=>a+r.rec,0);
   let totUsed=rows.reduce((a,r)=>a+r.used,0);
   let totBal=rows.reduce((a,r)=>a+r.bal,0);
-  tbl.innerHTML='<tr><th>Vaccine</th><th>Balance on 21-06-2026</th><th>Received till 31-07-2026</th><th>Total Received</th><th>Total Used</th><th>Current Balance</th></tr>'+
+  const dateLabel=(day,month,year)=>String(day).padStart(2,'0')+'-'+String(month).padStart(2,'0')+'-'+year;
+  tbl.innerHTML='<tr><th>Vaccine</th><th>Balance on '+dateLabel(21,6,fy)+'</th><th>Received till '+dateLabel(30,6,fy)+'</th><th>Total Received</th><th>Total Used</th><th>Balance on '+dateLabel(20,6,fy+1)+'</th></tr>'+
     rows.map(r=>`<tr><td><strong>${esc(r.v)}</strong></td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
     `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
 }
