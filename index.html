@@ -603,20 +603,53 @@ function adminInspections(c){
 function renderAdminInspections(){
  const el=document.getElementById('adminInspectionReport');if(!el)return;
  const h=val('inspectionFilter'),rows=inspectionRecords.filter(r=>!h||r.hospital===h);
- el.innerHTML=`<div class="actions"><button onclick="saveInspectionData()">Save Inspection Data</button><button class="secondary" onclick="window.print()">Print Inspection Report</button></div><div class="tablewrap"><table><tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Furniture Status</th><th>Refrigerator Operational</th><th>Registers Status</th>${INSPECTION_ITEMS.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Manual Register</th><th>Instructions Given</th><th>Actions</th></tr>${rows.map(r=>{const extras=Object.keys(r.registers||{}).filter(k=>!INSPECTION_ITEMS.includes(k));return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.furnitureStatus||"")}</td><td>${esc(r.refrigeratorOperational||"")}</td>${INSPECTION_ITEMS.map(x=>`<td>${esc((r.registers||{})[x]||'')}</td>`).join('')}<td>${extras.map(x=>esc(x)+': '+esc(r.registers[x])).join('; ')}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspectionAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspectionAdmin('${esc(r.id)}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="16" class="muted">No inspection records found.</td></tr>'}</table></div>`;
+ let html='<div class="actions"><button class="secondary" onclick="downloadAdminInspectionReport()">Download Inspection Report (Word)</button></div><div class="tablewrap"><table><tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Furniture Status</th><th>Refrigerator Operational</th>';
+ html+=INSPECTION_ITEMS.map(x=>'<th>'+esc(x)+'</th>').join('')+'<th>Manual Register</th><th>Instructions Given</th><th>Incomplete Record Letter</th><th>Actions</th></tr>';
+ html+=rows.map(r=>{
+  const extras=Object.keys(r.registers||{}).filter(k=>!INSPECTION_ITEMS.includes(k));
+  const missing=Object.entries(r.registers||{}).filter(([,v])=>String(v).toLowerCase()==='no').map(([k])=>k);
+  if(String(r.refrigeratorOperational||'').toLowerCase()==='no')missing.unshift('Refrigerator Operational');
+  const d=r._adminDraft||{};
+  let row='<tr><td>'+esc(d.date??r.date)+'</td><td>'+esc(d.hospital??r.hospital)+'</td><td>'+esc(d.staff??r.staff)+'</td><td>'+esc(d.cleanliness??r.cleanliness)+'</td><td>'+esc(d.furnitureStatus??r.furnitureStatus??'')+'</td><td>'+esc(d.refrigeratorOperational??r.refrigeratorOperational??'')+'</td>';
+  row+=INSPECTION_ITEMS.map(x=>'<td>'+esc((d.registers||r.registers||{})[x]||'')+'</td>').join('');
+  row+='<td>'+extras.map(x=>esc(x)+': '+esc((d.registers||r.registers||{})[x])).join('; ')+'</td><td>'+esc(d.instructions??r.instructions??'')+'</td>';
+  row+='<td>'+(missing.length?'<b>Subject: Letter regarding Incomplete Record</b><br>To: '+esc(r.createdBy||r.staff)+'<br>'+esc(r.hospital)+' (Sillanwali)<br>Incomplete: '+missing.map(esc).join(', ')+'<br>You are directed to justify within 3 days.<br>Date: '+esc(r.date)+'<br><button onclick="downloadInspectionNotice(\''+esc(r.id)+'\')">Download Word Letter</button>':'No No selections')+'</td>';
+  row+='<td><button onclick="editInspectionAdmin(\''+esc(r.id)+'\')">Edit</button><button onclick="saveInspectionAdmin(\''+esc(r.id)+'\')">Save</button><button class="danger" onclick="deleteInspectionAdmin(\''+esc(r.id)+'\')">Delete</button></td></tr>';
+  return row;
+ }).join('')||'<tr><td colspan="20" class="muted">No inspection records found.</td></tr>';
+ el.innerHTML=html+'</table></div>';
 }
 function editInspectionAdmin(id){
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
  const hospital=prompt('CVD / Hospital:',r.hospital);if(hospital===null)return;
- const staff=prompt('Staff name:',r.staff);if(staff===null)return;
+ const staff=prompt('Inspection submitter / staff name:',r.staff);if(staff===null)return;
  const date=prompt('Date (YYYY-MM-DD):',r.date);if(date===null)return;
  const cleanliness=prompt('Cleanliness:',r.cleanliness);if(cleanliness===null)return;
+ const furnitureStatus=prompt('Furniture Status (Serviceable / Repairable / Non Serviceable):',r.furnitureStatus||'');if(furnitureStatus===null)return;
+ const refrigeratorOperational=prompt('Refrigerator Operational (Yes / No):',r.refrigeratorOperational||'');if(refrigeratorOperational===null)return;
+ const registersText=prompt('Registers status as JSON (edit Yes/No values):',JSON.stringify(r.registers||{},null,2));if(registersText===null)return;
+ let registers;try{registers=JSON.parse(registersText);if(!registers||typeof registers!=='object'||Array.isArray(registers))throw new Error('Invalid');}catch(e){alert('Registers must be valid JSON. No changes were saved.');return;}
  const instructions=prompt('Instructions given:',r.instructions||'');if(instructions===null)return;
- Object.assign(r,{hospital,staff,date,cleanliness,instructions});save();renderAdminInspections();
+ r._adminDraft={hospital,staff,date,cleanliness,furnitureStatus,refrigeratorOperational,registers,instructions};renderAdminInspections();
+}
+function saveInspectionAdmin(id){
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ if(r._adminDraft){Object.assign(r,r._adminDraft);delete r._adminDraft;}
+ save();renderAdminInspections();alert('Inspection corrections saved.');
 }
 function deleteInspectionAdmin(id){if(!confirm('Delete this inspection record?'))return;inspectionRecords=inspectionRecords.filter(r=>String(r.id)!==String(id));save();renderAdminInspections();}
-function saveInspectionData(){save();alert('Inspection data saved on this device.');}
-
+function downloadAdminInspectionReport(){
+ const h=val('inspectionFilter'),rows=inspectionRecords.filter(r=>!h||r.hospital===h);
+ const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const headers=['Date','CVD / Hospital','Staff','Cleanliness','Furniture Status','Refrigerator Operational'].concat(INSPECTION_ITEMS,['Manual Register','Instructions Given']);
+ const body=rows.map(r=>{
+  const extra=Object.keys(r.registers||{}).filter(k=>!INSPECTION_ITEMS.includes(k));
+  const vals=[r.date,r.hospital,r.staff,r.cleanliness,r.furnitureStatus,r.refrigeratorOperational].concat(INSPECTION_ITEMS.map(x=>(r.registers||{})[x]||''),[extra.map(x=>x+': '+r.registers[x]).join('; '),r.instructions]);
+  return '<tr>'+vals.map(v=>'<td>'+e(v)+'</td>').join('')+'</tr>';
+ }).join('');
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Inspection Report</title></head><body><h2>CVD-wise Inspection Report</h2><table border="1" cellspacing="0" cellpadding="5"><thead><tr>'+headers.map(x=>'<th>'+e(x)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></body></html>';
+ const blob=new Blob(['\uFEFF',html],{type:'application/msword'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Inspection_Report.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 function val(id){return document.getElementById(id).value}
 function renderStaffBalance(preferredStaff){
   let sel=document.getElementById('balanceStaff'),tbl=document.getElementById('staffBalance');
