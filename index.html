@@ -924,7 +924,7 @@ function renderMyDiary(){
   return '<div class="tablewrap diary-scroll-wrap"><table class="diary-freeze-first"><colgroup><col style="width:190px">'+months.map(()=>'<col style="width:105px">').join('')+'<col style="width:110px"></colgroup><thead><tr><th>Category</th>'+months.map(m=>'<th>'+m+'</th>').join('')+'<th>Grand Total</th></tr></thead><tbody>'+body+'<tr><th>Grand Total</th>'+monthTotals.map(n=>'<th>'+n+'</th>').join('')+'<th>'+grandTotal+'</th></tr></tbody></table></div>';
  }).join('')+
  '<h4 style="margin-top:18px">Manage submitted entries</h4><div class="tablewrap"><table><thead><tr><th>Hospital</th><th>Financial Year</th><th>Month</th><th>Actions</th></tr></thead><tbody>'+
- rows.map(r=>'<tr><td>'+esc(r.hospital)+'</td><td>'+recordFinancialYear(r)+'–'+(recordFinancialYear(r)+1)+'</td><td>'+esc(r.month)+'</td><td>'+(diaryStaffDeleteAllowed(r)?'<button class="danger" onclick="deleteDiary(\\''+esc(r.id)+'\\')">Delete</button>':'<span class="muted">2-hour deletion period expired — Admin assistance required</span>')+'</td></tr>').join('')+
+ rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${esc(r.month)}</td><td>${diaryStaffDeleteAllowed(r)?`<button type="button" class="danger" onclick="deleteDiary('${esc(r.id)}')">Delete</button>`:'<span class="muted">2-hour deletion period expired — Admin assistance required</span>'}</td></tr>`).join('')+
  '</tbody></table></div>';
 }
 function diaryStaffDeleteAllowed(rec){
