@@ -613,7 +613,7 @@ function renderAdminInspections(){
   let row='<tr><td>'+esc(d.date??r.date)+'</td><td>'+esc(d.hospital??r.hospital)+'</td><td>'+esc(d.staff??r.staff)+'</td><td>'+esc(d.cleanliness??r.cleanliness)+'</td><td>'+esc(d.furnitureStatus??r.furnitureStatus??'')+'</td><td>'+esc(d.refrigeratorOperational??r.refrigeratorOperational??'')+'</td>';
   row+=INSPECTION_ITEMS.map(x=>'<td>'+esc((d.registers||r.registers||{})[x]||'')+'</td>').join('');
   row+='<td>'+extras.map(x=>esc(x)+': '+esc((d.registers||r.registers||{})[x])).join('; ')+'</td><td>'+esc(d.instructions??r.instructions??'')+'</td>';
-  row+='<td>'+(missing.length?'<b>Subject: Letter regarding Incomplete Record</b><br>To: '+esc(r.createdBy||r.staff)+'<br>'+esc(r.hospital)+' (Sillanwali)<br>Incomplete: '+missing.map(esc).join(', ')+'<br>You are directed to justify within 3 days.<br>Date: '+esc(r.date)+'<br><button onclick="downloadInspectionNotice(\''+esc(r.id)+'\')">Download Word Letter</button>':'No No selections')+'</td>';
+  row+='<td>'+(missing.length?'<button onclick="downloadInspectionNotice(\''+esc(r.id)+'\')">Download Word Letter</button>':'')+'</td>';
   row+='<td><button onclick="editInspectionAdmin(\''+esc(r.id)+'\')">Edit</button><button onclick="saveInspectionAdmin(\''+esc(r.id)+'\')">Save</button><button class="danger" onclick="deleteInspectionAdmin(\''+esc(r.id)+'\')">Delete</button></td></tr>';
   return row;
  }).join('')||'<tr><td colspan="20" class="muted">No inspection records found.</td></tr>';
