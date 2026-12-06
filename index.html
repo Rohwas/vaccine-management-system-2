@@ -555,11 +555,13 @@ document.getElementById('inspectionForm').addEventListener('submit',e=>{
  save();renderMyInspections();
  const hasNoSelection=String(refrigeratorOperational).toLowerCase()==='no'||Object.values(registers).some(v=>String(v).toLowerCase()==='no');
  e.target.reset();initInspectionForm();
- if(hasNoSelection)downloadInspectionNotice(inspectionEntry.id);
- alert(hasNoSelection?'Inspection saved. A Word letter for the No selections has been generated.':'Inspection saved.');
+ alert(hasNoSelection?'Inspection saved. A Word letter is awaiting administrator permission.':'Inspection saved.');
 });
 function downloadInspectionNotice(id){
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const isAdmin=currentProfile?.role==='admin';
+ const isOwner=currentProfile?.role==='staff'&&r.createdBy===loggedStaff;
+ if(!isAdmin&&!(isOwner&&r.letterApproved===true)){alert('This Word letter is available only after administrator permission.');return;}
  const incomplete=Object.entries(r.registers||{}).filter(([,v])=>String(v).toLowerCase()==='no').map(([name])=>name);
  if(String(r.refrigeratorOperational||'').toLowerCase()==='no')incomplete.unshift('Refrigerator Operational');
  if(!incomplete.length){alert('There are no No selections in this inspection.');return;}
@@ -585,16 +587,23 @@ function renderMyInspections(){
  const t=document.getElementById('myInspections');if(!t)return;
  const a=inspectionRecords.filter(r=>r.createdBy===loggedStaff);
  t.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Furniture Status</th><th>Refrigerator Operational</th><th>Register Type</th><th>Instructions</th><th>Actions</th></tr>'+
- (a.length?a.map(r=>{const hasNo=String(r.refrigeratorOperational||'').toLowerCase()==='no'||Object.values(r.registers||{}).some(v=>String(v).toLowerCase()==='no');return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.furnitureStatus||"")}</td><td>${esc(r.refrigeratorOperational||"")}</td><td>${Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>')}</td><td>${esc(r.instructions||'')}</td><td>${hasNo?`<button onclick="downloadInspectionNotice('${esc(r.id)}')">Download Word Letter</button>`:''}<button onclick="editInspection('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button></td></tr>`}).join(''):'<tr><td colspan="9" class="muted">No inspections submitted.</td></tr>');
+ (a.length?a.map(r=>{const hasNo=String(r.refrigeratorOperational||'').toLowerCase()==='no'||Object.values(r.registers||{}).some(v=>String(v).toLowerCase()==='no');const submitted=Date.parse(r.submittedAt||'');const canDelete=Number.isFinite(submitted)&&Date.now()-submitted<60*60*1000;return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.furnitureStatus||"")}</td><td>${esc(r.refrigeratorOperational||"")}</td><td>${Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>')}</td><td>${esc(r.instructions||'')}</td><td>${hasNo&&r.letterApproved===true?`<button onclick="downloadInspectionNotice('${esc(r.id)}')">Download Word Letter</button>`:hasNo?'<span class="muted">Letter awaiting admin permission</span>':''}${canDelete?`<button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button>`:'<span class="muted">Locked</span>'}</td></tr>`}).join(''):'<tr><td colspan="9" class="muted">No inspections submitted.</td></tr>');
 }
 function editInspection(id){
+ alert('Only the administrator can edit inspections.');return;
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
  const date=prompt('Date of inspection (YYYY-MM-DD):',r.date);if(date===null)return;
  const cleanliness=prompt('Cleanliness (Excellent, Good, Satisfactory, Poor):',r.cleanliness);if(cleanliness===null)return;
  const instructions=prompt('Instructions given:',r.instructions||'');if(instructions===null)return;
  Object.assign(r,{date,cleanliness,instructions});save();renderMyInspections();
 }
-function deleteInspection(id){if(!confirm('Delete this inspection?'))return;inspectionRecords=inspectionRecords.filter(r=>String(r.id)!==String(id));save();renderMyInspections();}
+function deleteInspection(id){
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ if(currentProfile?.role!=='staff'||r.createdBy!==loggedStaff){alert('You can delete only your own inspection.');return;}
+ const submitted=Date.parse(r.submittedAt||'');
+ if(!Number.isFinite(submitted)||Date.now()-submitted>=60*60*1000){alert('The 60-minute deletion period has expired. This inspection is locked; contact the administrator.');renderMyInspections();return;}
+ if(!confirm('Delete this inspection? You may re-enter it within the 60-minute period.'))return;
+ inspectionRecords=inspectionRecords.filter(x=>String(x.id)!==String(id));save();renderMyInspections();}
 function adminInspections(c){
  const hs=allHospitals();
  c.innerHTML=`<h3>CVD-wise Inspection Report</h3><label>Filter by CVD / Hospital</label><select id="inspectionFilter" onchange="renderAdminInspections()"><option value="">All CVDs</option>${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select><div id="adminInspectionReport"></div>`;
@@ -638,6 +647,11 @@ function saveInspectionAdmin(id){
  save();renderAdminInspections();alert('Inspection corrections saved.');
 }
 function deleteInspectionAdmin(id){if(!confirm('Delete this inspection record?'))return;inspectionRecords=inspectionRecords.filter(r=>String(r.id)!==String(id));save();renderAdminInspections();}
+function setInspectionLetterPermission(id,approved){
+ if(currentProfile?.role!=='admin'){alert('Only the administrator can grant letter download permission.');return;}
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ r.letterApproved=approved===true;save();renderAdminInspections();
+}
 function downloadAdminInspectionReport(){
  const h=val('inspectionFilter'),rows=inspectionRecords.filter(r=>!h||r.hospital===h);
  const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
