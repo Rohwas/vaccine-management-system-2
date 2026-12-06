@@ -73,7 +73,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="notice">Your entries appear in the Admin summary. Records are synchronized with the shared VMS database after you sign in.</div>
 <div class="topbar" style="margin-top:14px">
 <h3 style="margin:0">Vaccine Balance</h3>
-<div style="min-width:160px"><label for="balanceFinancialYear">Financial Year</label><select id="balanceFinancialYear" onchange="renderStaffBalance()"></select></div>
+
 <div style="min-width:200px"><label for="balanceStaff">Staff</label><select id="balanceStaff" onchange="renderStaffBalance(this.value)"></select></div>
 </div>
 <div class="tablewrap" style="margin:10px 0 18px"><table id="staffBalance"></table></div>
@@ -586,15 +586,9 @@ function saveInspectionData(){save();alert('Inspection data saved on this device
 
 function val(id){return document.getElementById(id).value}
 function renderStaffBalance(preferredStaff){
-  let sel=document.getElementById('balanceStaff'),fySel=document.getElementById('balanceFinancialYear'),tbl=document.getElementById('staffBalance');
-  if(!sel||!fySel||!tbl)return;
-  const currentFY=currentFinancialYearStart();
-  const availableFY=[...new Set([...records.map(r=>{const d=String(r.date||'');const y=Number(d.slice(0,4)),m=Number(d.slice(5,7));return y&&m?(m>=7?y:y-1):null;}).filter(y=>Number.isFinite(y)&&y>=2026&&y!==2026),...(currentFY!==2026?[currentFY]:[])])].sort((a,b)=>b-a);
-  const selectedFY=Number(fySel.value)||currentFY;
-  fySel.innerHTML=availableFY.map(y=>`<option value="${y}">${y}–${y+1}</option>`).join('');
-  if(availableFY.length)fySel.value=String(availableFY.includes(selectedFY)?selectedFY:availableFY[0]);
-  else fySel.value='';
-  const fy=Number(fySel.value)||availableFY[0]||currentFY;
+  let sel=document.getElementById('balanceStaff'),tbl=document.getElementById('staffBalance');
+  if(!sel||!tbl)return;
+  const fy=currentFinancialYearStart();
   let staffList=allStaff();
   let current=preferredStaff&&staffList.includes(preferredStaff)?preferredStaff:(sel.value&&staffList.includes(sel.value)?sel.value:val('staffName'));
   sel.innerHTML=staffList.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
