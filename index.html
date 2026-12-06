@@ -553,11 +553,30 @@ document.getElementById('inspectionForm').addEventListener('submit',e=>{
  inspectionRecords.push({id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,furnitureStatus,refrigeratorOperational,registers,instructions:val('inspectionInstructions'),createdBy:loggedStaff});
  save();renderMyInspections();e.target.reset();initInspectionForm();alert('Inspection saved.');
 });
+function downloadInspectionNotice(id){
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const incomplete=Object.entries(r.registers||{}).filter(([,v])=>String(v).toLowerCase()==='no').map(([name])=>name);
+ if(String(r.refrigeratorOperational||'').toLowerCase()==='no')incomplete.unshift('Refrigerator Operational');
+ if(!incomplete.length){alert('There are no No selections in this inspection.');return;}
+ const submitter=r.createdBy||loggedStaff||'';
+ const designation=currentProfile?.designation||currentProfile?.designation_name||currentProfile?.job_title||currentProfile?.role||'Field Staff';
+ const escDoc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const rows=incomplete.map((name,i)=>'<tr><td style="border:1px solid #000;padding:6px;text-align:center">'+(i+1)+'</td><td style="border:1px solid #000;padding:6px">'+escDoc(name)+'</td></tr>').join('');
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Letter regarding Incomplete Record</title></head><body style="font-family:Arial,sans-serif;font-size:12pt;margin:1in">'+
+ '<p>To</p><p><b>'+escDoc(submitter)+'</b><br>'+escDoc(designation)+', '+escDoc(r.hospital)+'</p>'+
+ '<p><b>Subject: Letter regarding Incomplete Record</b></p>'+
+ '<p>With reference to Inspection submitted by you, following of your record is incomplete.</p>'+
+ '<table style="border-collapse:collapse;width:100%"><thead><tr><th style="border:1px solid #000;padding:6px">Sr No.</th><th style="border:1px solid #000;padding:6px">Name with No Selection</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ '<p>You are directed to justify such slackness within 3 days positively for onward submission.</p>'+
+ '<p>Date: '+escDoc(r.date)+'</p></body></html>';
+ const blob=new Blob(['\uFEFF',html],{type:'application/msword'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Incomplete_Record_Letter_'+String(r.date||'').replace(/[^0-9-]/g,'')+'.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 function renderMyInspections(){
  const t=document.getElementById('myInspections');if(!t)return;
  const a=inspectionRecords.filter(r=>r.createdBy===loggedStaff);
  t.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Furniture Status</th><th>Refrigerator Operational</th><th>Register Type</th><th>Instructions</th><th>Actions</th></tr>'+
- (a.length?a.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.furnitureStatus||"")}</td><td>${esc(r.refrigeratorOperational||"")}</td><td>${Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>')}</td><td>${esc(r.instructions||'')}</td><td><button onclick="editInspection('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" class="muted">No inspections submitted.</td></tr>');
+ (a.length?a.map(r=>{const hasNo=String(r.refrigeratorOperational||'').toLowerCase()==='no'||Object.values(r.registers||{}).some(v=>String(v).toLowerCase()==='no');return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.furnitureStatus||"")}</td><td>${esc(r.refrigeratorOperational||"")}</td><td>${Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>')}</td><td>${esc(r.instructions||'')}</td><td>${hasNo?`<button onclick="downloadInspectionNotice('${esc(r.id)}')">Download Word Letter</button>`:''}<button onclick="editInspection('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button></td></tr>`}).join(''):'<tr><td colspan="9" class="muted">No inspections submitted.</td></tr>');
 }
 function editInspection(id){
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
