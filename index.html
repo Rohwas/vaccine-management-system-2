@@ -842,7 +842,7 @@ function initDiaryForm(){
  document.getElementById('diaryForms').innerHTML=`<form id="diaryEntryForm">
   <div class="panel" style="margin:12px 0">
    <h3 id="diaryEntryHeading">Diary Entry — ${esc(monthSelect.value)} ${diaryActualYear(selectedFY,monthSelect.value)} (FY ${selectedFY}–${selectedFY+1})</h3>
-   ${groups.map((g,gi)=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f);return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_entry_${i}" value="0" inputmode="numeric" required></div>`}).join('')}</div></section>`).join('')}
+   ${groups.map((g,gi)=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f),autoVaccine=gi===2;return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}${autoVaccine?' (Auto)':''}</label><input type="number" min="0" step="1" id="diary_entry_${i}" value="0" inputmode="numeric" ${autoVaccine?'readonly title="Automatically calculated from Vaccine Records — Doses Used"':''} required></div>`}).join('')}</div></section>`).join('')}
    <section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">Additional Category</h3><div class="grid"><div><label>Category Name</label><input id="diary_entry_manual_name" placeholder="Enter another case category"></div><div><label>Count</label><input type="number" min="0" step="1" id="diary_entry_manual_value" value="0" inputmode="numeric"></div></div></section>
    <div class="actions"><button type="submit">Submit Monthly Diary</button><button type="reset" class="secondary">Clear Counts</button></div>
   </div>
@@ -852,7 +852,21 @@ function initDiaryForm(){
   const heading=document.getElementById('diaryEntryHeading');
   if(heading)heading.textContent=`Diary Entry — ${m} ${diaryActualYear(fy,m)} (FY ${fy}–${fy+1})`;
  };
- yearSelect.onchange=updateHeading;monthSelect.onchange=updateHeading;
+ yearSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues()};monthSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues()};h.onchange=refreshDiaryVaccineValues;
+ refreshDiaryVaccineValues();
+}
+function refreshDiaryVaccineValues(){
+ const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),month=val('diaryMonth');
+ const staff=currentProfile?.staff_name||loggedStaff;
+ DIARY_FIELDS.slice(10).forEach((field,offset)=>{
+  const index=10+offset,input=document.getElementById('diary_entry_'+index);if(!input)return;
+  const vaccine=field[0];
+  const total=records.reduce((sum,r)=>{
+   if(r.hospital!==hospital||r.staff!==staff||r.vaccine!==vaccine||r.type!=='used')return sum;
+   const p=vaccineDiaryPeriod(r.date);return p&&p.financialYear===fy&&p.month===month?sum+(Number(r.doses)||0):sum;
+  },0);
+  input.value=String(total);
+ });
 }
 function submitDiary(e){
  e.preventDefault();const hospital=val('diaryHospital');
