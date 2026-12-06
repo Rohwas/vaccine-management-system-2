@@ -839,26 +839,24 @@ function initDiaryForm(){
  const selectedHospital=h.value;
  h.innerHTML=allHospitals().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
  if(selectedHospital&&[...h.options].some(o=>o.value===selectedHospital))h.value=selectedHospital;
- const groups=[
-  {title:'Daily Activities',fields:DIARY_FIELDS.slice(0,6)},
-  {title:'Programs & Participants',fields:DIARY_FIELDS.slice(6,10)},
-  {title:'Vaccines',fields:DIARY_FIELDS.slice(10)}
- ];
  document.getElementById('diaryForms').innerHTML=`<form id="diaryEntryForm">
-  <div class="panel" style="margin:12px 0">
-   <h3 id="diaryEntryHeading">Diary Entry — ${esc(monthSelect.value)} ${diaryActualYear(selectedFY,monthSelect.value)} (FY ${selectedFY}–${selectedFY+1})</h3>
-   ${groups.map((g,gi)=>`<section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">${g.title}</h3><div class="diary-fields">${g.fields.map(f=>{const i=DIARY_FIELDS.indexOf(f),autoVaccine=gi===2;return `<div class="diary-field"><label for="diary_entry_${i}">${esc(f[1])}</label><input type="number" min="0" step="1" id="diary_entry_${i}" value="0" inputmode="numeric" ${autoVaccine?'readonly title="Calculated from all assigned staff vaccine records for this hospital"':''} required></div>`}).join('')}</div></section>`).join('')}
-   <section style="margin:12px 0"><h3 style="font-size:16px;margin-bottom:7px">Additional Category</h3><div class="grid"><div><label>Category Name</label><input id="diary_entry_manual_name" placeholder="Enter another case category"></div><div><label>Count</label><input type="number" min="0" step="1" id="diary_entry_manual_value" value="0" inputmode="numeric"></div></div></section>
-   <div class="actions"><button type="submit">Submit Monthly Diary</button><button type="reset" class="secondary">Clear Counts</button></div>
+  <div class="panel" style="margin:10px 0;padding:12px">
+   <h3 id="diaryEntryHeading" style="margin:0 0 10px">Diary Entry — ${esc(monthSelect.value)} ${diaryActualYear(selectedFY,monthSelect.value)}</h3>
+   <div class="tablewrap"><table class="diary-simple-table"><thead><tr><th>Category</th><th>Number</th></tr></thead><tbody>
+   ${DIARY_FIELDS.map((f,i)=>`<tr><td><label for="diary_entry_${i}">${esc(f[1])}</label></td><td><input type="number" min="0" step="1" id="diary_entry_${i}" value="0" inputmode="numeric" ${i>=10?'readonly title="Calculated automatically from used vaccine records for this hospital"':''} required></td></tr>`).join('')}
+   <tr><td><input id="diary_entry_manual_name" placeholder="Additional category" aria-label="Additional category"></td><td><input type="number" min="0" step="1" id="diary_entry_manual_value" value="0" inputmode="numeric" aria-label="Additional category count"></td></tr>
+   </tbody></table></div>
+   <div class="actions"><button type="submit">Submit</button><button type="reset" class="secondary">Clear</button></div>
   </div>
- </form>
-`;
+ </form>`;
  const updateHeading=()=>{
   const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),m=val('diaryMonth');
   const heading=document.getElementById('diaryEntryHeading');
   if(heading)heading.textContent=`Diary Entry — ${m} ${diaryActualYear(fy,m)} (FY ${fy}–${fy+1})`;
  };
- yearSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues()};monthSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues()};h.onchange=refreshDiaryVaccineValues;
+ yearSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues()};
+ monthSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues()};
+ h.onchange=refreshDiaryVaccineValues;
  refreshDiaryVaccineValues();
 }
 let diaryHospitalVaccineRecords=[];
