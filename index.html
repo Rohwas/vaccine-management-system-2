@@ -466,12 +466,13 @@ async function login(){
   msg.textContent=err.message||'Unable to sign in. Check your username and PIN.';
   btn.disabled=false;return;
  }
- hideAll();document.getElementById('home').classList.remove('hidden');
- const homeTiles=document.getElementById('homeTiles');
+ hideAll();
  if(role==='admin'){
-  homeTiles.innerHTML='<button class="tile" onclick="openModule(\'hospitals\')"><span>🏥</span>Hospital Profile</button><button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>';
+  document.getElementById('admin').classList.remove('hidden');
+  activeTab='hospitals';
  }else{
-  homeTiles.innerHTML='<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>';
+  document.getElementById('home').classList.remove('hidden');
+  document.getElementById('homeTiles').innerHTML='<button class="tile" onclick="openModule(\\'vaccine\\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\\'diary\\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\\'leaves\\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\\'inspections\\')"><span>📋</span>Inspections</button>';
  }
  msg.textContent='';
  try{
@@ -482,7 +483,7 @@ async function login(){
  try{
   if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);
   if(role==='admin'){
-   activeTab='received';renderAdmin();
+   activeTab='hospitals';renderAdmin();
    document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
   }else{
    document.getElementById('staffBadge').textContent=loggedStaff;
