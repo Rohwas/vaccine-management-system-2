@@ -812,7 +812,9 @@ function exportCSV(type){let rows=(type==='all'||type==='combined')?records:reco
 const DIARY_FIELDS=[
  ['Treatment','Treatment'],['Castration','Castration'],['Animal Deworming','Animal Deworming'],
  ['Poultry Deworming','Poultry Deworming'],['Animal dipping','Animal dipping'],
- ['Poultry dipping','Poultry dipping'],
+ ['Poultry dipping','Poultry dipping'],['School focus program','School focus program'],
+ ['No of participants (School focus program)','No of participants — School focus program'],
+ ['Farmer day','Farmer day'],['No of participants (Farmer day)','No of participants — Farmer day'],
  ['HS','HS'],['FM','FM'],['RFM','RFM'],['BQ','BQ'],['LSD','LSD'],['ET','ET'],['CCP','CCP'],['PPR','PPR'],['ND','ND']
 ];
 const DIARY_MONTHS=['July','August','September','October','November','December','January','February','March','April','May','June'];
@@ -901,7 +903,7 @@ function submitDiary(e){
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function hospitalVaccineUsedTotal(hospital,vaccine,fy,month){const assigned=new Set([...(HOSPITAL_STAFF[hospital]||[]),...(config.hospitalStaff?.[hospital]||[]),...records.filter(r=>r.hospital===hospital).map(r=>r.staff).filter(Boolean)]);return records.reduce((total,r)=>{if(r.hospital!==hospital||!assigned.has(r.staff)||r.vaccine!==vaccine||r.type!=='used')return total;const p=vaccineDiaryPeriod(r.date);return p&&p.financialYear===fy&&p.month===month?total+(Number(r.doses)||0):total},0)}
-function diaryCategories(rows){const removed=['School focus program','No of participants (School focus program)','Farmer day','No of participants (Farmer day)'];return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{})),...allVaccines()])].filter(x=>!removed.includes(x))}
+function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{})),...allVaccines()])] }
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
  const rows=diaryRecords.filter(r=>r.createdBy===loggedStaff);
