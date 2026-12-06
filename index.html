@@ -847,11 +847,7 @@ function initDiaryForm(){
    <div class="actions"><button type="submit">Submit Monthly Diary</button><button type="reset" class="secondary">Clear Counts</button></div>
   </div>
  </form>
- <section class="panel" style="margin:12px 0">
-  <h3>Hospital Vaccine Totals — All Assigned Staff</h3>
-  <p class="muted" id="diaryHospitalVaccineCaption">Total doses used by staff assigned to the selected hospital for the selected diary month.</p>
-  <div class="tablewrap"><table id="diaryHospitalVaccineSummary"><tr><th>Vaccine</th><th>Total Doses Used</th></tr><tr><td colspan="2">Loading hospital totals…</td></tr></table></div>
- </section>`;
+`;
  const updateHeading=()=>{
   const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),m=val('diaryMonth');
   const heading=document.getElementById('diaryEntryHeading');
@@ -888,19 +884,7 @@ async function refreshDiaryVaccineValues(){
   },0);
   input.value=String(total);
  });
- const summary=document.getElementById('diaryHospitalVaccineSummary');
- const caption=document.getElementById('diaryHospitalVaccineCaption');
- if(summary){
-  const rows=VACCINES.map(v=>({v,total:sourceRecords.reduce((sum,r)=>{
-   if(r.hospital!==hospital||!assigned.has(r.staff)||r.vaccine!==v||r.type!=='used')return sum;
-   const p=vaccineDiaryPeriod(r.date);return p&&p.financialYear===fy&&p.month===month?sum+(Number(r.doses)||0):sum;
-  },0)}));
-  const grand=rows.reduce((n,r)=>n+r.total,0);
-  summary.innerHTML='<tr><th>Vaccine</th><th>Total Doses Used</th></tr>'+
-   rows.map(r=>'<tr><td>'+esc(r.v)+'</td><td>'+r.total+'</td></tr>').join('')+
-   '<tr><th>Grand Total</th><th>'+grand+'</th></tr>';
- }
- if(caption)caption.textContent='Hospital: '+hospital+' · '+month+' · Financial year '+fy+'–'+(fy+1)+'. Includes doses used by all staff assigned to this hospital.';
+
 }
 function submitDiary(e){
  e.preventDefault();const hospital=val('diaryHospital');
