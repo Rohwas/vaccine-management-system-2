@@ -826,8 +826,9 @@ function initDiaryForm(){
  const monthSelect=document.getElementById('diaryMonth'),yearSelect=document.getElementById('diaryStaffYear');
  const nowFY=currentFinancialYearStart(),selectedFY=Number(yearSelect.value)||nowFY;
  const selectedMonth=monthSelect.value||DIARY_MONTHS[(new Date().getMonth()+6)%12];
- yearSelect.innerHTML=Array.from({length:11},(_,i)=>nowFY+5-i).map(y=>`<option value="${y}">${y}–${y+1}</option>`).join('');
- yearSelect.value=String(selectedFY);
+ const allowedFY=[nowFY,nowFY-1];
+ yearSelect.innerHTML=allowedFY.map(y=>`<option value="${y}">${y}–${y+1}</option>`).join('');
+ yearSelect.value=String(allowedFY.includes(selectedFY)?selectedFY:nowFY);
  monthSelect.innerHTML=DIARY_MONTHS.map(m=>`<option value="${m}">${m}</option>`).join('');
  monthSelect.value=selectedMonth;
  const selectedHospital=h.value;
