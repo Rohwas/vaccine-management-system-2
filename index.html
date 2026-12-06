@@ -904,6 +904,7 @@ function submitDiary(e){
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function hospitalVaccineUsedTotal(hospital,vaccine,fy,month){const assigned=new Set([...(HOSPITAL_STAFF[hospital]||[]),...(config.hospitalStaff?.[hospital]||[]),...records.filter(r=>r.hospital===hospital).map(r=>r.staff).filter(Boolean)]);return records.reduce((total,r)=>{if(r.hospital!==hospital||!assigned.has(r.staff)||r.vaccine!==vaccine||r.type!=='used')return total;const p=vaccineDiaryPeriod(r.date);return p&&p.financialYear===fy&&p.month===month?total+(Number(r.doses)||0):total},0)}
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{})),...allVaccines()])] }
+function diaryMySubmittedCategoryLabel(category){return String(category).replace(/\s*\((?:school focus program|farmer day)\)/ig,'').trim();}
 function renderMyDiary(){
  const t=document.getElementById('myDiaryRecords');if(!t)return;
  const rows=diaryRecords.filter(r=>r.createdBy===loggedStaff);
@@ -916,7 +917,7 @@ function renderMyDiary(){
   const categoryTotals=categories.map(category=>groupRows.reduce((sum,r)=>sum+Number((r.values||{})[category]||0),0));
   const monthTotals=months.map(month=>categories.reduce((sum,category)=>sum+groupRows.filter(r=>r.month===month).reduce((v,r)=>v+Number((r.values||{})[category]||0),0),0));
   const grandTotal=categoryTotals.reduce((sum,n)=>sum+n,0);
-  const body=categories.map((category,index)=>'<tr><th>'+esc(category)+'</th>'+months.map(month=>{
+  const body=categories.map((category,index)=>'<tr><th>'+esc(diaryMySubmittedCategoryLabel(category))+'</th>'+months.map(month=>{
    const total=groupRows.filter(r=>r.month===month).reduce((sum,r)=>sum+Number((r.values||{})[category]||0),0);
    return '<td>'+(total?total:'—')+'</td>';
   }).join('')+'<th>'+categoryTotals[index]+'</th></tr>').join('');
