@@ -550,8 +550,13 @@ document.getElementById('inspectionForm').addEventListener('submit',e=>{
  const manualName=(document.getElementById('inspectionManualName').value||'').trim(),manualValue=val('inspectionManualValue');
  if(manualName)registers[manualName]=manualValue||'';
  if(!cleanliness||!furnitureStatus||!refrigeratorOperational||INSPECTION_ITEMS.some(n=>!registers[n])||(manualName&&!manualValue)){alert('Please select cleanliness and Yes/No for each register type.');return;}
- inspectionRecords.push({id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,furnitureStatus,refrigeratorOperational,registers,instructions:val('inspectionInstructions'),createdBy:loggedStaff});
- save();renderMyInspections();e.target.reset();initInspectionForm();alert('Inspection saved.');
+ const inspectionEntry={id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,furnitureStatus,refrigeratorOperational,registers,instructions:val('inspectionInstructions'),createdBy:loggedStaff,submittedAt:new Date().toISOString()};
+ inspectionRecords.push(inspectionEntry);
+ save();renderMyInspections();
+ const hasNoSelection=String(refrigeratorOperational).toLowerCase()==='no'||Object.values(registers).some(v=>String(v).toLowerCase()==='no');
+ e.target.reset();initInspectionForm();
+ if(hasNoSelection)downloadInspectionNotice(inspectionEntry.id);
+ alert(hasNoSelection?'Inspection saved. A Word letter for the No selections has been generated.':'Inspection saved.');
 });
 function downloadInspectionNotice(id){
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
@@ -568,7 +573,9 @@ function downloadInspectionNotice(id){
  '<p>With reference to Inspection submitted by you, following of your record is incomplete.</p>'+
  '<table style="border-collapse:collapse;width:100%"><thead><tr><th style="border:1px solid #000;padding:6px">Sr No.</th><th style="border:1px solid #000;padding:6px">Name with No Selection</th></tr></thead><tbody>'+rows+'</tbody></table>'+
  '<p>You are directed to justify such slackness within 3 days positively for onward submission.</p>'+
- '<p>Date: '+escDoc(r.date)+'</p></body></html>';
+ '<p>Date: '+escDoc(r.date)+'</p>'+
+ '<p style="text-align:center;margin-top:55px;line-height:1.45"><b>Dr. Muhammad Wasim Shahzad</b><br>Veterinary Officer<br>CVD 135SB (Sillanwali)</p>'+
+ '</body></html>';
  const blob=new Blob(['\uFEFF',html],{type:'application/msword'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='Incomplete_Record_Letter_'+String(r.date||'').replace(/[^0-9-]/g,'')+'.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
