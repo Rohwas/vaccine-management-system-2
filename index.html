@@ -913,11 +913,14 @@ function renderMyDiary(){
  t.innerHTML=groups.map(g=>{
   const groupRows=rows.filter(r=>recordFinancialYear(r)===g.fy&&r.hospital===g.hospital);
   const categories=diaryCategories(groupRows);
-  const body=categories.map(category=>'<tr><th>'+esc(category)+'</th>'+months.map(month=>{
+  const categoryTotals=categories.map(category=>groupRows.reduce((sum,r)=>sum+Number((r.values||{})[category]||0),0));
+  const monthTotals=months.map(month=>categories.reduce((sum,category)=>sum+groupRows.filter(r=>r.month===month).reduce((v,r)=>v+Number((r.values||{})[category]||0),0),0));
+  const grandTotal=categoryTotals.reduce((sum,n)=>sum+n,0);
+  const body=categories.map((category,index)=>'<tr><th>'+esc(category)+'</th>'+months.map(month=>{
    const total=groupRows.filter(r=>r.month===month).reduce((sum,r)=>sum+Number((r.values||{})[category]||0),0);
    return '<td>'+(total?total:'—')+'</td>';
-  }).join('')+'</tr>').join('');
-  return '<div class="tablewrap"><table><thead><tr><th>Category</th>'+months.map(m=>'<th>'+m+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+  }).join('')+'<th>'+categoryTotals[index]+'</th></tr>').join('');
+  return '<div class="tablewrap"><table><thead><tr><th>Category</th>'+months.map(m=>'<th>'+m+'</th>').join('')+'<th>Grand Total</th></tr></thead><tbody>'+body+'<tr><th>Grand Total</th>'+monthTotals.map(n=>'<th>'+n+'</th>').join('')+'<th>'+grandTotal+'</th></tr></tbody></table></div>';
  }).join('')+
  '<h4 style="margin-top:18px">Manage submitted entries</h4><div class="tablewrap"><table><thead><tr><th>Hospital</th><th>Financial Year</th><th>Month</th><th>Actions</th></tr></thead><tbody>'+
  rows.map(r=>'<tr><td>'+esc(r.hospital)+'</td><td>'+recordFinancialYear(r)+'–'+(recordFinancialYear(r)+1)+'</td><td>'+esc(r.month)+'</td><td><button onclick="editDiary(\''+esc(r.id)+'\')">Edit</button> <button class="danger" onclick="deleteDiary(\''+esc(r.id)+'\')">Delete</button></td></tr>').join('')+
