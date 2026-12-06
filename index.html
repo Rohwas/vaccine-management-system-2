@@ -39,6 +39,18 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #admin .tabs button[data-tab="inspections"]{background:#b7410e;color:#fff;border:1px solid #91320b}
 #admin .tabs button[data-tab="settings"]{background:#9e9e9e;color:#202020;border:1px solid #777}
 #admin .tabs button[data-tab="diary"].active,#admin .tabs button[data-tab="leaves"].active,#admin .tabs button[data-tab="inspections"].active,#admin .tabs button[data-tab="settings"].active{box-shadow:0 0 0 3px rgba(45,25,25,.28) inset}
+
+/* Settings page color customization */
+#admin .settings-dose-permission>h3{background:#e53935;color:#fff;padding:8px 10px;border-radius:7px}
+#admin .settings-balance-labels>h3{background:#006400;color:#fff;padding:8px 10px;border-radius:7px}
+#admin .settings-save-balance{background:#4f4fce!important;color:#fff!important;border-color:#3939a8!important}
+#admin .settings-create-staff>h3,#admin .settings-create-staff-button{background:#008080!important;color:#fff!important;border-color:#006666!important}
+#admin .settings-username{background:#c2b280!important;color:#282315!important;border-color:#a89560!important}
+#admin .settings-staff-accounts .settings-staff-table th{background:#e6e6fa!important;color:#29243a!important;border-color:#c7c4e0!important}
+#admin .settings-edit-staff{background:#ff7f50!important;color:#fff!important;border-color:#e66a3d!important}
+#admin .settings-reset-staff-pin{background:#0f52ba!important;color:#fff!important;border-color:#0a3e90!important}
+#admin .settings-change-admin-pin>h3{background:#000080;color:#fff;padding:8px 10px;border-radius:7px}
+#admin .settings-update-admin-pin{background:#899499!important;color:#172024!important;border-color:#737e83!important}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
@@ -877,24 +889,24 @@ function displayUsername(value){const s=String(value||'');return s.length?s.char
 function renderSettings(c){
  c.innerHTML=`<h3>Admin Settings</h3>
  <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves.</p>
- <div class="panel"><h3>Doses Used Permission</h3>
+ <div class="panel settings-dose-permission"><h3>Doses Used Permission</h3>
  <p class="muted">By default, staff can select Doses Used only on the 20th and 21st of each month.</p>
  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesUsedOutsideWindow" style="width:auto" ${config.allowDosesUsedOutsideWindow===true?'checked':''} onchange="setDosesUsedAdminPermission(this.checked)"> Allow staff to select Doses Used on any date</label></div>
- <div class="panel"><h3>Vaccine Balance Table Labels</h3>
+ <div class="panel settings-balance-labels"><h3>Vaccine Balance Table Labels</h3>
  <p class="muted">Only the administrator can change these labels. Use <strong>{date}</strong> where the selected financial year's date should appear. Staff can view the labels but cannot edit them.</p>
  <div class="grid">
   <div><label>Opening balance label</label><input id="balanceOpeningLabelSetting" maxlength="80" value="${esc(config.balanceOpeningLabel||'Balance on {date}')}"></div>
   <div><label>Receipts label</label><input id="balanceReceivedLabelSetting" maxlength="80" value="${esc(config.balanceReceivedLabel||'Received till {date}')}"></div>
   <div><label>Closing balance label</label><input id="balanceClosingLabelSetting" maxlength="80" value="${esc(config.balanceClosingLabel||'Balance on {date}')}"></div>
- </div><div class="actions"><button type="button" onclick="saveBalanceLabels()">Save Balance Labels</button></div></div>
- <div class="panel"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
- <div class="grid"><div><label>Username</label><input id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
+ </div><div class="actions"><button type="button" class="settings-save-balance" onclick="saveBalanceLabels()">Save Balance Labels</button></div></div>
+ <div class="panel settings-create-staff"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
+ <div class="grid"><div><label>Username</label><input class="settings-username" id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
  <div><label>Assigned CVD / Hospital</label><select id="staffAccountCvd" required onfocus="this.dataset.previousValue=this.value" onchange="handleStaffAccountHospitalChange()">${allHospitals().map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}<option value="__manual">Add Manual</option></select></div>
  <div><label>Four-digit PIN</label><input id="staffAccountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div></div>
- <div class="actions"><button type="submit">Create Staff Account</button></div></form></div>
- <div class="panel"><h3>Staff Accounts</h3><div id="staffAccountsList">Loading accounts…</div></div>
- <div class="panel"><h3>Change Admin PIN</h3><div class="grid"><div><label>New four-digit PIN</label><input id="newAdminPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></div></div><button onclick="changeOwnAdminPin()">Update Admin PIN</button></div>
+ <div class="actions"><button type="submit" class="settings-create-staff-button">Create Staff Account</button></div></form></div>
+ <div class="panel settings-staff-accounts"><h3>Staff Accounts</h3><div id="staffAccountsList">Loading accounts…</div></div>
+ <div class="panel settings-change-admin-pin"><h3>Change Admin PIN</h3><div class="grid"><div><label>New four-digit PIN</label><input id="newAdminPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></div></div><button class="settings-update-admin-pin" onclick="changeOwnAdminPin()">Update Admin PIN</button></div>
  <div class="notice">Forgotten staff PINs can be reset here. Do not share PINs in chat. Keep your Supabase project owner account secure.</div>
  `;
  loadStaffAccounts();
@@ -903,7 +915,7 @@ async function loadStaffAccounts(){
  const root=document.getElementById('staffAccountsList');if(!root)return;
  try{
   const result=await authRequest('list_staff');const staff=(result.accounts||[]).filter(a=>a.role==='staff');
-  root.innerHTML=staff.length?`<div class="tablewrap"><table><tr><th>Username</th><th>Name</th><th>CVD</th><th>Status</th><th>Actions</th></tr>${staff.map(a=>`<tr><td>${esc(displayUsername(a.username))}</td><td>${esc(a.staff_name||a.display_name||'')}</td><td>${esc(a.cvd||'')}</td><td>${a.active?'Active':'Inactive'}</td><td><button onclick="editStaffAccount('${esc(a.username)}','${esc(a.display_name||'')}','${esc(a.staff_name||'')}','${esc(a.cvd||'')}')">Edit</button><button onclick="resetStaffPin('${esc(a.username)}')">Reset PIN</button><button class="secondary" onclick="toggleStaffAccount('${esc(a.username)}',${!a.active})">${a.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No staff accounts have been created yet.</p>';
+  root.innerHTML=staff.length?`<div class="tablewrap"><table class="settings-staff-table"><tr><th>Username</th><th>Name</th><th>CVD</th><th>Status</th><th>Actions</th></tr>${staff.map(a=>`<tr><td>${esc(displayUsername(a.username))}</td><td>${esc(a.staff_name||a.display_name||'')}</td><td>${esc(a.cvd||'')}</td><td>${a.active?'Active':'Inactive'}</td><td><button class="settings-edit-staff" onclick="editStaffAccount('${esc(a.username)}','${esc(a.display_name||'')}','${esc(a.staff_name||'')}','${esc(a.cvd||'')}')">Edit</button><button class="settings-reset-staff-pin" onclick="resetStaffPin('${esc(a.username)}')">Reset PIN</button><button class="secondary" onclick="toggleStaffAccount('${esc(a.username)}',${!a.active})">${a.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No staff accounts have been created yet.</p>';
  }catch(err){root.textContent=err.message||'Could not load staff accounts.';}
 }
 function handleStaffAccountHospitalChange(){
