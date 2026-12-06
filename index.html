@@ -1134,8 +1134,22 @@ document.getElementById('leaveForm').addEventListener('submit',e=>{
  if(!staff||staff==='__manual'||!days||!reasonType||(reasonType==='Office Visit'&&!officeName)){alert('Please complete all leave details, enter the office name for Office Visit, and check the date range.');return}
  const reason=reasonType==='Office Visit'?'Office Visit — '+officeName:reasonType;
  if(leaveUsed(staff)+days>25){alert('Insufficient leave balance. This application exceeds the remaining balance.');return}
- leaveRecords.push({id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,reasonType,officeName:reasonType==='Office Visit'?officeName:'',status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()});
- save();renderMyLeaves();updateLeaveCalculation();e.target.reset();initLeaveForm();alert('Leave application submitted for admin approval.');
+ const leaveEntry={id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,reasonType,officeName:reasonType==='Office Visit'?officeName:'',status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()};
+ leaveRecords.push(leaveEntry);
+ save();renderMyLeaves();updateLeaveCalculation();e.target.reset();initLeaveForm();
+ const whatsappMessage=[
+  'New Leave Application',
+  'Staff: '+staff,
+  'CVD / Hospital: '+hospital,
+  'Reason: '+reason,
+  'Start Date: '+start,
+  'End Date: '+end,
+  'Number of Days: '+days,
+  'Status: Pending Admin Approval'
+ ].join('\n');
+ const whatsappUrl='https://wa.me/923314190171?text='+encodeURIComponent(whatsappMessage);
+ window.open(whatsappUrl,'_blank');
+ alert('Leave application submitted. WhatsApp is opening with the message for Admin. Please tap Send in WhatsApp.');
 });
 function staffCanDeleteLeave(r){const created=Date.parse(r.createdAt||'');return Number.isFinite(created)&&Date.now()-created<=60*60*1000}
 function deleteMyLeave(id){
