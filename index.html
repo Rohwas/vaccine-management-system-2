@@ -472,7 +472,7 @@ async function login(){
   activeTab='hospitals';
  }else{
   document.getElementById('home').classList.remove('hidden');
-  document.getElementById('homeTiles').innerHTML='<button class="tile" onclick="openModule(\\'vaccine\\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\\'diary\\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\\'leaves\\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\\'inspections\\')"><span>📋</span>Inspections</button>';
+  document.getElementById('homeTiles').innerHTML='<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>';
  }
  msg.textContent='';
  try{
