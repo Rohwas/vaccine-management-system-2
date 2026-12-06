@@ -440,8 +440,10 @@ function openModule(which){
  hideAll();
  if(role==='admin'){
   activeTab=which==='hospitals'?'hospitals':which==='leaves'?'leaves':which==='inspections'?'inspections':which==='diary'?'diary':'received';
-  document.getElementById('admin').classList.remove('hidden');renderAdmin();
-  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
+  document.getElementById('admin').classList.remove('hidden');
+  renderAdmin();
+  // Open the selected module immediately from the main-page icon and highlight its dashboard icon.
+  document.querySelectorAll('.admin-module-icons button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
  }else{
   document.getElementById('staff').classList.remove('hidden');
   showStaffArea(which==='leaves'?'leave':which==='inspections'?'inspection':which);
