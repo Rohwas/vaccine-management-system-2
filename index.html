@@ -186,7 +186,7 @@ function safeConfig(source){
  return {opening:c.opening&&typeof c.opening==='object'?c.opening:{},
   receivedToDate:c.receivedToDate&&typeof c.receivedToDate==='object'?c.receivedToDate:{},
   hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{},
-  allowDosesUsedOutsideWindow:c.allowDosesUsedOutsideWindow===true};
+  allowDosesUsedOutsideWindow:c.allowDosesUsedOutsideWindow===true,\n  balanceOpeningLabel:typeof c.balanceOpeningLabel==='string'?c.balanceOpeningLabel:'Balance on {date}',\n  balanceReceivedLabel:typeof c.balanceReceivedLabel==='string'?c.balanceReceivedLabel:'Received till {date}',\n  balanceClosingLabel:typeof c.balanceClosingLabel==='string'?c.balanceClosingLabel:'Balance on {date}'};
 }
 function cleanCloudRecord(record){
  const out={...record};delete out._dbId;delete out._createdById;delete out._createdAt;return out;
@@ -411,7 +411,7 @@ function selectChoice(group,value){
  document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value;
 }
 function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('')+`<button type="button" class="choice vaccine-choice" id="addManualVaccine">＋ Add Manual Vaccine</button>`;document.querySelectorAll('#vaccineChoices .vaccine-choice').forEach(b=>b.addEventListener('click',()=>{if(b.id==='addManualVaccine'){addManualVaccine();return}selectChoice('vaccineChoices',b.dataset.value)}));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received');refreshDosesUsedAvailability()}
-function setDosesUsedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesUsedOutsideWindow=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Staff can now select Doses Used on any date.':'Doses Used is restricted to the 20th and 21st again.');}
+function saveBalanceLabels(){\n if(role!=='admin'||currentProfile?.role!=='admin'){alert('Only the administrator can change these labels.');return;}\n const opening=document.getElementById('balanceOpeningLabelSetting')?.value.trim();\n const received=document.getElementById('balanceReceivedLabelSetting')?.value.trim();\n const closing=document.getElementById('balanceClosingLabelSetting')?.value.trim();\n if(!opening||!received||!closing){alert('Please complete all three labels.');return;}\n config.balanceOpeningLabel=opening;config.balanceReceivedLabel=received;config.balanceClosingLabel=closing;\n save();alert('Vaccine balance labels saved and shared with all staff accounts.');\n}\nfunction setDosesUsedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesUsedOutsideWindow=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Staff can now select Doses Used on any date.':'Doses Used is restricted to the 20th and 21st again.');}
 function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
 function fill(){opts('hospital',allHospitals(),false);if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);bindEntryDateMonth();const now=new Date();document.getElementById('entryDate').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');updateMonth()}
 document.addEventListener('change',e=>{
@@ -581,7 +581,7 @@ function renderStaffBalance(preferredStaff){
   let totUsed=rows.reduce((a,r)=>a+r.used,0);
   let totBal=rows.reduce((a,r)=>a+r.bal,0);
   const dateLabel=(day,month,year)=>String(day).padStart(2,'0')+'-'+String(month).padStart(2,'0')+'-'+year;
-  tbl.innerHTML='<tr><th>Vaccine</th><th>Balance on '+dateLabel(21,6,fy)+'</th><th>Received till '+dateLabel(30,6,fy)+'</th><th>Total Received</th><th>Total Used</th><th>Balance on '+dateLabel(20,6,fy+1)+'</th></tr>'+
+  const openingLabel=(config.balanceOpeningLabel||'Balance on {date}').replace(/\\{date\\}/g,dateLabel(21,6,fy));\n  const receivedLabel=(config.balanceReceivedLabel||'Received till {date}').replace(/\\{date\\}/g,dateLabel(30,6,fy));\n  const closingLabel=(config.balanceClosingLabel||'Balance on {date}').replace(/\\{date\\}/g,dateLabel(20,6,fy+1));\n  tbl.innerHTML='<tr><th>Vaccine</th><th>'+esc(openingLabel)+'</th><th>'+esc(receivedLabel)+'</th><th>Total Received</th><th>Total Used</th><th>'+esc(closingLabel)+'</th></tr>'+
     rows.map(r=>`<tr><td><strong>${esc(r.v)}</strong></td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
     `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
 }
@@ -747,6 +747,13 @@ function renderSettings(c){
  <div class="panel"><h3>Doses Used Permission</h3>
  <p class="muted">By default, staff can select Doses Used only on the 20th and 21st of each month.</p>
  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesUsedOutsideWindow" style="width:auto" ${config.allowDosesUsedOutsideWindow===true?'checked':''} onchange="setDosesUsedAdminPermission(this.checked)"> Allow staff to select Doses Used on any date</label></div>
+ <div class="panel"><h3>Vaccine Balance Table Labels</h3>
+ <p class="muted">Only the administrator can change these labels. Use <strong>{date}</strong> where the selected financial year's date should appear. Staff can view the labels but cannot edit them.</p>
+ <div class="grid">
+  <div><label>Opening balance label</label><input id="balanceOpeningLabelSetting" maxlength="80" value="${esc(config.balanceOpeningLabel||'Balance on {date}')}"></div>
+  <div><label>Receipts label</label><input id="balanceReceivedLabelSetting" maxlength="80" value="${esc(config.balanceReceivedLabel||'Received till {date}')}"></div>
+  <div><label>Closing balance label</label><input id="balanceClosingLabelSetting" maxlength="80" value="${esc(config.balanceClosingLabel||'Balance on {date}')}"></div>
+ </div><div class="actions"><button type="button" onclick="saveBalanceLabels()">Save Balance Labels</button></div></div>
  <div class="panel"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
