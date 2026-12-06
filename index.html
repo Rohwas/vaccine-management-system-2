@@ -939,28 +939,23 @@ function renderAdminDiaryReport(){
  const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart(),prevFY=fy-1;
  const selectedHospital=val('diaryAdminHospital');
  const rows=diaryRecords.filter(r=>r.hospital===selectedHospital&&[fy,prevFY].includes(recordFinancialYear(r))),cats=diaryCategories(rows);
- const hospitals=selectedHospital?[selectedHospital]:[];
  const months=DIARY_MONTHS;
- let body='',grandPrev=Array(12).fill(0),grandCurr=Array(12).fill(0),grandPrevTotal=0,grandCurrTotal=0;
- for(const h of hospitals)for(const cat of cats){
-  const hr=rows.filter(r=>r.hospital===h);
-  const isVaccine=allVaccines().includes(cat);
-  const prev=months.map(m=>isVaccine?hospitalVaccineUsedTotal(h,cat,prevFY,m):diaryTotal(hr.filter(r=>recordFinancialYear(r)===prevFY&&r.month===m),cat));
-  const curr=months.map(m=>isVaccine?hospitalVaccineUsedTotal(h,cat,fy,m):diaryTotal(hr.filter(r=>recordFinancialYear(r)===fy&&r.month===m),cat));
-  const pt=prev.reduce((a,b)=>a+b,0),ct=curr.reduce((a,b)=>a+b,0);
-  if(pt||ct){
-   body+=`<tr><td>${esc(h)}</td><td>${esc(cat)}</td>${prev.map(n=>`<td>${n}</td>`).join('')}<td><b>${pt}</b></td>${curr.map(n=>`<td>${n}</td>`).join('')}<td><b>${ct}</b></td></tr>`;
-   prev.forEach((n,i)=>grandPrev[i]+=n);curr.forEach((n,i)=>grandCurr[i]+=n);grandPrevTotal+=pt;grandCurrTotal+=ct;
-  }
- }
+ const buildYearTable=(year,label)=>{
+  const monthly=months.map(month=>{
+   const values=cats.map(cat=>allVaccines().includes(cat)?hospitalVaccineUsedTotal(selectedHospital,cat,year,month):diaryTotal(rows.filter(r=>recordFinancialYear(r)===year&&r.month===month),cat));
+   return {month,values,total:values.reduce((a,n)=>a+n,0)};
+  });
+  const totals=cats.map((cat,i)=>monthly.reduce((sum,row)=>sum+row.values[i],0));
+  const grand=totals.reduce((a,n)=>a+n,0);
+  return `<h4 style="margin:16px 0 8px">${label} (${year}–${year+1})</h4>
+   <div class="tablewrap"><table><tr><th>Month</th>${cats.map(cat=>`<th>${esc(cat)}</th>`).join('')}<th>Monthly Total</th></tr>
+   ${monthly.map(row=>`<tr><th>${row.month}</th>${row.values.map(n=>`<td>${n}</td>`).join('')}<td><b>${row.total}</b></td></tr>`).join('')}
+   <tr><th>Year Total</th>${totals.map(n=>`<th>${n}</th>`).join('')}<th>${grand}</th></tr></table></div>`;
+ };
  root.innerHTML=`<h3>${esc(selectedHospital||'Selected CVD')} — Monthly Diary Report</h3>
- <p class="muted">Months run from July through June. Only records for the selected CVD are included.</p>
- <div class="tablewrap"><table>
- <tr><th rowspan="2">Hospital / CVD</th><th rowspan="2">Cases Category</th><th colspan="13">Previous Financial Year (${prevFY}–${prevFY+1})</th><th colspan="13">Selected Financial Year (${fy}–${fy+1})</th></tr>
- <tr>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
- ${body||'<tr><td colspan="28" class="muted">No diary data for this CVD in these financial years.</td></tr>'}
- <tr><th colspan="2">CVD TOTAL</th>${grandPrev.map(n=>`<th>${n}</th>`).join('')}<th>${grandPrevTotal}</th>${grandCurr.map(n=>`<th>${n}</th>`).join('')}<th>${grandCurrTotal}</th></tr>
- </table></div>`;
+ <p class="muted">Categories are shown in columns and months (July to June) in rows. Vaccine totals include all staff assigned to this hospital.</p>
+ ${buildYearTable(prevFY,'Previous Financial Year')}
+ ${buildYearTable(fy,'Selected Financial Year')}`;
  const all=diaryRecords.filter(r=>r.hospital===selectedHospital).sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt)));
  list.innerHTML=`<div class="tablewrap"><table><tr><th>Hospital</th><th>Financial Year</th><th>Year</th><th>Month</th><th>Submitted By</th><th>Case Category / Values</th><th>Actions</th></tr>${all.length?all.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${esc(r.createdBy||'')}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(k)}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiaryAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiaryAdmin('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No diary submissions for this CVD.</td></tr>'}</table></div>`;
 }
