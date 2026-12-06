@@ -126,11 +126,12 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </section>
 <section id="admin" class="panel hidden">
 <div class="topbar"><div><h2>Admin Dashboard</h2><span class="pill">Administrator</span></div><div><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
-<div class="home admin-module-icons">
-<button class="tile" data-tab="hospitals" onclick="tab('hospitals',this)"><span>🏥</span>Hospital Profile</button>
-<button class="tile" data-tab="diary" onclick="tab('diary',this)"><span>📔</span>Monthly Diary</button>
-<button class="tile" data-tab="leaves" onclick="tab('leaves',this)"><span>🗓️</span>Leave Count</button>
-<button class="tile" data-tab="inspections" onclick="tab('inspections',this)"><span>📋</span>Inspections</button>
+<div class="tabs">
+<button data-tab="hospitals" onclick="tab('hospitals',this)">CVD / Hospital Profile</button>
+<button data-tab="leaves" onclick="tab('leaves',this)">🗓️ Leave Count</button>
+<button data-tab="inspections" onclick="tab('inspections',this)">📋 Inspections</button>
+<button data-tab="diary" onclick="tab('diary',this)">📔 Monthly Diary</button>
+<button data-tab="settings" onclick="tab('settings',this)">Settings</button>
 </div>
 <div id="adminContent"></div>
 </section>
@@ -442,8 +443,7 @@ function openModule(which){
   activeTab=which==='hospitals'?'hospitals':which==='leaves'?'leaves':which==='inspections'?'inspections':which==='diary'?'diary':'received';
   document.getElementById('admin').classList.remove('hidden');
   renderAdmin();
-  // Open the selected module immediately from the main-page icon and highlight its dashboard icon.
-  document.querySelectorAll('.admin-module-icons button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
  }else{
   document.getElementById('staff').classList.remove('hidden');
   showStaffArea(which==='leaves'?'leave':which==='inspections'?'inspection':which);
@@ -760,7 +760,7 @@ function deleteMyRecord(id){
   renderMonthlyDiaryVaccineReport();
   if(!document.getElementById('admin').classList.contains('hidden'))renderAdmin();
 }
-function tab(t,b){activeTab=t;document.querySelectorAll('.admin-module-icons button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
+function tab(t,b){activeTab=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
 function sum(staff,vaccine,type,month,hospital){
  const totals=getVaccineTotals();
  const base=[staff||'',vaccine||'',type];
