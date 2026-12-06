@@ -564,16 +564,18 @@ function downloadInspectionNotice(id){
  if(String(r.refrigeratorOperational||'').toLowerCase()==='no')incomplete.unshift('Refrigerator Operational');
  if(!incomplete.length){alert('There are no No selections in this inspection.');return;}
  const submitter=r.createdBy||loggedStaff||'';
- const designation=currentProfile?.designation||currentProfile?.designation_name||currentProfile?.job_title||currentProfile?.role||'Field Staff';
+ const hospitalName=String(r.hospital||'').includes('Sillanwali')?String(r.hospital):String(r.hospital||'')+' (Sillanwali)';
  const escDoc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const rows=incomplete.map((name,i)=>'<tr><td style="border:1px solid #000;padding:6px;text-align:center">'+(i+1)+'</td><td style="border:1px solid #000;padding:6px">'+escDoc(name)+'</td></tr>').join('');
- const html='<!doctype html><html><head><meta charset="utf-8"><title>Letter regarding Incomplete Record</title></head><body style="font-family:Arial,sans-serif;font-size:12pt;margin:1in">'+
- '<p>To</p><p><b>'+escDoc(submitter)+'</b><br>'+escDoc(designation)+', '+escDoc(r.hospital)+'</p>'+
+ const rows=incomplete.map((name,i)=>'<tr><td style="border:1px solid #000;padding:8px;text-align:center;width:65px">'+(i+1)+'</td><td style="border:1px solid #000;padding:8px">'+escDoc(name)+'</td></tr>').join('');
+ const submittedDate=r.submittedAt?new Date(r.submittedAt):new Date(r.date+'T00:00:00');
+ const dateText=Number.isNaN(submittedDate.getTime())?String(r.date||''):submittedDate.toLocaleDateString('en-GB');
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Letter regarding Incomplete Record</title></head><body style="font-family:Arial,sans-serif;font-size:12pt;line-height:1.5;margin:1in">'+
+ '<p>To</p><p><b>'+escDoc(submitter)+'</b><br>'+escDoc(hospitalName)+'</p>'+
  '<p><b>Subject: Letter regarding Incomplete Record</b></p>'+
  '<p>With reference to Inspection submitted by you, following of your record is incomplete.</p>'+
- '<table style="border-collapse:collapse;width:100%"><thead><tr><th style="border:1px solid #000;padding:6px">Sr No.</th><th style="border:1px solid #000;padding:6px">Name with No Selection</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ '<table style="border-collapse:collapse;width:100%"><thead><tr><th style="border:1px solid #000;padding:8px">Sr No.</th><th style="border:1px solid #000;padding:8px">Name with No Selection</th></tr></thead><tbody>'+rows+'</tbody></table>'+
  '<p>You are directed to justify such slackness within 3 days positively for onward submission.</p>'+
- '<p>Date: '+escDoc(r.date)+'</p>'+
+ '<p>Date: '+escDoc(dateText)+'</p>'+
  '<p style="text-align:center;margin-top:55px;line-height:1.45"><b>Dr. Muhammad Wasim Shahzad</b><br>Veterinary Officer<br>CVD 135SB (Sillanwali)</p>'+
  '</body></html>';
  const blob=new Blob(['\uFEFF',html],{type:'application/msword'}),url=URL.createObjectURL(blob),a=document.createElement('a');
