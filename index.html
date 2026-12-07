@@ -1356,4 +1356,8 @@ if('serviceWorker' in navigator){
  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 }
 </script>
-</body></html>
+</body></htmlfunction staffRecordDeleteAllowed(rec){
+  const submittedAt=Date.parse(rec?._createdAt||'');
+  return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
+}
+>
