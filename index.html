@@ -103,23 +103,25 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <h3>My submitted records</h3><div class="tablewrap"><table id="myRecords"></table></div>
 </div>
 <div id="staffVaccinationArea" class="hidden">
-<h3>Animal Vaccination Entry</h3>
-<p class="muted">Record each animal vaccination separately. Entries are saved to the shared VMS database.</p>
+<h3>Staff Vaccine Receipt &amp; Expenditure</h3>
+<p class="muted">Submit vaccine receipts and usage for your assigned hospital. Each entry is linked to your staff account.</p>
 <form id="animalVaccinationForm">
 <div class="grid">
-<div><label>Hospital / CVD</label><input id="animalVacHospital" readonly></div>
-<div><label>Staff Name</label><input id="animalVacStaff" readonly></div>
-<div><label>Date of Vaccination</label><input id="animalVacDate" type="date" required></div>
-<div><label>Animal Species</label><select id="animalVacSpecies" required><option value="">Select species</option><option>Cattle</option><option>Buffalo</option><option>Sheep</option><option>Goat</option><option>Horse</option><option>Donkey</option><option>Camel</option><option>Dog</option><option>Cat</option><option>Poultry</option><option>Other</option></select></div>
-<div><label>Owner / Farmer Name</label><input id="animalVacOwner" required maxlength="120"></div>
-<div><label>Animal Tag / Identification (optional)</label><input id="animalVacTag" maxlength="80"></div>
-<div><label>Vaccine Name</label><input id="animalVacName" required maxlength="100" placeholder="Enter vaccine name"></div>
-<div><label>Number of Animals Vaccinated</label><input id="animalVacCount" type="number" min="1" step="1" required></div>
-<div><label>Batch / Lot Number (optional)</label><input id="animalVacBatch" maxlength="80"></div>
-<div class="wide"><label>Remarks (optional)</label><input id="animalVacRemarks" maxlength="300"></div>
-</div><div class="actions"><button type="submit">Save Vaccination</button><button type="reset" class="secondary">Clear</button></div>
+<div><label>Name of Hospital / CVD</label><input id="animalVacHospital" readonly></div>
+<div><label>Staff Specific to Hospital</label><input id="animalVacStaff" readonly></div>
+<div><label>Year (automatically selected from date)</label><input id="animalVacYear" readonly></div>
+<div><label>Month (automatically selected from date)</label><input id="animalVacMonth" readonly></div>
+<div><label>Date</label><input id="animalVacDate" type="date" required onchange="updateAnimalVaccinationPeriod()" oninput="updateAnimalVaccinationPeriod()"></div>
+<div class="wide"><label>Transaction Type</label><div class="choice-grid two" role="group" aria-label="Transaction type">
+<button type="button" class="choice transaction-choice selected" data-value="received" onclick="selectAnimalVaccinationTransaction('received',this)">＋ Doses Received</button>
+<button type="button" class="choice transaction-choice" data-value="used" onclick="selectAnimalVaccinationTransaction('used',this)">− Doses Used</button>
+</div><input id="animalVacTransaction" type="hidden" value="received" required></div>
+<div class="wide"><label>Vaccine Type</label><div id="animalVacVaccineChoices" class="choice-grid" role="group" aria-label="Vaccine type"></div><input id="animalVacVaccine" type="hidden" required></div>
+<div><label>No of Doses</label><input id="animalVacDoses" type="number" min="1" step="1" required></div>
+</div>
+<div class="actions"><button type="submit">Submit</button><button type="reset" class="secondary">Clear</button></div>
 </form>
-<h3 style="margin-top:20px">My Vaccination Records</h3><div class="tablewrap"><table id="myAnimalVaccinations"></table></div>
+<h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Records</h3><div class="tablewrap"><table id="myAnimalVaccinations"></table></div>
 </div>
 <div id="staffInspectionArea" class="hidden">
 <h3>Inspection Entry</h3>
@@ -581,26 +583,54 @@ function showStaffArea(which){
  if(which==='inspection'){initInspectionForm();renderMyInspections();}
  if(which==='diary'){initDiaryForm();renderMyDiary();const form=document.getElementById('diaryEntryForm');if(form&&!form.dataset.submitBound){form.addEventListener('submit',submitDiary);form.dataset.submitBound='1';}}
 }
+function updateAnimalVaccinationPeriod(){
+ const raw=val('animalVacDate'),date=raw?new Date(raw+'T12:00:00'):new Date();
+ if(Number.isNaN(date.getTime()))return;
+ document.getElementById('animalVacYear').value=date.getFullYear();
+ document.getElementById('animalVacMonth').value=date.toLocaleString('en',{month:'long'});
+}
+function selectAnimalVaccinationTransaction(type,button){
+ document.getElementById('animalVacTransaction').value=type;
+ document.querySelectorAll('#staffVaccinationArea .transaction-choice').forEach(b=>b.classList.toggle('selected',b===button));
+}
+function selectAnimalVaccinationType(type,button){
+ if(type==='__manual'){
+  const manual=prompt('Enter vaccine type:');if(!manual||!manual.trim())return;
+  type=manual.trim();
+  const choices=document.getElementById('animalVacVaccineChoices');
+  const b=document.createElement('button');b.type='button';b.className='choice vaccine-choice selected';b.textContent=type;b.onclick=()=>selectAnimalVaccinationType(type,b);
+  choices.insertBefore(b,choices.lastElementChild);
+ }
+ document.getElementById('animalVacVaccine').value=type;
+ document.querySelectorAll('#animalVacVaccineChoices .choice').forEach(b=>b.classList.toggle('selected',b===button||b.textContent===type));
+}
 function initAnimalVaccinationForm(){
- const h=currentProfile?.cvd||'',s=currentProfile?.staff_name||loggedStaff;
+ const h=currentProfile?.cvd||'',s=currentProfile?.staff_name||currentProfile?.display_name||loggedStaff;
  document.getElementById('animalVacHospital').value=h;
  document.getElementById('animalVacStaff').value=s;
  const date=document.getElementById('animalVacDate');if(!date.value)date.value=new Date().toISOString().slice(0,10);
+ updateAnimalVaccinationPeriod();
+ const choices=document.getElementById('animalVacVaccineChoices');
+ if(!choices.dataset.ready){
+  const types=['HS','FM','LSD','BQ','ET','CCP','PPR','ND'];
+  choices.innerHTML=types.map(v=>'<button type="button" class="choice vaccine-choice" onclick="selectAnimalVaccinationType(\''+v+'\',this)">'+v+'</button>').join('')+'<button type="button" class="choice" onclick="selectAnimalVaccinationType(\'__manual\',this)">Add Manual</button>';
+  choices.dataset.ready='1';
+ }
  const form=document.getElementById('animalVaccinationForm');
- if(!form.dataset.bound){form.addEventListener('submit',submitAnimalVaccination);form.dataset.bound='1';}
+ if(!form.dataset.bound){form.addEventListener('submit',submitAnimalVaccination);form.addEventListener('reset',()=>setTimeout(()=>{document.getElementById('animalVacTransaction').value='received';document.querySelectorAll('#staffVaccinationArea .transaction-choice').forEach((b,i)=>b.classList.toggle('selected',i===0));document.getElementById('animalVacVaccine').value='';document.querySelectorAll('#animalVacVaccineChoices .choice').forEach(b=>b.classList.remove('selected'));updateAnimalVaccinationPeriod();},0));form.dataset.bound='1';}
 }
 function submitAnimalVaccination(e){
  e.preventDefault();
- const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),species:val('animalVacSpecies'),owner:val('animalVacOwner').trim(),tag:val('animalVacTag').trim(),vaccine:val('animalVacName').trim(),animals:Number(val('animalVacCount')),batch:val('animalVacBatch').trim(),remarks:val('animalVacRemarks').trim(),createdBy:loggedStaff};
- if(!entry.date||!entry.species||!entry.owner||!entry.vaccine||!Number.isInteger(entry.animals)||entry.animals<1){alert('Please complete all required fields and enter a valid animal count.');return;}
+ const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),year:Number(val('animalVacYear')),month:val('animalVacMonth'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),type:val('animalVacTransaction'),vaccine:val('animalVacVaccine'),doses:Number(val('animalVacDoses')),createdBy:loggedStaff,createdByUsername:currentProfile?.username||loggedStaff};
+ if(!entry.date||!entry.hospital||!entry.staff||!['received','used'].includes(entry.type)||!entry.vaccine||!Number.isInteger(entry.doses)||entry.doses<1){alert('Please select the transaction type and vaccine, and enter a valid number of doses.');return;}
  entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();
- e.target.reset();initAnimalVaccinationForm();alert('Vaccination record saved.');
+ e.target.reset();initAnimalVaccinationForm();alert('Vaccine '+(entry.type==='received'?'receipt':'expenditure')+' submitted successfully.');
 }
 function renderMyAnimalVaccinations(){
  const table=document.getElementById('myAnimalVaccinations');if(!table)return;
  const mine=animalVaccinationRecords.filter(r=>r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff));
- table.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Species</th><th>Owner / Farmer</th><th>Animal Tag</th><th>Vaccine</th><th>Animals</th><th>Batch</th><th>Remarks</th></tr>'+
- (mine.length?mine.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>'<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.species||'')+'</td><td>'+esc(r.owner||'')+'</td><td>'+esc(r.tag||'')+'</td><td>'+esc(r.vaccine||'')+'</td><td>'+esc(r.animals||0)+'</td><td>'+esc(r.batch||'')+'</td><td>'+esc(r.remarks||'')+'</td></tr>').join(''):'<tr><td colspan="10" style="text-align:center" class="muted">No vaccination records submitted yet.</td></tr>');
+ table.innerHTML='<tr><th>Date</th><th>Year</th><th>Month</th><th>Hospital / CVD</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>No of Doses</th></tr>'+
+ (mine.length?mine.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>'<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.year||'')+'</td><td>'+esc(r.month||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.type==='received'?'Doses Received':'Doses Used')+'</td><td>'+esc(r.vaccine||'')+'</td><td>'+esc(r.doses||0)+'</td></tr>').join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No vaccine receipt or expenditure records submitted yet.</td></tr>');
 }
 function fillInspectionStaff(selected){
  const h=val('inspectionHospital'),el=document.getElementById('inspectionStaff');
