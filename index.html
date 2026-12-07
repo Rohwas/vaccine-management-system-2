@@ -701,13 +701,6 @@ function downloadAdminInspectionReport(){
  const blob=new Blob(['\uFEFF',html],{type:'application/msword'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Inspection_Report.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function val(id){return document.getElementById(id).value}
-function vaccineOpeningBalanceOnJune21(staff,vaccine,financialYearStart){
- const cutoff=String(financialYearStart)+'-06-22';
- const base=Number(config.opening[staff+'|'+vaccine]||0)+Number(config.receivedToDate[staff+'|'+vaccine]||0);
- const priorTransactions=records.filter(r=>r.staff===staff&&r.vaccine===vaccine&&r.date&&r.date<cutoff)
-  .reduce((n,r)=>n+(r.type==='received'?1:-1)*(Number(r.doses)||0),0);
- return base+priorTransactions;
-}
 function renderStaffBalance(preferredStaff){
   let sel=document.getElementById('balanceStaff'),tbl=document.getElementById('staffBalance');
   if(!sel||!tbl)return;
@@ -719,12 +712,12 @@ function renderStaffBalance(preferredStaff){
   let s=sel.value;
   let vs=allVaccines();
   let rows=vs.map(v=>{
-    let opening=vaccineOpeningBalanceOnJune21(s,v,fy);
+    let opening=Number(config.opening[s+'|'+v]||0);
     let prior=Number(config.receivedToDate[s+'|'+v]||0);
     let inFY=records.filter(r=>r.staff===s&&r.vaccine===v&&Number(r.date?.slice(0,4))-(Number(r.date?.slice(5,7))<7?1:0)===fy);
     let rec=inFY.filter(r=>r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0);
     let used=inFY.filter(r=>r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0);
-    let bal=opening+rec-used;
+    let bal=opening+prior+rec-used;
     return {v,opening,prior,rec,used,bal};
   });
   let totOpening=rows.reduce((a,r)=>a+r.opening,0);
