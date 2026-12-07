@@ -34,8 +34,8 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 @media(max-width:600px){main{padding:0 9px}.panel{padding:13px}header{padding:18px 10px}.choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.choice-grid.two{grid-template-columns:1fr 1fr}}
 .admin-dashboard-logout{background:#ff0000;color:#fff;border:1px solid #cc0000}.admin-dashboard-logout:hover{background:#e00000}
 #admin>.topbar .pill{font-weight:800;color:#fff;background:#36454f;border:1px solid #263238}
-#admin .tabs button[data-tab="diary"]{background:#00ffff;color:#073b43;border:1px solid #00caca}
-#admin .tabs button[data-tab="leaves"]{background:#7fff00;color:#243b08;border:1px solid #62c900}
+#admin .tabs button[data-tab="diary"]{background:#704214;color:#fff;border:1px solid #56320f}
+#admin .tabs button[data-tab="leaves"]{background:#967969;color:#fff;border:1px solid #76594c}
 #admin .tabs button[data-tab="inspections"]{background:#b7410e;color:#fff;border:1px solid #91320b}
 #admin .tabs button[data-tab="settings"]{background:#9e9e9e;color:#202020;border:1px solid #777}
 #admin .tabs button[data-tab="diary"].active,#admin .tabs button[data-tab="leaves"].active,#admin .tabs button[data-tab="inspections"].active,#admin .tabs button[data-tab="settings"].active{box-shadow:0 0 0 3px rgba(45,25,25,.28) inset}
@@ -209,6 +209,7 @@ function safeConfig(source){
  return {opening:c.opening&&typeof c.opening==='object'?c.opening:{},
   receivedToDate:c.receivedToDate&&typeof c.receivedToDate==='object'?c.receivedToDate:{},
   hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{},
+  inspectionPermissions:c.inspectionPermissions&&typeof c.inspectionPermissions==='object'?c.inspectionPermissions:{}, 
   allowDosesUsedOutsideWindow:c.allowDosesUsedOutsideWindow===true,
   balanceOpeningLabel:typeof c.balanceOpeningLabel==='string'?c.balanceOpeningLabel:'Balance on {date}',
   balanceReceivedLabel:typeof c.balanceReceivedLabel==='string'?c.balanceReceivedLabel:'Received till {date}',
@@ -260,7 +261,7 @@ async function cloudLoadData(){
  invalidateVaccineTotals();
  if(settings.length)config=safeConfig(settings[0].value);
  else config=currentProfile.role==='admin'?local.config:safeConfig({});
- config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
+ config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};config.inspectionPermissions=config.inspectionPermissions||{};
  cloudSnapshots.vaccine=remote.records.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.inspection=remote.inspectionRecords.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.leave=remote.leaveRecords.filter(r=>r._dbId).map(r=>({...r}));
@@ -466,6 +467,7 @@ function openModule(which){
   renderAdmin();
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
  }else{
+  if(which==='inspections'&&!canStaffAccessInspections()){alert('Inspection access has not been granted by the administrator.');goHome();return;}
   document.getElementById('staff').classList.remove('hidden');
   showStaffArea(which==='leaves'?'leave':which==='inspections'?'inspection':which);
  }
@@ -493,7 +495,7 @@ async function login(){
   activeTab='hospitals';
  }else{
   document.getElementById('home').classList.remove('hidden');
-  document.getElementById('homeTiles').innerHTML='<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>';
+  document.getElementById('homeTiles').innerHTML='<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>'+(canStaffAccessInspections()?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');
  }
  msg.textContent='';
  try{
@@ -530,7 +532,10 @@ function logout(){
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used can be submitted only on the 20th and 21st of each month unless the administrator grants permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
 
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
+function canStaffAccessInspections(){return role==='admin'||(role==='staff'&&config.inspectionPermissions?.[currentProfile?.username]===true)}
+function setInspectionPermission(username,enabled){if(role!=='admin')return;config.inspectionPermissions=config.inspectionPermissions||{};config.inspectionPermissions[username]=enabled===true;save();loadStaffAccounts();}
 function showStaffArea(which){
+ if(which==='inspection'&&!canStaffAccessInspections()){alert('Inspection access has not been granted by the administrator.');goHome();return;}
  if(which==='leave'){
   document.getElementById('staff').classList.add('hidden');
   document.getElementById('leave').classList.remove('hidden');
@@ -888,7 +893,7 @@ function capitaliseUsername(input){const value=String(input.value||'');input.val
 function displayUsername(value){const s=String(value||'');return s.length?s.charAt(0).toUpperCase()+s.slice(1):s;}
 function renderSettings(c){
  c.innerHTML=`<h3>Admin Settings</h3>
- <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves.</p>
+ <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves. Grant or revoke Inspection access separately for each staff account.</p>
  <div class="panel settings-dose-permission"><h3>Doses Used Permission</h3>
  <p class="muted">By default, staff can select Doses Used only on the 20th and 21st of each month.</p>
  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesUsedOutsideWindow" style="width:auto" ${config.allowDosesUsedOutsideWindow===true?'checked':''} onchange="setDosesUsedAdminPermission(this.checked)"> Allow staff to select Doses Used on any date</label></div>
@@ -915,7 +920,7 @@ async function loadStaffAccounts(){
  const root=document.getElementById('staffAccountsList');if(!root)return;
  try{
   const result=await authRequest('list_staff');const staff=(result.accounts||[]).filter(a=>a.role==='staff');
-  root.innerHTML=staff.length?`<div class="tablewrap"><table class="settings-staff-table"><tr><th>Username</th><th>Name</th><th>CVD</th><th>Status</th><th>Actions</th></tr>${staff.map(a=>`<tr><td>${esc(displayUsername(a.username))}</td><td>${esc(a.staff_name||a.display_name||'')}</td><td>${esc(a.cvd||'')}</td><td>${a.active?'Active':'Inactive'}</td><td><button class="settings-edit-staff" onclick="editStaffAccount('${esc(a.username)}','${esc(a.display_name||'')}','${esc(a.staff_name||'')}','${esc(a.cvd||'')}')">Edit</button><button class="settings-reset-staff-pin" onclick="resetStaffPin('${esc(a.username)}')">Reset PIN</button><button class="secondary" onclick="toggleStaffAccount('${esc(a.username)}',${!a.active})">${a.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No staff accounts have been created yet.</p>';
+  root.innerHTML=staff.length?`<div class="tablewrap"><table class="settings-staff-table"><tr><th>Username</th><th>Name</th><th>CVD</th><th>Status</th><th>Inspection Access</th><th>Actions</th></tr>${staff.map(a=>`<tr><td>${esc(displayUsername(a.username))}</td><td>${esc(a.staff_name||a.display_name||'')}</td><td>${esc(a.cvd||'')}</td><td>${a.active?'Active':'Inactive'}</td><td><label style="display:flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" style="width:auto" ${config.inspectionPermissions?.[a.username]===true?'checked':''} onchange="setInspectionPermission('${esc(a.username)}',this.checked)"> ${config.inspectionPermissions?.[a.username]===true?'Allowed':'Blocked'}</label></td><td><button class="settings-edit-staff" onclick="editStaffAccount('${esc(a.username)}','${esc(a.display_name||'')}','${esc(a.staff_name||'')}','${esc(a.cvd||'')}')">Edit</button><button class="settings-reset-staff-pin" onclick="resetStaffPin('${esc(a.username)}')">Reset PIN</button><button class="secondary" onclick="toggleStaffAccount('${esc(a.username)}',${!a.active})">${a.active?'Deactivate':'Activate'}</button></td></tr>`).join('')}</table></div>`:'<p class="muted">No staff accounts have been created yet.</p>';
  }catch(err){root.textContent=err.message||'Could not load staff accounts.';}
 }
 function handleStaffAccountHospitalChange(){
