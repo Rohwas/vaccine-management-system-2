@@ -766,6 +766,10 @@ function renderMine(){
  (a.length?a.map(r=>vaccineRecordEditorRow(r,false)).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
 }
 setInterval(()=>{if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))renderMine()},60000);
+function staffRecordDeleteAllowed(rec){
+  const submittedAt=Date.parse(rec?._createdAt||'');
+  return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
+}
 function deleteMyRecord(id){
   let rec=records.find(r=>String(r.id)===String(id)&&r.createdBy===loggedStaff);
   if(!rec)return;
@@ -1356,8 +1360,4 @@ if('serviceWorker' in navigator){
  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 }
 </script>
-</body></htmlfunction staffRecordDeleteAllowed(rec){
-  const submittedAt=Date.parse(rec?._createdAt||'');
-  return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
-}
->
+</body></html>
