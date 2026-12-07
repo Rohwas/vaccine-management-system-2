@@ -109,7 +109,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="grid">
 <div><label>Name of Hospital / CVD</label><input id="animalVacHospital" readonly></div>
 <div><label>Staff Specific to Hospital</label><input id="animalVacStaff" readonly></div>
-<div><label>Year (automatically selected from date)</label><input id="animalVacYear" readonly></div>
+<div><label>Financial Year (21 June to 20 June)</label><input id="animalVacYear" readonly></div>
 <div><label>Month (automatically selected from date)</label><input id="animalVacMonth" readonly></div>
 <div><label>Date</label><input id="animalVacDate" type="date" required onchange="updateAnimalVaccinationPeriod()" oninput="updateAnimalVaccinationPeriod()"></div>
 <div class="wide"><label>Transaction Type</label><div class="choice-grid two" role="group" aria-label="Transaction type">
@@ -583,10 +583,15 @@ function showStaffArea(which){
  if(which==='inspection'){initInspectionForm();renderMyInspections();}
  if(which==='diary'){initDiaryForm();renderMyDiary();const form=document.getElementById('diaryEntryForm');if(form&&!form.dataset.submitBound){form.addEventListener('submit',submitDiary);form.dataset.submitBound='1';}}
 }
+function animalVaccinationFinancialYear(date){
+ const startYear=(date.getMonth()>5||(date.getMonth()===5&&date.getDate()>=21))?date.getFullYear():date.getFullYear()-1;
+ return startYear;
+}
 function updateAnimalVaccinationPeriod(){
  const raw=val('animalVacDate'),date=raw?new Date(raw+'T12:00:00'):new Date();
  if(Number.isNaN(date.getTime()))return;
- document.getElementById('animalVacYear').value=date.getFullYear();
+ const startYear=animalVaccinationFinancialYear(date);
+ document.getElementById('animalVacYear').value='21 June '+startYear+' – 20 June '+(startYear+1);
  document.getElementById('animalVacMonth').value=date.toLocaleString('en',{month:'long'});if(document.getElementById('myAnimalVaccinationSummary'))renderMyAnimalVaccinationSummary();
 }
 function selectAnimalVaccinationTransaction(type,button){
@@ -621,7 +626,7 @@ function initAnimalVaccinationForm(){
 }
 function submitAnimalVaccination(e){
  e.preventDefault();
- const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),year:Number(val('animalVacYear')),month:val('animalVacMonth'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),type:val('animalVacTransaction'),vaccine:val('animalVacVaccine'),doses:Number(val('animalVacDoses')),createdBy:loggedStaff,createdByUsername:currentProfile?.username||loggedStaff};
+ const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),year:animalVaccinationFinancialYear(new Date(val('animalVacDate')+'T12:00:00')),month:val('animalVacMonth'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),type:val('animalVacTransaction'),vaccine:val('animalVacVaccine'),doses:Number(val('animalVacDoses')),createdBy:loggedStaff,createdByUsername:currentProfile?.username||loggedStaff};
  if(!entry.date||!entry.hospital||!entry.staff||!['received','used'].includes(entry.type)||!entry.vaccine||!Number.isInteger(entry.doses)||entry.doses<1){alert('Please select the transaction type and vaccine, and enter a valid number of doses.');return;}
  entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();
  e.target.reset();initAnimalVaccinationForm();alert('Vaccine '+(entry.type==='received'?'receipt':'expenditure')+' submitted successfully.');
@@ -631,15 +636,27 @@ function renderMyAnimalVaccinationSummary(){
  const hospital=val('animalVacHospital'),staff=val('animalVacStaff');
  const ownRecords=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&r.hospital===hospital&&r.staff===staff);
  const yearSelect=document.getElementById('myAnimalVacSummaryYear');
- const years=[...new Set([new Date().getFullYear(),...ownRecords.map(r=>Number(r.year)).filter(y=>Number.isFinite(y)&&y>0)])].sort((a,b)=>b-a);
+ const currentYear=animalVaccinationFinancialYear(new Date());
+ const years=[...new Set([currentYear,...ownRecords.map(r=>{const d=r.date?new Date(r.date+'T12:00:00'):null;return d&&!Number.isNaN(d.getTime())?animalVaccinationFinancialYear(d):Number(r.year);}).filter(y=>Number.isFinite(y)&&y>0)])].sort((a,b)=>b-a);
  const previous=Number(yearSelect?.value);
- if(yearSelect){yearSelect.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');yearSelect.value=years.includes(previous)?String(previous):String(years[0]);}
- const year=Number(yearSelect?.value)||new Date().getFullYear();
- const mine=ownRecords.filter(r=>Number(r.year)===year);
- const vaccines=[...new Set([...['HS','FM','LSD','BQ','ET','CCP','PPR','ND'],...mine.map(r=>r.vaccine).filter(Boolean)])];
- const rows=vaccines.map(v=>{const received=mine.filter(r=>r.vaccine===v&&r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0);const used=mine.filter(r=>r.vaccine===v&&r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0);return {v,received,used,balance:received-used};});
- table.innerHTML='<tr><th>Vaccine</th><th>Total Doses Received</th><th>Total Doses Used</th><th>Remaining Balance</th></tr>'+
- (rows.length?rows.map(r=>'<tr><td>'+esc(r.v)+'</td><td>'+r.received+'</td><td>'+r.used+'</td><td class="'+(r.balance<0?'negative':'positive')+'">'+r.balance+'</td></tr>').join(''):'<tr><td colspan="4" class="muted" style="text-align:center">No transactions for this year.</td></tr>');
+ if(yearSelect){yearSelect.innerHTML=years.map(y=>'<option value="'+y+'">21 June '+y+' – 20 June '+(y+1)+'</option>').join('');yearSelect.value=years.includes(previous)?String(previous):String(years[0]);}
+ const year=Number(yearSelect?.value)||currentYear;
+ const start=new Date(year,5,21,0,0,0),end=new Date(year+1,5,21,0,0,0),julyStart=new Date(year,6,1,0,0,0);
+ const dated=ownRecords.map(r=>({...r,_date:r.date?new Date(r.date+'T12:00:00'):null})).filter(r=>r._date&&!Number.isNaN(r._date.getTime()));
+ const before=dated.filter(r=>r._date<start);
+ const selected=dated.filter(r=>r._date>=start&&r._date<end);
+ const vaccines=[...new Set([...['HS','FM','LSD','BQ','ET','CCP','PPR','ND'],...ownRecords.map(r=>r.vaccine).filter(Boolean)])];
+ const sum=(records,v,type)=>records.filter(r=>r.vaccine===v&&r.type===type).reduce((n,r)=>n+Number(r.doses||0),0);
+ const rows=vaccines.map(v=>{
+  const opening=sum(before,v,'received')-sum(before,v,'used');
+  const juneReceipts=sum(selected.filter(r=>r._date<julyStart),v,'received');
+  const yearReceipts=sum(selected.filter(r=>r._date>=julyStart),v,'received');
+  const used=sum(selected,v,'used');
+  const total=opening+juneReceipts+yearReceipts;
+  return {v,opening,juneReceipts,yearReceipts,total,used,balance:total-used};
+ });
+ table.innerHTML='<tr><th>Vaccine</th><th>Opening Balance</th><th>Received 21–30 June</th><th>Received During Year</th><th>Total Available</th><th>Total Doses Used</th><th>Remaining Balance</th></tr>'+
+ (rows.length?rows.map(r=>'<tr><td>'+esc(r.v)+'</td><td>'+r.opening+'</td><td>'+r.juneReceipts+'</td><td>'+r.yearReceipts+'</td><td>'+r.total+'</td><td>'+r.used+'</td><td class="'+(r.balance<0?'negative':'positive')+'">'+r.balance+'</td></tr>').join(''):'<tr><td colspan="7" class="muted" style="text-align:center">No transactions for this financial year.</td></tr>');
 }
 function renderMyAnimalVaccinations(){
  const table=document.getElementById('myAnimalVaccinations');if(!table)return;
