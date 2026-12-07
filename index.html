@@ -841,9 +841,10 @@ function addAdminHospitalStaff(){const hospital=val('profileHospital');if(!hospi
 function generateAllHospitalsExcel(){
  const hospitals=allHospitals(),vaccines=allVaccines();
  if(!hospitals.length){alert('No hospitals are available to report.');return;}
+ const fy=Number(config.selectedVaccineFY)||currentFinancialYearStart();
  const xmlEsc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
  const cell=v=>'<Cell><Data ss:Type="'+(typeof v==='number'&&Number.isFinite(v)?'Number':'String')+'">'+xmlEsc(v)+'</Data></Cell>';
- const header=['Hospital / CVD','Vaccine','Staff Breakdown',...MONTHS.flatMap(m=>[m+' Received',m+' Used']),'Total Received','Total Used','Opening + Prior','Remaining'];
+ const header=['Hospital / CVD','Vaccine','Staff Breakdown',...MONTHS.flatMap((m,i)=>[m+' '+(i<6?fy:fy+1)+' Received',m+' '+(i<6?fy:fy+1)+' Used']),'Total Received','Total Used','Opening + Prior','Remaining'];
  let xml='<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>'+
  '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
  '<Worksheet ss:Name="All Hospitals"><Table><Row>'+header.map(cell).join('')+'</Row>';
@@ -888,7 +889,7 @@ function renderHospitalProfile(){
  el.classList.add('hospital-profile-theme');
  let ss=staffForHospital(h),vs=allVaccines();refreshAdminStaffAdd();
  let out='<p class="muted">Assigned staff: '+(ss.length?ss.map(esc).join(', '):'No staff assigned yet')+'</p>';
- out+=`<h3>${esc(h)} — Consolidated Vaccine Summary (${fy}–${fy+1})</h3><p class="muted">One row per vaccine. Monthly columns show received / used doses for the selected financial year. Totals include all assigned staff.</p><div class="tablewrap"><table><tr><th>Vaccine</th><th>Staff breakdown</th>${MONTHS.map(m=>`<th>${m}<br><small>Received / Used</small></th>`).join('')}<th>Total Received</th><th>Total Used</th><th>Opening + Prior</th><th>Remaining</th></tr>`;
+ out+=`<h3>${esc(h)} — Consolidated Vaccine Summary (${fy}–${fy+1})</h3><p class="muted">One row per vaccine. Monthly columns show received / used doses for the selected financial year. Totals include all assigned staff.</p><div class="tablewrap"><table><tr><th>Vaccine</th><th>Staff breakdown</th>${MONTHS.map((m,i)=>`<th>${m}<br><small>${i<6?fy:fy+1}</small><br><small>Received / Used</small></th>`).join('')}<th>Total Received</th><th>Total Used</th><th>Opening + Prior</th><th>Remaining</th></tr>`;
  const grandReceived=Array(12).fill(0),grandUsed=Array(12).fill(0);let grandRT=0,grandUT=0,grandPrior=0,grandBalance=0;
  for(let v of vs){
   const staffBreakdown=ss.map(st=>{const rec=MONTHS.reduce((a,m)=>a+sumVaccineForFY(st,v,'received',m,h,fy),0),used=MONTHS.reduce((a,m)=>a+sumVaccineForFY(st,v,'used',m,h,fy),0);return rec||used?`${esc(st)}: ${rec} / ${used}`:''}).filter(Boolean).join('<br>')||'—';
