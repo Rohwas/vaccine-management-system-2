@@ -503,6 +503,7 @@ async function login(){
  }catch(err){
   setCloudStatus('Signed in, but shared data could not be loaded: '+(err.message||'Unknown database error'),true);
  }
+ if(role==='staff')document.getElementById('homeTiles').innerHTML='<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button><button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>'+(canStaffAccessInspections()?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');
  try{
   if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);
   if(role==='admin'){
