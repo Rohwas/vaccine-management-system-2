@@ -771,10 +771,13 @@ function staffRecordDeleteAllowed(rec){
   return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
 }
 function deleteMyRecord(id){
-  let rec=records.find(r=>String(r.id)===String(id)&&isMyVaccineRecord(r));
-  if(!rec)return;
+  const recordId=String(id);
+  const rec=records.find(r=>String(r.id)===recordId&&isMyVaccineRecord(r));
+  if(!rec){alert('This record could not be found under your account. Refresh the page and try again.');return}
   if(!confirm('Delete this record? The balance will revert to the previous balance.'))return;
-  records=records.filter(r=>!(String(r.id)===String(id)&&r.createdBy===loggedStaff));
+  // Ownership is verified above. Remove by unique record ID so legacy records
+  // owned through the authenticated user ID are deleted as well.
+  records=records.filter(r=>String(r.id)!==recordId);
   save();
   renderMine();
   renderStaffBalance(rec.staff);
