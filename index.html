@@ -1014,7 +1014,7 @@ function vaccineRecordFY(r){const d=String(r.date||'');if(!/^\\d{4}-\\d{2}-\\d{2
 function vaccineFinancialYears(){const years=new Set([VACCINE_BASE_FINANCIAL_YEAR,currentFinancialYearStart()]);records.forEach(r=>{const y=vaccineRecordFY(r);if(y!==null)years.add(y)});return [...years].sort((a,b)=>b-a);}
 function selectedVaccineFinancialYear(){const available=vaccineFinancialYears();const wanted=Number(vaccineReportYear)||currentFinancialYearStart();return available.includes(wanted)?wanted:available[0];}
 function vaccineFYOptions(id){const fy=selectedVaccineFinancialYear();return '<select id="'+id+'" onchange="setVaccineReportYear(this.value)">'+vaccineFinancialYears().map(y=>'<option value="'+y+'" '+(y===fy?'selected':'')+'>'+y+'–'+(y+1)+'</option>').join('')+'</select>';}
-function setVaccineReportYear(value){vaccineReportYear=Number(value)||currentFinancialYearStart();if(role==='staff'){renderStaffBalance();renderMine();}else if(role==='admin')renderAdmin();}
+function setVaccineReportYear(value){vaccineReportYear=Number(value)||currentFinancialYearStart();if(role==='staff'){renderStaffBalance();renderMine();}else if(role==='admin'){const hospital=activeTab==='hospitals'&&document.getElementById('profileHospital')?val('profileHospital'):'';renderAdmin();if(hospital&&document.getElementById('profileHospital')){document.getElementById('profileHospital').value=hospital;renderHospitalProfile();}}}
 function vaccineYearOpening(staff,vaccine,fy){
  const key=staff+'|'+vaccine,seed=Number(config.opening[key]||0)+Number(config.receivedToDate[key]||0);
  if(fy<=VACCINE_BASE_FINANCIAL_YEAR)return seed;
