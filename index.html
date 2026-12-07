@@ -92,9 +92,9 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </div><div class="actions"><button type="submit">Submit Record</button><button type="reset" class="secondary">Clear</button></div>
 </form>
 <div class="notice">Your entries appear in the Admin summary. Records are synchronized with the shared VMS database after you sign in.</div>
-<div class="topbar" style="margin-top:14px">
+<div class="topbar" style="margin-top:14px;flex-wrap:wrap">
 <h3 style="margin:0">Vaccine Balance</h3>
-
+<div id="staffVaccineYearHost" style="min-width:180px"></div>
 <div style="min-width:200px"><label for="balanceStaff">Staff</label><select id="balanceStaff" onchange="renderStaffBalance(this.value)"></select></div>
 </div>
 <div class="tablewrap" style="margin:10px 0 18px"><table id="staffBalance"></table></div>
@@ -149,6 +149,8 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="topbar"><div><h2>Admin Dashboard</h2><span class="pill">Administrator</span></div><div><button class="admin-dashboard-logout" onclick="logout()">Logout</button></div></div>
 
  <div class="tabs">
+<button data-tab="received" onclick="tab('received',this)">Vaccine Records</button>
+<button data-tab="records" onclick="tab('records',this)">All Records</button>
 <button data-tab="hospitals" onclick="tab('hospitals',this)">Hospital Profile</button>
 <button data-tab="diary" onclick="tab('diary',this)">📔 Monthly Diary</button>
 <button data-tab="leaves" onclick="tab('leaves',this)">🗓️ Leave Count</button>
@@ -705,7 +707,7 @@ function val(id){return document.getElementById(id).value}
 function renderStaffBalance(preferredStaff){
   let sel=document.getElementById('balanceStaff'),tbl=document.getElementById('staffBalance');
   if(!sel||!tbl)return;
-  const fy=currentFinancialYearStart();
+  const fy=selectedVaccineFinancialYear();
   let staffList=allStaff();
   let current=preferredStaff&&staffList.includes(preferredStaff)?preferredStaff:(sel.value&&staffList.includes(sel.value)?sel.value:val('staffName'));
   sel.innerHTML=staffList.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -713,13 +715,10 @@ function renderStaffBalance(preferredStaff){
   let s=sel.value;
   let vs=allVaccines();
   let rows=vs.map(v=>{
-    let opening=Number(config.opening[s+'|'+v]||0);
-    let prior=Number(config.receivedToDate[s+'|'+v]||0);
-    let inFY=records.filter(r=>r.staff===s&&r.vaccine===v&&Number(r.date?.slice(0,4))-(Number(r.date?.slice(5,7))<7?1:0)===fy);
-    let rec=inFY.filter(r=>r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0);
-    let used=inFY.filter(r=>r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0);
-    let bal=opening+prior+rec-used;
-    return {v,opening,prior,rec,used,bal};
+    const opening=vaccineYearOpening(s,v,fy);
+    const totals=vaccineYearTotals(s,v,fy);
+    const rec=totals.totalReceived,used=totals.totalUsed,bal=opening+rec-used;
+    return {v,opening,prior:0,rec,used,bal,monthlyReceived:totals.received};
   });
   let totOpening=rows.reduce((a,r)=>a+r.opening,0);
   let totPrior=rows.reduce((a,r)=>a+r.prior,0);
@@ -730,9 +729,13 @@ function renderStaffBalance(preferredStaff){
   const openingLabel=(config.balanceOpeningLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(21,6,fy));
   const receivedLabel=(config.balanceReceivedLabel||'Received till {date}').replace(/\{date\}/g,dateLabel(30,6,fy));
   const closingLabel=(config.balanceClosingLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(21,6,fy+1));
-  tbl.innerHTML='<tr><th>Vaccine</th><th>'+esc(openingLabel)+'</th><th>'+esc(receivedLabel)+'</th><th>Total Received</th><th>Total Used</th><th>'+esc(closingLabel)+'</th></tr>'+
-    rows.map(r=>`<tr><td><strong>${esc(r.v)}</strong></td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
-    `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
+  const yearPicker='<div style="min-width:180px"><label for="staffVaccineYear">Financial Year</label>'+vaccineFYOptions('staffVaccineYear')+'</div>';
+  const balanceHeading=document.querySelector('#staffVaccineArea .topbar h3');
+  if(balanceHeading)balanceHeading.textContent='Vaccine Balance — FY '+fy+'–'+(fy+1);
+  const pickerHost=document.getElementById('staffVaccineYearHost');if(pickerHost)pickerHost.innerHTML=yearPicker;
+  tbl.innerHTML='<tr><th>Vaccine</th><th>Opening Balance</th><th>Total Received in FY '+fy+'–'+(fy+1)+'</th><th>Total Used</th><th>Closing Balance</th></tr>'+
+    rows.map(r=>`<tr><td><strong>${esc(r.v)}</strong></td><td>${r.opening}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
+    `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
 }
 function staffRecordDeleteAllowed(rec){
   const submittedAt=Date.parse(rec?._createdAt||'');
@@ -773,10 +776,10 @@ function deleteVaccineRecordAdmin(id){
  records=records.filter(x=>String(x.id)!==String(id));save();renderAdmin();
 }
 function renderMine(){
- const a=records.filter(r=>r.createdBy===loggedStaff);
+ const fy=selectedVaccineFinancialYear(),a=records.filter(r=>r.createdBy===loggedStaff&&vaccineRecordFY(r)===fy);
  const table=document.getElementById('myRecords');if(!table)return;
- table.innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>'+
- (a.length?a.map(r=>vaccineRecordEditorRow(r,false)).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
+ table.innerHTML='<tr><th colspan="8" style="text-align:left">My Vaccine Records — FY '+fy+'–'+(fy+1)+'</th></tr><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>'+
+ (a.length?a.map(r=>vaccineRecordEditorRow(r,false)).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records for this financial year.</td></tr>');
 }
 setInterval(()=>{if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))renderMine()},60000);
 function deleteMyRecord(id){
@@ -808,17 +811,16 @@ function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.
 function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine)])]}
 function renderAdmin(){let c=document.getElementById('adminContent');
 if(activeTab==='received'||activeTab==='used'){
-let rows=allStaff().flatMap(st=>allVaccines().map(v=>{
- const received=MONTHS.map(m=>sum(st,v,'received',m)),used=MONTHS.map(m=>sum(st,v,'used',m));
- const totalReceived=received.reduce((a,b)=>a+b,0),totalUsed=used.reduce((a,b)=>a+b,0);
- const opening=Number(config.opening[st+'|'+v]||0),prior=Number(config.receivedToDate[st+'|'+v]||0);
- const balance=opening+prior+totalReceived-totalUsed;
- return {st,v,received,used,totalReceived,totalUsed,opening,prior,balance};
-}));
-let head='<tr><th>Field Staff</th><th>Vaccine</th><th>Opening Balance</th><th>Received till 31-07-2026</th>'+MONTHS.map(m=>'<th>'+m+' Received</th><th>'+m+' Used</th>').join('')+'<th>Total Received</th><th>Total Expenditure</th><th>Current Balance</th></tr>';
-c.innerHTML='<h3>Vaccine Received &amp; Expenditure</h3><p class="muted">Financial year runs July to June. Receipts, expenditure and balance are shown together. Opening and prior-period figures remain editable.</p><div class="tablewrap"><table>'+head+rows.map(r=>'<tr><td>'+esc(r.st)+'</td><td><strong>'+esc(r.v)+'</strong></td><td><input type="number" value="'+r.opening+'" onchange="setFigure(\'opening\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td><td><input type="number" value="'+r.prior+'" onchange="setFigure(\'receivedToDate\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td>'+MONTHS.map((m,i)=>'<td>'+r.received[i]+'</td><td>'+r.used[i]+'</td>').join('')+'<td><b>'+r.totalReceived+'</b></td><td><b>'+r.totalUsed+'</b></td><td class="'+(r.balance<0?'negative':'positive')+'"><b>'+r.balance+'</b></td></tr>').join('')+'<tr><th colspan="4">GRAND TOTAL</th>'+MONTHS.map((m,i)=>'<th>'+rows.reduce((a,r)=>a+r.received[i],0)+'</th><th>'+rows.reduce((a,r)=>a+r.used[i],0)+'</th>').join('')+'<th>'+rows.reduce((a,r)=>a+r.totalReceived,0)+'</th><th>'+rows.reduce((a,r)=>a+r.totalUsed,0)+'</th><th>'+rows.reduce((a,r)=>a+r.balance,0)+'</th></tr></table></div><div class="actions"><button onclick="exportCSV(\'combined\')">Export CSV</button><button class="secondary" onclick="window.print()">Print summary</button></div>';
+ const fy=selectedVaccineFinancialYear();
+ let rows=allStaff().flatMap(st=>allVaccines().map(v=>{
+  const opening=vaccineYearOpening(st,v,fy),totals=vaccineYearTotals(st,v,fy);
+  const balance=opening+totals.totalReceived-totals.totalUsed;
+  return {st,v,opening,received:totals.received,used:totals.used,totalReceived:totals.totalReceived,totalUsed:totals.totalUsed,balance};
+ }));
+ let head='<tr><th>Field Staff</th><th>Vaccine</th><th>Opening Balance</th>'+MONTHS.map(m=>'<th>'+m+' Received</th><th>'+m+' Used</th>').join('')+'<th>Total Received</th><th>Total Expenditure</th><th>Closing Balance</th></tr>';
+ c.innerHTML='<h3>Vaccine Received &amp; Expenditure</h3><div style="max-width:220px;margin-bottom:12px"><label for="adminVaccineYear">Financial Year</label>'+vaccineFYOptions('adminVaccineYear')+'</div><p class="muted">Financial year '+fy+'–'+(fy+1)+'. Opening balance is carried forward from the previous year: balance on 21 June plus receipts from 22–30 June. The same carried-forward balance is not counted again as a new receipt.</p><div class="tablewrap"><table>'+head+rows.map(r=>'<tr><td>'+esc(r.st)+'</td><td><strong>'+esc(r.v)+'</strong></td><td>'+r.opening+'</td>'+MONTHS.map((m,i)=>'<td>'+r.received[i]+'</td><td>'+r.used[i]+'</td>').join('')+'<td><b>'+r.totalReceived+'</b></td><td><b>'+r.totalUsed+'</b></td><td class="'+(r.balance<0?'negative':'positive')+'"><b>'+r.balance+'</b></td></tr>').join('')+'<tr><th colspan="3">GRAND TOTAL</th>'+MONTHS.map((m,i)=>'<th>'+rows.reduce((a,r)=>a+r.received[i],0)+'</th><th>'+rows.reduce((a,r)=>a+r.used[i],0)+'</th>').join('')+'<th>'+rows.reduce((a,r)=>a+r.totalReceived,0)+'</th><th>'+rows.reduce((a,r)=>a+r.totalUsed,0)+'</th><th>'+rows.reduce((a,r)=>a+r.balance,0)+'</th></tr></table></div><div class="actions"><button onclick="exportCSV(\'combined\')">Export CSV</button><button class="secondary" onclick="window.print()">Print summary</button></div>';
 }else if(activeTab==='hospitals'){let hs=allHospitals();c.innerHTML=`<h3>CVD / Hospital Profile</h3><p class="muted">Monthly vaccine expenditure is grouped by the hospital selected at entry. Select a CVD to view its profile.</p><label>Select CVD / Hospital</label><select id="profileHospital" onchange="renderHospitalProfile()">${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select><div class="actions hospital-profile-actions"><button type="button" class="hospital-generate-report" onclick="generateAllHospitalsExcel()">📊 Generate Report</button></div><p class="muted">Generate Report downloads one Excel workbook containing the consolidated vaccine summary for every hospital, including monthly received / used doses, staff breakdown, opening and prior balance, totals and remaining balance.</p><div id="hospitalProfile"></div>`;renderHospitalProfile()
-}else if(activeTab==='leaves'){renderLeaveAdmin(c)}else if(activeTab==='inspections'){adminInspections(c)}else if(activeTab==='diary'){renderAdminDiary(c)}else if(activeTab==='records'){c.innerHTML=`<h3>All Vaccine Records</h3><div class="actions"><button onclick="exportCSV('all')">Export all records CSV</button><button class="secondary" onclick="window.print()">Print</button></div><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${records.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td><strong>${esc(r.vaccine)}</strong></td><td>${esc(r.type)}</td><td>${r.doses}</td><td><button onclick="editRecord('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteRecord('${esc(r.id)}')">Delete</button></td></tr>`).join('')}</table></div>`}
+}else if(activeTab==='leaves'){renderLeaveAdmin(c)}else if(activeTab==='inspections'){adminInspections(c)}else if(activeTab==='diary'){renderAdminDiary(c)}else if(activeTab==='records'){const fy=selectedVaccineFinancialYear(),yearRecords=records.filter(r=>vaccineRecordFY(r)===fy);c.innerHTML=`<h3>All Vaccine Records</h3><div style="max-width:220px;margin-bottom:12px"><label>Financial Year</label>${vaccineFYOptions('allRecordsYear')}</div><div class="actions"><button onclick="exportCSV('all')">Export all records CSV</button><button class="secondary" onclick="window.print()">Print</button></div><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${yearRecords.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td><strong>${esc(r.vaccine)}</strong></td><td>${esc(r.type)}</td><td>${r.doses}</td><td><button onclick="editRecord('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteRecord('${esc(r.id)}')">Delete</button></td></tr>`).join('')}</table></div>`}
 else renderSettings(c)}
 function setFigure(kind,s,v,n){config[kind][s+'|'+v]=Number(n)||0;save();renderAdmin()}
 function handleAdminHospitalChange(){renderHospitalProfile()}
@@ -873,24 +875,26 @@ function generateAllHospitalsExcel(){
 function renderHospitalProfile(){
  let h=val('profileHospital'),el=document.getElementById('hospitalProfile');if(!el)return;
  el.classList.add('hospital-profile-theme');
+ const fy=selectedVaccineFinancialYear();
  let ss=staffForHospital(h),vs=allVaccines();refreshAdminStaffAdd();
  let out='<p class="muted">Assigned staff: '+(ss.length?ss.map(esc).join(', '):'No staff assigned yet')+'</p>';
- out+=`<h3>${esc(h)} — Consolidated Vaccine Summary</h3><p class="muted">One row per vaccine. Monthly columns show received / used doses. Totals include all assigned staff.</p><div class="tablewrap"><table><tr><th>Vaccine</th><th>Staff breakdown</th>${MONTHS.map(m=>`<th>${m}<br><small>Received / Used</small></th>`).join('')}<th>Total Received</th><th>Total Used</th><th>Opening + Prior</th><th>Remaining</th></tr>`;
+ out+='<div style="max-width:220px;margin:10px 0"><label>Financial Year</label>'+vaccineFYOptions('hospitalVaccineYear')+'</div>';
+ out+=`<h3>${esc(h)} — Consolidated Vaccine Summary — FY ${fy}–${fy+1}</h3><p class="muted">Monthly columns show received / used doses for the selected financial year. Opening balance includes the previous year's 21 June balance plus receipts through 30 June.</p><div class="tablewrap"><table><tr><th>Vaccine</th><th>Staff breakdown</th>${MONTHS.map(m=>`<th>${m}<br><small>Received / Used</small></th>`).join('')}<th>Total Received</th><th>Total Used</th><th>Opening Balance</th><th>Remaining</th></tr>`;
  const grandReceived=Array(12).fill(0),grandUsed=Array(12).fill(0);let grandRT=0,grandUT=0,grandPrior=0,grandBalance=0;
  for(let v of vs){
-  const staffBreakdown=ss.map(st=>{const rec=MONTHS.reduce((a,m)=>a+sum(st,v,'received',m,h),0),used=MONTHS.reduce((a,m)=>a+sum(st,v,'used',m,h),0);return rec||used?`${esc(st)}: ${rec} / ${used}`:''}).filter(Boolean).join('<br>')||'—';
-  const rec=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'received',m,h),0));
-  const used=MONTHS.map(m=>ss.reduce((a,st)=>a+sum(st,v,'used',m,h),0));
+  const byStaff=ss.map(st=>({st,totals:vaccineYearTotals(st,v,fy,h),opening:vaccineYearOpening(st,v,fy)}));
+  const rec=MONTHS.map((m,i)=>byStaff.reduce((a,x)=>a+x.totals.received[i],0));
+  const used=MONTHS.map((m,i)=>byStaff.reduce((a,x)=>a+x.totals.used[i],0));
   const rt=rec.reduce((a,b)=>a+b,0),ut=used.reduce((a,b)=>a+b,0);
-  const prior=ss.reduce((a,st)=>a+Number(config.opening[st+'|'+v]||0)+Number(config.receivedToDate[st+'|'+v]||0),0);
-  const bal=prior+rt-ut;
+  const prior=byStaff.reduce((a,x)=>a+x.opening,0),bal=prior+rt-ut;
+  const staffBreakdown=byStaff.map(x=>{const sr=x.totals.totalReceived,su=x.totals.totalUsed;return sr||su?`${esc(x.st)}: ${sr} / ${su}`:''}).filter(Boolean).join('<br>')||'—';
   rec.forEach((n,i)=>grandReceived[i]+=n);used.forEach((n,i)=>grandUsed[i]+=n);grandRT+=rt;grandUT+=ut;grandPrior+=prior;grandBalance+=bal;
   out+=`<tr><td class="hospital-vaccine-name"><b>${esc(v)}</b></td><td>${staffBreakdown}</td>${MONTHS.map((m,i)=>`<td>${rec[i]} / ${used[i]}</td>`).join('')}<td><b>${rt}</b></td><td><b>${ut}</b></td><td>${prior}</td><td class="${bal<0?'negative':'positive'}"><b>${bal}</b></td></tr>`;
  }
  out+=`<tr class="hospital-grand-total"><th colspan="2">GRAND TOTAL</th>${MONTHS.map((m,i)=>`<th>${grandReceived[i]} / ${grandUsed[i]}</th>`).join('')}<th>${grandRT}</th><th>${grandUT}</th><th>${grandPrior}</th><th>${grandBalance}</th></tr>`;
  out+='</table></div>';
- const hospitalRecords=records.filter(r=>r.hospital===h).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
- out+=`<h3 style="margin-top:22px">${esc(h)} — Submitted Vaccine Records (Admin Corrections)</h3><p class="muted">Edit fields and press Save. Admin can correct or delete any record for this hospital.</p><div class="tablewrap"><table class="hospital-submitted-records"><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${hospitalRecords.length?hospitalRecords.map(r=>vaccineRecordEditorRow(r,true)).join(''):'<tr><td colspan="8" class="muted">No vaccine records for this hospital.</td></tr>'}</table></div>`;
+ const hospitalRecords=records.filter(r=>r.hospital===h&&vaccineRecordFY(r)===fy).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ out+=`<h3 style="margin-top:22px">${esc(h)} — Submitted Vaccine Records — FY ${fy}–${fy+1}</h3><p class="muted">Edit fields and press Save. Admin can correct or delete any record for this hospital.</p><div class="tablewrap"><table class="hospital-submitted-records"><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${hospitalRecords.length?hospitalRecords.map(r=>vaccineRecordEditorRow(r,true)).join(''):'<tr><td colspan="8" class="muted">No vaccine records for this financial year.</td></tr>'}</table></div>`;
  el.innerHTML=out;
 }
 function capitaliseUsername(input){const value=String(input.value||'');input.value=value.length?value.charAt(0).toUpperCase()+value.slice(1):value;}
@@ -1004,6 +1008,28 @@ const DIARY_FIELDS=[
 ];
 const DIARY_MONTHS=['July','August','September','October','November','December','January','February','March','April','May','June'];
 function currentFinancialYearStart(date=new Date()){return date.getMonth()>=6?date.getFullYear():date.getFullYear()-1}
+const VACCINE_BASE_FINANCIAL_YEAR=2026;
+let vaccineReportYear=null;
+function vaccineRecordFY(r){const d=String(r.date||'');if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(d))return null;const y=Number(d.slice(0,4)),m=Number(d.slice(5,7));return m>=7?y:y-1;}
+function vaccineFinancialYears(){const years=new Set([VACCINE_BASE_FINANCIAL_YEAR,currentFinancialYearStart()]);records.forEach(r=>{const y=vaccineRecordFY(r);if(y!==null)years.add(y)});return [...years].sort((a,b)=>b-a);}
+function selectedVaccineFinancialYear(){const available=vaccineFinancialYears();const wanted=Number(vaccineReportYear)||currentFinancialYearStart();return available.includes(wanted)?wanted:available[0];}
+function vaccineFYOptions(id){const fy=selectedVaccineFinancialYear();return '<select id="'+id+'" onchange="setVaccineReportYear(this.value)">'+vaccineFinancialYears().map(y=>'<option value="'+y+'" '+(y===fy?'selected':'')+'>'+y+'–'+(y+1)+'</option>').join('')+'</select>';}
+function setVaccineReportYear(value){vaccineReportYear=Number(value)||currentFinancialYearStart();if(role==='staff'){renderStaffBalance();renderMine();}else if(role==='admin')renderAdmin();}
+function vaccineYearOpening(staff,vaccine,fy){
+ const key=staff+'|'+vaccine,seed=Number(config.opening[key]||0)+Number(config.receivedToDate[key]||0);
+ if(fy<=VACCINE_BASE_FINANCIAL_YEAR)return seed;
+ const cutoff=String(fy)+'-07-01';
+ const net=records.filter(r=>r.staff===staff&&r.vaccine===vaccine&&String(r.date||'')>=String(VACCINE_BASE_FINANCIAL_YEAR)+'-07-01'&&String(r.date||'')<cutoff)
+  .reduce((n,r)=>n+(r.type==='received'?1:-1)*(Number(r.doses)||0),0);
+ return seed+net;
+}
+function vaccineFYMonthIndex(r,fy){const y=Number(String(r.date||'').slice(0,4)),m=Number(String(r.date||'').slice(5,7));if(!y||!m||vaccineRecordFY(r)!==fy)return -1;return (m+5)%12;}
+function vaccineYearTotals(staff,vaccine,fy,hospital){
+ const rows=records.filter(r=>r.staff===staff&&r.vaccine===vaccine&&vaccineRecordFY(r)===fy&&(!hospital||r.hospital===hospital));
+ const received=Array(12).fill(0),used=Array(12).fill(0);
+ rows.forEach(r=>{const i=vaccineFYMonthIndex(r,fy);if(i<0)return;(r.type==='received'?received:used)[i]+=Number(r.doses)||0;});
+ return {received,used,totalReceived:received.reduce((a,b)=>a+b,0),totalUsed:used.reduce((a,b)=>a+b,0)};
+}
 function diaryActualYear(financialYear,month){return ['January','February','March','April','May','June'].includes(month)?Number(financialYear)+1:Number(financialYear)}
 function diaryPeriodInfo(period){
  const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();
