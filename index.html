@@ -121,7 +121,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </div>
 <div class="actions"><button type="submit">Submit</button><button type="reset" class="secondary">Clear</button></div>
 </form>
-<h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Summary</h3><p class="muted">Totals are calculated from this staff member’s submissions for the selected calendar year.</p><div class="tablewrap"><table id="myAnimalVaccinationSummary"></table></div><h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Records</h3><div class="tablewrap"><table id="myAnimalVaccinations"></table></div>
+<h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Summary</h3><div class="grid" style="max-width:320px"><div><label for="myAnimalVacSummaryYear">Select Year</label><select id="myAnimalVacSummaryYear" onchange="renderMyAnimalVaccinationSummary()"></select></div></div><p class="muted">Select a year to view this staff member’s vaccine receipt and expenditure totals.</p><div class="tablewrap"><table id="myAnimalVaccinationSummary"></table></div><h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Records</h3><div class="tablewrap"><table id="myAnimalVaccinations"></table></div>
 </div>
 <div id="staffInspectionArea" class="hidden">
 <h3>Inspection Entry</h3>
@@ -628,9 +628,14 @@ function submitAnimalVaccination(e){
 }
 function renderMyAnimalVaccinationSummary(){
  const table=document.getElementById('myAnimalVaccinationSummary');if(!table)return;
- const year=Number(val('animalVacYear'))||new Date().getFullYear();
  const hospital=val('animalVacHospital'),staff=val('animalVacStaff');
- const mine=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&Number(r.year)===year&&r.hospital===hospital&&r.staff===staff);
+ const ownRecords=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&r.hospital===hospital&&r.staff===staff);
+ const yearSelect=document.getElementById('myAnimalVacSummaryYear');
+ const years=[...new Set([new Date().getFullYear(),...ownRecords.map(r=>Number(r.year)).filter(y=>Number.isFinite(y)&&y>0)])].sort((a,b)=>b-a);
+ const previous=Number(yearSelect?.value);
+ if(yearSelect){yearSelect.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');yearSelect.value=years.includes(previous)?String(previous):String(years[0]);}
+ const year=Number(yearSelect?.value)||new Date().getFullYear();
+ const mine=ownRecords.filter(r=>Number(r.year)===year);
  const vaccines=[...new Set([...['HS','FM','LSD','BQ','ET','CCP','PPR','ND'],...mine.map(r=>r.vaccine).filter(Boolean)])];
  const rows=vaccines.map(v=>{const received=mine.filter(r=>r.vaccine===v&&r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0);const used=mine.filter(r=>r.vaccine===v&&r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0);return {v,received,used,balance:received-used};});
  table.innerHTML='<tr><th>Vaccine</th><th>Total Doses Received</th><th>Total Doses Used</th><th>Remaining Balance</th></tr>'+
