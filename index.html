@@ -59,6 +59,34 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #admin .settings-change-admin-pin>h3{background:#000080;color:#fff;padding:8px 10px;border-radius:7px}
 #admin .settings-update-admin-pin{background:#899499!important;color:#172024!important;border-color:#737e83!important}
 .hospital-profile-theme .hospital-submitted-records th:first-child,.hospital-profile-theme .hospital-submitted-records td:first-child{background:#36454f!important;color:#fff!important;font-weight:700;border-color:#263238!important}.hospital-profile-actions .hospital-generate-report{background:#ff00ff!important;color:#fff!important;border-color:#d000d0!important}
+
+/* Final lock: keep these wide reports inside the viewport; no drag/side-scroll. */
+#adminContent .tablewrap.no-horizontal-table,
+#diaryAdminReport .tablewrap.no-horizontal-table{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow-x:clip!important;overflow-y:visible!important;overscroll-behavior:none!important;
+  touch-action:pan-y!important;scrollbar-width:none!important;
+}
+#adminContent .tablewrap.no-horizontal-table::-webkit-scrollbar,
+#diaryAdminReport .tablewrap.no-horizontal-table::-webkit-scrollbar{display:none!important}
+#adminContent .tablewrap.no-horizontal-table table,
+#diaryAdminReport .tablewrap.no-horizontal-table table{
+  display:table!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  table-layout:fixed!important;border-collapse:collapse!important;
+}
+#adminContent .tablewrap.no-horizontal-table th,
+#adminContent .tablewrap.no-horizontal-table td,
+#diaryAdminReport .tablewrap.no-horizontal-table th,
+#diaryAdminReport .tablewrap.no-horizontal-table td{
+  width:auto!important;min-width:0!important;max-width:none!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;
+  font-size:clamp(7px,1.8vw,10px)!important;padding:3px 2px!important;
+}
+#adminContent .tablewrap.no-horizontal-table input{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+#diaryAdminReport .tablewrap.no-horizontal-table .diary-freeze-first th,
+#diaryAdminReport .tablewrap.no-horizontal-table .diary-freeze-first td{position:static!important;left:auto!important;box-shadow:none!important}
+#diaryAdminReport .tablewrap.no-horizontal-table .diary-freeze-first th:first-child,
+#diaryAdminReport .tablewrap.no-horizontal-table .diary-freeze-first td:first-child{width:auto!important;min-width:0!important;max-width:none!important}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
