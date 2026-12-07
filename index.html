@@ -725,9 +725,9 @@ function renderStaffBalance(preferredStaff){
  });
  const totalOpening=rows.reduce((a,r)=>a+r.opening,0),totalReceived=rows.reduce((a,r)=>a+r.totalReceived,0),totalUsed=rows.reduce((a,r)=>a+r.used,0),totalBalance=rows.reduce((a,r)=>a+r.bal,0);
  const dateLabel=(day,month,year)=>String(day).padStart(2,'0')+'-'+String(month).padStart(2,'0')+'-'+year;
- const openingLabel='Opening balance '+dateLabel(21,6,fy);
- const receivedLabel='Received during year (21-06 to 20-06)';
- const closingLabel='Closing balance '+dateLabel(20,6,fy+1);
+ const openingLabel=(config.balanceOpeningLabel||'Opening balance {date}').replace(/\\{date\\}/g,dateLabel(21,6,fy));
+ const receivedLabel=(config.balanceReceivedLabel||'Received till {date}').replace(/\\{date\\}/g,dateLabel(20,6,fy+1));
+ const closingLabel=(config.balanceClosingLabel||'Closing balance {date}').replace(/^Balance on/i,'Closing balance').replace(/\\{date\\}/g,dateLabel(20,6,fy+1));
  tbl.innerHTML='<tr><th>Vaccine</th><th>'+esc(openingLabel)+'</th><th>'+esc(receivedLabel)+'</th><th>Total Received</th><th>Total Used</th><th>'+esc(closingLabel)+'</th></tr>'+
  rows.map(r=>'<tr><td><strong>'+esc(r.v)+'</strong></td><td>'+r.opening+'</td><td>'+r.rec+'</td><td>'+r.totalReceived+'</td><td>'+r.used+'</td><td class="'+(r.bal<0?'negative':'positive')+'">'+r.bal+'</td></tr>').join('')+
  '<tr><th>TOTAL</th><th>'+totalOpening+'</th><th>'+rows.reduce((a,r)=>a+r.rec,0)+'</th><th>'+totalReceived+'</th><th>'+totalUsed+'</th><th class="'+(totalBalance<0?'negative':'positive')+'">'+totalBalance+'</th></tr>';
