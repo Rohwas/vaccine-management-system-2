@@ -445,9 +445,11 @@ function saveBalanceLabels(){
  const opening=document.getElementById('balanceOpeningLabelSetting')?.value.trim();
  const received=document.getElementById('balanceReceivedLabelSetting')?.value.trim();
  const closing=document.getElementById('balanceClosingLabelSetting')?.value.trim();
+ const positions={opening:Number(document.getElementById('balanceOpeningPosition')?.value||1),prior:Number(document.getElementById('balanceReceivedPosition')?.value||2),closing:Number(document.getElementById('balanceClosingPosition')?.value||3)};
  if(!opening||!received||!closing){alert('Please complete all three labels.');return;}
- config.balanceOpeningLabel=opening;config.balanceReceivedLabel=received;config.balanceClosingLabel=closing;
- save();alert('Vaccine balance labels saved and shared with all staff accounts.');
+ if(new Set(Object.values(positions)).size!==3){alert('Choose a different position for each balance column.');return;}
+ config.balanceOpeningLabel=opening;config.balanceReceivedLabel=received;config.balanceClosingLabel=closing;config.balanceColumnOrder=positions;
+ save();renderStaffBalance();alert('Vaccine balance labels and column order saved and shared with all staff accounts.');
 }
 function setDosesUsedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesUsedOutsideWindow=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Staff can now select Doses Used on any date.':'Doses Used is restricted to the 20th and 21st again.');}
 function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
@@ -721,18 +723,19 @@ function renderStaffBalance(preferredStaff){
     let bal=opening+prior+rec-used;
     return {v,opening,prior,rec,used,bal};
   });
-  let totOpening=rows.reduce((a,r)=>a+r.opening,0);
-  let totPrior=rows.reduce((a,r)=>a+r.prior,0);
-  let totRec=rows.reduce((a,r)=>a+r.rec,0);
-  let totUsed=rows.reduce((a,r)=>a+r.used,0);
-  let totBal=rows.reduce((a,r)=>a+r.bal,0);
+  let totals={opening:rows.reduce((a,r)=>a+r.opening,0),prior:rows.reduce((a,r)=>a+r.prior,0),rec:rows.reduce((a,r)=>a+r.rec,0),used:rows.reduce((a,r)=>a+r.used,0),bal:rows.reduce((a,r)=>a+r.bal,0)};
   const dateLabel=(day,month,year)=>String(day).padStart(2,'0')+'-'+String(month).padStart(2,'0')+'-'+year;
   const openingLabel=(config.balanceOpeningLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(21,6,fy));
   const receivedLabel=(config.balanceReceivedLabel||'Received till {date}').replace(/\{date\}/g,dateLabel(30,6,fy));
   const closingLabel=(config.balanceClosingLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(21,6,fy+1));
-  tbl.innerHTML='<tr><th>Vaccine</th><th>'+esc(openingLabel)+'</th><th>'+esc(receivedLabel)+'</th><th>Total Received</th><th>Total Used</th><th>'+esc(closingLabel)+'</th></tr>'+
-    rows.map(r=>`<tr><td><strong>${esc(r.v)}</strong></td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
-    `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
+  const order=config.balanceColumnOrder||{opening:1,prior:2,closing:3};
+  const balanceColumns=[
+   {key:'opening',label:openingLabel},{key:'prior',label:receivedLabel},{key:'closing',label:closingLabel}
+  ].sort((a,b)=>(Number(order[a.key])||99)-(Number(order[b.key])||99));
+  const columns=[...balanceColumns,{key:'rec',label:'Total Received'},{key:'used',label:'Total Used'}];
+  tbl.innerHTML='<tr><th>Vaccine</th>'+columns.map(c=>'<th>'+esc(c.label)+'</th>').join('')+'</tr>'+
+    rows.map(r=>'<tr><td><strong>'+esc(r.v)+'</strong></td>'+columns.map(c=>c.key==='closing'?'<td class="'+(r.bal<0?'negative':'positive')+'">'+r.bal+'</td>':'<td>'+Number(r[c.key]||0)+'</td>').join('')+'</tr>').join('')+
+    '<tr><th>TOTAL</th>'+columns.map(c=>c.key==='closing'?'<th class="'+(totals.bal<0?'negative':'positive')+'">'+totals.bal+'</th>':'<th>'+totals[c.key]+'</th>').join('')+'</tr>';
 }
 function staffRecordDeleteAllowed(rec){
   const submittedAt=Date.parse(rec?._createdAt||'');
@@ -904,10 +907,10 @@ function renderSettings(c){
  <div class="panel settings-balance-labels"><h3>Vaccine Balance Table Labels</h3>
  <p class="muted">Only the administrator can change these labels. Use <strong>{date}</strong> where the selected financial year's date should appear. Staff can view the labels but cannot edit them.</p>
  <div class="grid">
-  <div><label>Opening balance label</label><input id="balanceOpeningLabelSetting" maxlength="80" value="${esc(config.balanceOpeningLabel||'Balance on {date}')}"></div>
-  <div><label>Receipts label</label><input id="balanceReceivedLabelSetting" maxlength="80" value="${esc(config.balanceReceivedLabel||'Received till {date}')}"></div>
-  <div><label>Closing balance label</label><input id="balanceClosingLabelSetting" maxlength="80" value="${esc(config.balanceClosingLabel||'Balance on {date}')}"></div>
- </div><div class="actions"><button type="button" class="settings-save-balance" onclick="saveBalanceLabels()">Save Balance Labels</button></div></div>
+  <div><label>Opening balance label</label><input id="balanceOpeningLabelSetting" maxlength="80" value="${esc(config.balanceOpeningLabel||'Balance on {date}')}"><label>Position among balance columns</label><select id="balanceOpeningPosition"><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option></select></div>
+  <div><label>Receipts label</label><input id="balanceReceivedLabelSetting" maxlength="80" value="${esc(config.balanceReceivedLabel||'Received till {date}')}"><label>Position among balance columns</label><select id="balanceReceivedPosition"><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option></select></div>
+  <div><label>Closing balance label</label><input id="balanceClosingLabelSetting" maxlength="80" value="${esc(config.balanceClosingLabel||'Balance on {date}')}"><label>Position among balance columns</label><select id="balanceClosingPosition"><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option></select></div>
+ </div><p class="muted">Choose a different position for each of the three balance columns. The figures and totals will move with their headings.</p><div class="actions"><button type="button" class="settings-save-balance" onclick="saveBalanceLabels()">Save Balance Labels</button></div></div>
  <div class="panel settings-create-staff"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input class="settings-username" id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
