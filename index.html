@@ -704,7 +704,7 @@ function downloadAdminInspectionReport(){
 function val(id){return document.getElementById(id).value}
 function vaccineRecordsForFY(financialYearStart){return records.filter(r=>r.date&&Number(r.date.slice(0,4))-(Number(r.date.slice(5,7))<7?1:0)===Number(financialYearStart));}
 function sumVaccineForFY(staff,vaccine,type,month,hospital,financialYearStart){return vaccineRecordsForFY(financialYearStart).filter(r=>r.staff===staff&&r.vaccine===vaccine&&r.type===type&&(!month||r.month===month)&&(!hospital||r.hospital===hospital)).reduce((n,r)=>n+(Number(r.doses)||0),0);}
-function vaccineFinancialYears(){const years=new Set([currentFinancialYearStart(),Number(config.selectedVaccineFY)||currentFinancialYearStart()]);records.forEach(r=>{if(r.date)years.add(Number(r.date.slice(0,4))-(Number(r.date.slice(5,7))<7?1:0));});return [...years].filter(Number.isFinite).sort((a,b)=>b-a);}
+function vaccineFinancialYears(){const current=currentFinancialYearStart();const recorded=records.filter(r=>r.date).map(r=>Number(r.date.slice(0,4))-(Number(r.date.slice(5,7))<7?1:0)).filter(Number.isFinite);const first=Math.min(2020,current-5,...recorded);const last=Math.max(current+10,Number(config.selectedVaccineFY)||current,...recorded);const years=[];for(let y=last;y>=first;y--)years.push(y);return years;}
 function setVaccineFinancialYear(year){if(role!=='admin')return;config.selectedVaccineFY=Number(year)||currentFinancialYearStart();save();renderAdmin();}
 function vaccineOpeningBalanceOnJune21(staff,vaccine,financialYearStart){
  const cutoff=String(financialYearStart)+'-06-22';
