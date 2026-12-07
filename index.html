@@ -889,7 +889,7 @@ function renderHospitalProfile(){
  el.classList.add('hospital-profile-theme');
  let ss=staffForHospital(h),vs=allVaccines();refreshAdminStaffAdd();
  let out='<p class="muted">Assigned staff: '+(ss.length?ss.map(esc).join(', '):'No staff assigned yet')+'</p>';
- out+=`<h3>${esc(h)} — Consolidated Vaccine Summary (${fy}–${fy+1})</h3><p class="muted">One row per vaccine. Monthly columns show received / used doses for the selected financial year. Totals include all assigned staff.</p><div class="tablewrap"><table><tr><th>Vaccine</th><th>Staff breakdown</th>${MONTHS.map((m,i)=>`<th>${m}<br><small>${i<6?fy:fy+1}</small><br><small>Received / Used</small></th>`).join('')}<th>Total Received</th><th>Total Used</th><th>Opening + Prior</th><th>Remaining</th></tr>`;
+ out+=`<h3>${esc(h)} — Consolidated Vaccine Summary (${fy}–${fy+1})</h3><p class="muted">One row per vaccine. Monthly columns show received / used doses for the selected financial year. Totals include all assigned staff.</p><div class="tablewrap"><table><tr><th>Vaccine</th><th>Staff breakdown</th>${MONTHS.map((m,i)=>`<th>${m} ${i<6?fy:fy+1}<br><small>Received / Used</small></th>`).join('')}<th>Total Received</th><th>Total Used</th><th>Opening + Prior</th><th>Remaining</th></tr>`;
  const grandReceived=Array(12).fill(0),grandUsed=Array(12).fill(0);let grandRT=0,grandUT=0,grandPrior=0,grandBalance=0;
  for(let v of vs){
   const staffBreakdown=ss.map(st=>{const rec=MONTHS.reduce((a,m)=>a+sumVaccineForFY(st,v,'received',m,h,fy),0),used=MONTHS.reduce((a,m)=>a+sumVaccineForFY(st,v,'used',m,h,fy),0);return rec||used?`${esc(st)}: ${rec} / ${used}`:''}).filter(Boolean).join('<br>')||'—';
