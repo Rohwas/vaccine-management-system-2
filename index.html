@@ -121,7 +121,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </div>
 <div class="actions"><button type="submit">Submit</button><button type="reset" class="secondary">Clear</button></div>
 </form>
-<h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Records</h3><div class="tablewrap"><table id="myAnimalVaccinations"></table></div>
+<h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Summary</h3><p class="muted">Totals are calculated from this staff member’s submissions for the selected calendar year.</p><div class="tablewrap"><table id="myAnimalVaccinationSummary"></table></div><h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Records</h3><div class="tablewrap"><table id="myAnimalVaccinations"></table></div>
 </div>
 <div id="staffInspectionArea" class="hidden">
 <h3>Inspection Entry</h3>
@@ -587,7 +587,7 @@ function updateAnimalVaccinationPeriod(){
  const raw=val('animalVacDate'),date=raw?new Date(raw+'T12:00:00'):new Date();
  if(Number.isNaN(date.getTime()))return;
  document.getElementById('animalVacYear').value=date.getFullYear();
- document.getElementById('animalVacMonth').value=date.toLocaleString('en',{month:'long'});
+ document.getElementById('animalVacMonth').value=date.toLocaleString('en',{month:'long'});if(document.getElementById('myAnimalVaccinationSummary'))renderMyAnimalVaccinationSummary();
 }
 function selectAnimalVaccinationTransaction(type,button){
  document.getElementById('animalVacTransaction').value=type;
@@ -626,11 +626,22 @@ function submitAnimalVaccination(e){
  entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();
  e.target.reset();initAnimalVaccinationForm();alert('Vaccine '+(entry.type==='received'?'receipt':'expenditure')+' submitted successfully.');
 }
+function renderMyAnimalVaccinationSummary(){
+ const table=document.getElementById('myAnimalVaccinationSummary');if(!table)return;
+ const year=Number(val('animalVacYear'))||new Date().getFullYear();
+ const hospital=val('animalVacHospital'),staff=val('animalVacStaff);
+ const mine=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&Number(r.year)===year&&r.hospital===hospital&&r.staff===staff);
+ const vaccines=[...new Set([...['HS','FM','LSD','BQ','ET','CCP','PPR','ND'],...mine.map(r=>r.vaccine).filter(Boolean)])];
+ const rows=vaccines.map(v=>{const received=mine.filter(r=>r.vaccine===v&&r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0);const used=mine.filter(r=>r.vaccine===v&&r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0);return {v,received,used,balance:received-used};});
+ table.innerHTML='<tr><th>Vaccine</th><th>Total Doses Received</th><th>Total Doses Used</th><th>Remaining Balance</th></tr>'+
+ (rows.length?rows.map(r=>'<tr><td>'+esc(r.v)+'</td><td>'+r.received+'</td><td>'+r.used+'</td><td class="'+(r.balance<0?'negative':'positive')+'">'+r.balance+'</td></tr>').join(''):'<tr><td colspan="4" class="muted" style="text-align:center">No transactions for this year.</td></tr>');
+}
 function renderMyAnimalVaccinations(){
  const table=document.getElementById('myAnimalVaccinations');if(!table)return;
  const mine=animalVaccinationRecords.filter(r=>r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff));
  table.innerHTML='<tr><th>Date</th><th>Year</th><th>Month</th><th>Hospital / CVD</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>No of Doses</th></tr>'+
  (mine.length?mine.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>'<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.year||'')+'</td><td>'+esc(r.month||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.type==='received'?'Doses Received':'Doses Used')+'</td><td>'+esc(r.vaccine||'')+'</td><td>'+esc(r.doses||0)+'</td></tr>').join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No vaccine receipt or expenditure records submitted yet.</td></tr>');
+ renderMyAnimalVaccinationSummary();
 }
 function fillInspectionStaff(selected){
  const h=val('inspectionHospital'),el=document.getElementById('inspectionStaff');
