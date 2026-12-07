@@ -629,7 +629,7 @@ function submitAnimalVaccination(e){
 function renderMyAnimalVaccinationSummary(){
  const table=document.getElementById('myAnimalVaccinationSummary');if(!table)return;
  const year=Number(val('animalVacYear'))||new Date().getFullYear();
- const hospital=val('animalVacHospital'),staff=val('animalVacStaff);
+ const hospital=val('animalVacHospital'),staff=val('animalVacStaff');
  const mine=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&Number(r.year)===year&&r.hospital===hospital&&r.staff===staff);
  const vaccines=[...new Set([...['HS','FM','LSD','BQ','ET','CCP','PPR','ND'],...mine.map(r=>r.vaccine).filter(Boolean)])];
  const rows=vaccines.map(v=>{const received=mine.filter(r=>r.vaccine===v&&r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0);const used=mine.filter(r=>r.vaccine===v&&r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0);return {v,received,used,balance:received-used};});
