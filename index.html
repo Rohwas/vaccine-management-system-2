@@ -60,6 +60,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <h2 style="text-align:center">Vaccine Management System</h2>
 <div id="homeTiles" class="home">
 <button class="tile" onclick="openModule('vaccine')"><span>💉</span>Vaccine Records</button>
+<button class="tile" onclick="openModule('vaccination')"><span>🐄</span>Vaccination</button>
 <button class="tile" onclick="openModule('diary')"><span>📔</span>Monthly Diary</button>
 <button class="tile" onclick="openModule('leaves')"><span>🗓️</span>Leave Count</button>
 <button class="tile" onclick="openModule('inspections')"><span>📋</span>Inspections</button>
@@ -100,6 +101,25 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="tablewrap" style="margin:10px 0 18px"><table id="staffBalance"></table></div>
 <div id="monthlyDiaryVaccineReport" style="margin:10px 0 18px"></div>
 <h3>My submitted records</h3><div class="tablewrap"><table id="myRecords"></table></div>
+</div>
+<div id="staffVaccinationArea" class="hidden">
+<h3>Animal Vaccination Entry</h3>
+<p class="muted">Record each animal vaccination separately. Entries are saved to the shared VMS database.</p>
+<form id="animalVaccinationForm">
+<div class="grid">
+<div><label>Hospital / CVD</label><input id="animalVacHospital" readonly></div>
+<div><label>Staff Name</label><input id="animalVacStaff" readonly></div>
+<div><label>Date of Vaccination</label><input id="animalVacDate" type="date" required></div>
+<div><label>Animal Species</label><select id="animalVacSpecies" required><option value="">Select species</option><option>Cattle</option><option>Buffalo</option><option>Sheep</option><option>Goat</option><option>Horse</option><option>Donkey</option><option>Camel</option><option>Dog</option><option>Cat</option><option>Poultry</option><option>Other</option></select></div>
+<div><label>Owner / Farmer Name</label><input id="animalVacOwner" required maxlength="120"></div>
+<div><label>Animal Tag / Identification (optional)</label><input id="animalVacTag" maxlength="80"></div>
+<div><label>Vaccine Name</label><input id="animalVacName" required maxlength="100" placeholder="Enter vaccine name"></div>
+<div><label>Number of Animals Vaccinated</label><input id="animalVacCount" type="number" min="1" step="1" required></div>
+<div><label>Batch / Lot Number (optional)</label><input id="animalVacBatch" maxlength="80"></div>
+<div class="wide"><label>Remarks (optional)</label><input id="animalVacRemarks" maxlength="300"></div>
+</div><div class="actions"><button type="submit">Save Vaccination</button><button type="reset" class="secondary">Clear</button></div>
+</form>
+<h3 style="margin-top:20px">My Vaccination Records</h3><div class="tablewrap"><table id="myAnimalVaccinations"></table></div>
 </div>
 <div id="staffInspectionArea" class="hidden">
 <h3>Inspection Entry</h3>
@@ -165,7 +185,7 @@ const SUPABASE_KEY='sb_publishable_2-87PspwaeYmULZEpE8HqQ_qKrjrZra';
 const AUTH_ENDPOINT=SUPABASE_URL+'/functions/v1/vms-auth';
 let authSession=null,currentProfile=null,requestedArea='direct';
 let leaveUpdateTimer=null;
-let cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]},settingsSnapshot=null;
+let cloudSnapshots={vaccine:[],vaccination:[],inspection:[],leave:[],diary:[]},settingsSnapshot=null;
 let cloudSyncQueue=Promise.resolve();
 
 function setCloudStatus(message,isError=false){
@@ -222,7 +242,7 @@ function cleanCloudRecord(record){
 }
 function cloudRecordSignature(record){return JSON.stringify(cleanCloudRecord(record));}
 function localHasRecords(){
- return records.length+inspectionRecords.length+leaveRecords.length+diaryRecords.length>0;
+ return records.length+animalVaccinationRecords.length+inspectionRecords.length+leaveRecords.length+diaryRecords.length>0;
 }
 function rowsToRecords(rows,kind){
  const out=[];
@@ -231,8 +251,8 @@ function rowsToRecords(rows,kind){
 }
 async function cloudLoadData(){
  setCloudStatus('Connecting to shared database…');
- const local={records:records.slice(),inspectionRecords:inspectionRecords.slice(),leaveRecords:leaveRecords.slice(),diaryRecords:diaryRecords.slice(),config:safeConfig(config)};
- const hadLocal=local.records.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length>0;
+ const local={records:records.slice(),animalVaccinationRecords:animalVaccinationRecords.slice(),inspectionRecords:inspectionRecords.slice(),leaveRecords:leaveRecords.slice(),diaryRecords:diaryRecords.slice(),config:safeConfig(config)};
+ const hadLocal=local.records.length+local.animalVaccinationRecords.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length>0;
  // Field staff only need their own submissions. Admins still load the complete
  // shared register; limiting staff queries reduces transfer and render time.
  const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+
@@ -243,33 +263,35 @@ async function cloudLoadData(){
  ]);
  const remote={
   records:rowsToRecords(rows,'vaccine'),
+  animalVaccinationRecords:rowsToRecords(rows,'vaccination'),
   inspectionRecords:rowsToRecords(rows,'inspection'),
   leaveRecords:rowsToRecords(rows,'leave'),
   diaryRecords:rowsToRecords(rows,'diary')
  };
- const remoteCount=remote.records.length+remote.inspectionRecords.length+remote.leaveRecords.length+remote.diaryRecords.length;
- const localUnmigrated=hadLocal&&['records','inspectionRecords','leaveRecords','diaryRecords'].some(k=>local[k].some(r=>!r._dbId));
+ const remoteCount=remote.records.length+remote.animalVaccinationRecords.length+remote.inspectionRecords.length+remote.leaveRecords.length+remote.diaryRecords.length;
+ const localUnmigrated=hadLocal&&['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords'].some(k=>local[k].some(r=>!r._dbId));
  let importedLocal=false;
  if(currentProfile.role==='admin'&&localUnmigrated){
   const importLocal=confirm('This browser contains older records saved only on this device. Import those records into the shared database as well? Choose Cancel to use the shared records only.');
   if(importLocal){importedLocal=true;
-   for(const k of ['records','inspectionRecords','leaveRecords','diaryRecords']){
+   for(const k of ['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords']){
     const old=local[k].filter(r=>!r._dbId);
     remote[k]=remote[k].concat(old);
    }
   }
  }
- records=remote.records;inspectionRecords=remote.inspectionRecords;leaveRecords=remote.leaveRecords;diaryRecords=remote.diaryRecords;
+ records=remote.records;animalVaccinationRecords=remote.animalVaccinationRecords;inspectionRecords=remote.inspectionRecords;leaveRecords=remote.leaveRecords;diaryRecords=remote.diaryRecords;
  invalidateVaccineTotals();
  if(settings.length)config=safeConfig(settings[0].value);
  else config=currentProfile.role==='admin'?local.config:safeConfig({});
  config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
  cloudSnapshots.vaccine=remote.records.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.vaccination=remote.animalVaccinationRecords.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.inspection=remote.inspectionRecords.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.leave=remote.leaveRecords.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.diary=remote.diaryRecords.filter(r=>r._dbId).map(r=>({...r}));
  settingsSnapshot=settings.length?JSON.stringify(safeConfig(settings[0].value)):null;
- localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));
  localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
  localStorage.setItem(CFG,JSON.stringify(config));
  // Avoid a full record-by-record sync on every login. Sync only for an actual
@@ -311,6 +333,7 @@ async function syncCloudKind(kind,array){
 async function cloudSync(){
  if(!authSession||!currentProfile)return;
  await syncCloudKind('vaccine',records);
+ await syncCloudKind('vaccination',animalVaccinationRecords);
  await syncCloudKind('inspection',inspectionRecords);
  await syncCloudKind('leave',leaveRecords);
  await syncCloudKind('diary',diaryRecords);
@@ -324,7 +347,7 @@ async function cloudSync(){
    settingsSnapshot=signature;
   }
  }
- localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
  setCloudStatus('All changes synced to shared database.');
 }
 
@@ -333,13 +356,14 @@ const STAFF=['M Iqbal','M Ilyas','M Ashraf','Manzoor Hussain','Abdur Rehman','M 
 const HOSPITAL_STAFF={'CVD 135SB':['M Zakir'],'CVD 131NB':['M Iqbal','M Ilyas'],'CVD 133NB':['M Ashraf','Manzoor Hussain'],'CVD 163NB':['M Umair','Abdur Rehman'],'CVD 129NB':['Shahid Imran'],'CVD 64SB':['M Amir']};
 const VACCINES=['HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'];
 const MONTHS=['July','August','September','October','November','December','January','February','March','April','May','June'];
-const KEY='vms_records_v1',CFG='vms_config_v1',LEAVE_KEY='vms_leave_records_v1',INSPECTION_KEY='vms_inspection_records_v1',DIARY_KEY='vms_monthly_diary_v1';
+const KEY='vms_records_v1',CFG='vms_config_v1',LEAVE_KEY='vms_leave_records_v1',INSPECTION_KEY='vms_inspection_records_v1',DIARY_KEY='vms_monthly_diary_v1',ANIMAL_VACCINATION_KEY='vms_animal_vaccinations_v1';
 function loadJSON(k,fallback){try{let v=JSON.parse(localStorage.getItem(k)||'null');return v!==null?v:fallback}catch(e){return fallback}}
 let records=loadJSON(KEY,[]);if(!Array.isArray(records))records=[];
 let config=loadJSON(CFG,{});if(!config||typeof config!=='object')config={};
 let leaveRecords=loadJSON(LEAVE_KEY,[]);if(!Array.isArray(leaveRecords))leaveRecords=[];
 let inspectionRecords=loadJSON(INSPECTION_KEY,[]);if(!Array.isArray(inspectionRecords))inspectionRecords=[];
 let diaryRecords=loadJSON(DIARY_KEY,[]);if(!Array.isArray(diaryRecords))diaryRecords=[];
+let animalVaccinationRecords=loadJSON(ANIMAL_VACCINATION_KEY,[]);if(!Array.isArray(animalVaccinationRecords))animalVaccinationRecords=[];
 delete config.staffUser;delete config.staffPin;delete config.adminUser;delete config.adminPin;
 config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
 let role=null,loggedStaff='',activeTab='received';
@@ -537,7 +561,7 @@ document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefa
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function hasStaffModulePermission(module){if(role!=='staff')return true;const p=config.staffModulePermissions?.[currentProfile?.username]||{};return p[module]===true;}
 function setStaffModulePermission(username,module,enabled,checkbox){if(role!=='admin'||!['diary','inspections'].includes(module))return;config.staffModulePermissions=config.staffModulePermissions||{};config.staffModulePermissions[username]=config.staffModulePermissions[username]||{};config.staffModulePermissions[username][module]=enabled===true;if(checkbox){const status=checkbox.parentElement.querySelector('.permission-status');if(status)status.textContent=enabled?'Allowed':'Blocked';}save();}
-function staffHomeTiles(){return '<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button>'+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button>':'')+'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>'+(hasStaffModulePermission('inspections')?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
+function staffHomeTiles(){return '<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\'vaccination\')"><span>🐄</span>Vaccination</button>'+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button>':'')+'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>'+(hasStaffModulePermission('inspections')?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
 function showStaffArea(which){
  if((which==='diary'||which==='inspection')&&!hasStaffModulePermission(which==='diary'?'diary':'inspections')){alert('The administrator has not granted access to this module.');goHome();return;}
  if(which==='leave'){
@@ -550,10 +574,33 @@ function showStaffArea(which){
  document.getElementById('staff').classList.remove('hidden');
  document.getElementById('staffVaccineArea').classList.toggle('hidden',which!=='vaccine');
  document.getElementById('staffInspectionArea').classList.toggle('hidden',which!=='inspection');
+ document.getElementById('staffVaccinationArea').classList.toggle('hidden',which!=='vaccination');
  document.getElementById('staffDiaryArea').classList.toggle('hidden',which!=='diary');
  if(which==='vaccine'){fill();renderMine();renderStaffBalance(val('staffName'));renderMonthlyDiaryVaccineReport();}
+ if(which==='vaccination'){initAnimalVaccinationForm();renderMyAnimalVaccinations();}
  if(which==='inspection'){initInspectionForm();renderMyInspections();}
  if(which==='diary'){initDiaryForm();renderMyDiary();const form=document.getElementById('diaryEntryForm');if(form&&!form.dataset.submitBound){form.addEventListener('submit',submitDiary);form.dataset.submitBound='1';}}
+}
+function initAnimalVaccinationForm(){
+ const h=currentProfile?.cvd||'',s=currentProfile?.staff_name||loggedStaff;
+ document.getElementById('animalVacHospital').value=h;
+ document.getElementById('animalVacStaff').value=s;
+ const date=document.getElementById('animalVacDate');if(!date.value)date.value=new Date().toISOString().slice(0,10);
+ const form=document.getElementById('animalVaccinationForm');
+ if(!form.dataset.bound){form.addEventListener('submit',submitAnimalVaccination);form.dataset.bound='1';}
+}
+function submitAnimalVaccination(e){
+ e.preventDefault();
+ const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),species:val('animalVacSpecies'),owner:val('animalVacOwner').trim(),tag:val('animalVacTag').trim(),vaccine:val('animalVacName').trim(),animals:Number(val('animalVacCount')),batch:val('animalVacBatch').trim(),remarks:val('animalVacRemarks').trim(),createdBy:loggedStaff};
+ if(!entry.date||!entry.species||!entry.owner||!entry.vaccine||!Number.isInteger(entry.animals)||entry.animals<1){alert('Please complete all required fields and enter a valid animal count.');return;}
+ entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();
+ e.target.reset();initAnimalVaccinationForm();alert('Vaccination record saved.');
+}
+function renderMyAnimalVaccinations(){
+ const table=document.getElementById('myAnimalVaccinations');if(!table)return;
+ const mine=animalVaccinationRecords.filter(r=>r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff));
+ table.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Species</th><th>Owner / Farmer</th><th>Animal Tag</th><th>Vaccine</th><th>Animals</th><th>Batch</th><th>Remarks</th></tr>'+
+ (mine.length?mine.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>'<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.species||'')+'</td><td>'+esc(r.owner||'')+'</td><td>'+esc(r.tag||'')+'</td><td>'+esc(r.vaccine||'')+'</td><td>'+esc(r.animals||0)+'</td><td>'+esc(r.batch||'')+'</td><td>'+esc(r.remarks||'')+'</td></tr>').join(''):'<tr><td colspan="10" style="text-align:center" class="muted">No vaccination records submitted yet.</td></tr>');
 }
 function fillInspectionStaff(selected){
  const h=val('inspectionHospital'),el=document.getElementById('inspectionStaff');
