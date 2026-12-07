@@ -360,7 +360,7 @@ function getVaccineTotals(){
  const totals=new Map();
  const add=(key,doses)=>totals.set(key,(totals.get(key)||0)+doses);
  for(const r of records){
-  const staff=r.staff||'',vaccine=r.vaccine||'',type=r.type||'',
+  const staff=r.staff||'',vaccine=r.vaccine||'',rawType=String(r.type||'').toLowerCase(),type=(rawType==='receive'?'received':rawType),
         month=r.month||'',hospital=r.hospital||'',doses=Number(r.doses)||0;
   add(JSON.stringify([staff,vaccine,type]),doses);
   add(JSON.stringify([staff,vaccine,type,month]),doses);
@@ -716,8 +716,8 @@ function renderStaffBalance(preferredStaff){
     let opening=Number(config.opening[s+'|'+v]||0);
     let prior=Number(config.receivedToDate[s+'|'+v]||0);
     let inFY=records.filter(r=>r.staff===s&&r.vaccine===v&&Number(r.date?.slice(0,4))-(Number(r.date?.slice(5,7))<7?1:0)===fy);
-    let rec=inFY.filter(r=>r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0);
-    let used=inFY.filter(r=>r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0);
+    let rec=inFY.filter(r=>['received','receive'].includes(String(r.type||'').toLowerCase())).reduce((n,r)=>n+Number(r.doses||0),0);
+    let used=inFY.filter(r=>String(r.type||'').toLowerCase()==='used').reduce((n,r)=>n+Number(r.doses||0),0);
     let bal=opening+prior+rec-used;
     return {v,opening,prior,rec,used,bal};
   });
@@ -742,10 +742,10 @@ function vaccineRecordEditorRow(r,admin=false){
  const actions='<button type="button" onclick="'+saveAction+'">Save</button><button type="button" class="danger" onclick="'+deleteAction+'">Delete</button>';
  return '<tr><td><input type="date" id="vr_date_'+id+'" value="'+esc(r.date||'')+'"></td>'+staffCells+'<td id="vr_month_'+id+'">'+esc(r.month||'')+'</td><td><strong><input id="vr_vaccine_'+id+'" value="'+esc(r.vaccine||'')+'" style="font-weight:700"></strong></td><td><select id="vr_type_'+id+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input type="number" min="1" step="1" id="vr_doses_'+id+'" value="'+(Number(r.doses)||0)+'"></td><td>'+(editable?actions:'')+'</td></tr>';
 }
+function isMyVaccineRecord(r){return !!r&&(r.createdBy===loggedStaff||!!(authSession?.user?.id&&r._createdById===authSession.user.id));}
 function saveVaccineRecordEdit(id,admin){
  const r=records.find(x=>String(x.id)===String(id));if(!r)return;
- if(!admin&&r.createdBy!==loggedStaff){alert('You can only correct your own submitted records.');return}
- if(!admin&&!staffRecordDeleteAllowed(r)){alert('The 60-minute correction period has expired. Please ask the administrator to correct this record.');return}
+ if(!admin&&!isMyVaccineRecord(r)){alert('You can only correct your own submitted records.');return}
  const date=val('vr_date_'+id),vaccine=val('vr_vaccine_'+id).trim(),type=val('vr_type_'+id),doses=Number(val('vr_doses_'+id));
  const hospital=admin?val('vr_hospital_'+id).trim():r.hospital,staff=admin?val('vr_staff_'+id).trim():r.staff;
  if(!date||!hospital||!staff||!vaccine||!['received','used'].includes(type)||!Number.isInteger(doses)||doses<1){alert('Please enter a valid date, hospital, staff name, vaccine, transaction type and positive whole number of doses.');return}
@@ -760,7 +760,7 @@ function deleteVaccineRecordAdmin(id){
  records=records.filter(x=>String(x.id)!==String(id));save();renderAdmin();
 }
 function renderMine(){
- const a=records.filter(r=>r.createdBy===loggedStaff);
+ const a=records.filter(r=>isMyVaccineRecord(r));
  const table=document.getElementById('myRecords');if(!table)return;
  table.innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>'+
  (a.length?a.map(r=>vaccineRecordEditorRow(r,false)).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
@@ -771,9 +771,8 @@ function staffRecordDeleteAllowed(rec){
   return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
 }
 function deleteMyRecord(id){
-  let rec=records.find(r=>String(r.id)===String(id)&&r.createdBy===loggedStaff);
+  let rec=records.find(r=>String(r.id)===String(id)&&isMyVaccineRecord(r));
   if(!rec)return;
-  if(!staffRecordDeleteAllowed(rec)){alert('The 60-minute deletion period has expired. Please ask the administrator to delete this record.');renderMine();return}
   if(!confirm('Delete this record? The balance will revert to the previous balance.'))return;
   records=records.filter(r=>!(String(r.id)===String(id)&&r.createdBy===loggedStaff));
   save();
