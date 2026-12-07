@@ -137,26 +137,42 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div id="monthlyDiaryVaccineReport" style="margin:10px 0 18px"></div>
 <h3>My submitted records</h3><div class="tablewrap"><table id="myRecords"></table></div>
 </div>
-<div id="staffVaccinationArea" class="hidden">
-<h3>Staff Vaccine Receipt &amp; Expenditure</h3>
-<p class="muted">Submit vaccine receipts and usage for your assigned hospital. Each entry is linked to your staff account.</p>
-<form id="animalVaccinationForm">
-<div class="grid">
-<div><label>Name of Hospital / CVD</label><input id="animalVacHospital" readonly></div>
-<div><label>Staff Specific to Hospital</label><input id="animalVacStaff" readonly></div>
-<div><label>Financial Year (21 June to 20 June)</label><input id="animalVacYear" readonly></div>
-<div><label>Month (automatically selected from date)</label><input id="animalVacMonth" readonly></div>
-<div><label>Date</label><input id="animalVacDate" type="date" required onchange="updateAnimalVaccinationPeriod()" oninput="updateAnimalVaccinationPeriod()"></div>
-<div class="wide"><label>Transaction Type</label><div class="choice-grid two" role="group" aria-label="Transaction type">
-<button type="button" class="choice transaction-choice selected" data-value="received" onclick="selectAnimalVaccinationTransaction('received',this)">＋ Doses Received</button>
-<button type="button" class="choice transaction-choice" data-value="used" onclick="selectAnimalVaccinationTransaction('used',this)">− Doses Used</button>
-</div><input id="animalVacTransaction" type="hidden" value="received" required></div>
-<div class="wide"><label>Vaccine Type</label><div id="animalVacVaccineChoices" class="choice-grid" role="group" aria-label="Vaccine type"></div><input id="animalVacVaccine" type="hidden" required></div>
-<div><label>No of Doses</label><input id="animalVacDoses" type="number" min="1" step="1" required></div>
+<div id="staffVaccinationArea" class="hidden vaccination-simple">
+<h3>Vaccination</h3>
+<p class="muted">Enter a vaccine receipt or usage below. Your hospital and staff details are added automatically.</p>
+<form id="animalVaccinationForm" class="vaccination-entry-card">
+<div class="vaccination-hidden-context" aria-hidden="true">
+<input id="animalVacHospital" readonly><input id="animalVacStaff" readonly>
+<input id="animalVacYear" readonly><input id="animalVacMonth" readonly>
 </div>
-<div class="actions"><button type="submit">Submit</button><button type="reset" class="secondary">Clear</button></div>
+<div class="grid">
+<div><label>Date</label><input id="animalVacDate" type="date" required onchange="updateAnimalVaccinationPeriod()" oninput="updateAnimalVaccinationPeriod()"></div>
+<div><label>Number of Doses</label><input id="animalVacDoses" type="number" min="1" step="1" placeholder="Enter quantity" required></div>
+<div class="wide"><label>What are you recording?</label><div class="choice-grid two" role="group" aria-label="Transaction type">
+<button type="button" class="choice transaction-choice selected" data-value="received" onclick="selectAnimalVaccinationTransaction('received',this)">＋ Received</button>
+<button type="button" class="choice transaction-choice" data-value="used" onclick="selectAnimalVaccinationTransaction('used',this)">− Used</button>
+</div><input id="animalVacTransaction" type="hidden" value="received" required></div>
+<div class="wide"><label>Choose Vaccine</label><div id="animalVacVaccineChoices" class="choice-grid" role="group" aria-label="Vaccine type"></div><input id="animalVacVaccine" type="hidden" required></div>
+</div>
+<div class="actions"><button type="submit">Save Record</button><button type="reset" class="secondary">Clear</button></div>
 </form>
-<h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Summary</h3><div class="grid" style="max-width:320px"><div><label for="myAnimalVacSummaryYear">Select Year</label><select id="myAnimalVacSummaryYear" onchange="renderMyAnimalVaccinationSummary()"></select></div></div><p class="muted">Select a year to view this staff member’s vaccine receipt and expenditure totals.</p><div class="tablewrap diary-scroll-wrap"><table id="myAnimalVaccinationSummary" class="diary-freeze-first"></table></div><div class="actions"><button type="button" onclick="toggleMyVaccinationDiary()">Monthly Diary</button></div><div id="myVaccinationDiaryPanel" class="hidden"><h3>Monthly Vaccine Expenditure Diary</h3><p class="muted" id="myVaccinationDiaryPeriodNote">Vaccine doses used from the 21st of the previous month through the 20th of the selected month.</p><div class="grid" style="max-width:640px"><div><label for="myAnimalVacDiaryYear">Financial Year</label><select id="myAnimalVacDiaryYear" onchange="renderMyAnimalVaccinationDiary()"></select></div><div><label for="myAnimalVacDiaryMonth">Diary Month</label><select id="myAnimalVacDiaryMonth" onchange="renderMyAnimalVaccinationDiary()"></select></div></div><div class="tablewrap diary-scroll-wrap"><table id="myAnimalVaccinationDiary" class="diary-freeze-first"></table></div></div><h3 style="margin-top:20px">My Vaccine Receipt &amp; Expenditure Records</h3><div class="tablewrap"><table id="myAnimalVaccinations"></table></div>
+<details class="vaccination-section">
+<summary>Vaccine Summary</summary>
+<div class="grid" style="max-width:320px;margin-top:12px"><div><label for="myAnimalVacSummaryYear">Financial Year</label><select id="myAnimalVacSummaryYear" onchange="renderMyAnimalVaccinationSummary()"></select></div></div>
+<div class="tablewrap diary-scroll-wrap"><table id="myAnimalVaccinationSummary" class="diary-freeze-first"></table></div>
+</details>
+<details class="vaccination-section">
+<summary>Monthly Vaccine Diary</summary>
+<div id="myVaccinationDiaryPanel">
+<p class="muted" id="myVaccinationDiaryPeriodNote">Vaccine doses used from the 21st of the previous month through the 20th of the selected month.</p>
+<div class="grid" style="max-width:640px"><div><label for="myAnimalVacDiaryYear">Financial Year</label><select id="myAnimalVacDiaryYear" onchange="renderMyAnimalVaccinationDiary()"></select></div><div><label for="myAnimalVacDiaryMonth">Month</label><select id="myAnimalVacDiaryMonth" onchange="renderMyAnimalVaccinationDiary()"></select></div></div>
+<div class="tablewrap diary-scroll-wrap"><table id="myAnimalVaccinationDiary" class="diary-freeze-first"></table></div>
+</div>
+</details>
+<details class="vaccination-section">
+<summary>My Saved Records</summary>
+<div class="tablewrap"><table id="myAnimalVaccinations"></table></div>
+</details>
 </div>
 <div id="staffInspectionArea" class="hidden">
 <h3>Inspection Entry</h3>
@@ -1486,7 +1502,7 @@ function renderLeaveAdmin(c){
  c.innerHTML=`<h3>Leave Count Summary</h3><p class="muted">Annual entitlement: 25 days. Pending and approved leave applications count against the balance; disapproved or deleted applications restore the balance.</p><div class="actions"><button class="leave-lilac-button" onclick="downloadLeaveSummaryWord()">Print Leave Summary</button></div><div class="tablewrap"><table class="leave-summary-table"><tr><th>CVD / Hospital</th><th>Name of Staff</th><th>Total Leaves</th><th>Availed / Reserved</th><th>Remaining Balance</th></tr>${rows.map(r=>`<tr><td class="leave-hospital-cell">${esc(r.hospital)}</td><td>${esc(r.st)}</td><td>25</td><td>${r.av}</td><td class="${r.rem<0?'negative':'positive'}">${r.rem}</td></tr>`).join('')}</table></div><h3 style="margin-top:20px">Leave Applications — Approval / Instructions / Edit / Delete</h3><div class="tablewrap"><table class="leave-approval-table"><tr><th>CVD</th><th>Staff</th><th>Start</th><th>End</th><th>Days</th><th>Reason</th><th>Status</th><th>Admin Instructions</th><th>Actions</th></tr>${leaveRecords.length?leaveRecords.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td><select id="leaveStatus_${esc(r.id)}"><option ${(r.status||'Pending')==='Pending'?'selected':''}>Pending</option><option ${r.status==='Approved'?'selected':''}>Approved</option><option ${r.status==='Disapproved'?'selected':''}>Disapproved</option></select></td><td><input id="leaveInstruction_${esc(r.id)}" value="${esc(r.adminInstruction||'')}" placeholder="Instruction for staff"></td><td><button class="leave-cadet-button" onclick="saveLeaveAdmin('${esc(r.id)}')">Save</button><button class="leave-cadet-button" onclick="editLeave('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteLeave('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center">No leave applications yet.</td></tr>'}</table></div><div class="actions"><button class="leave-cadet-button" onclick="saveLeaveData()">Save Leave Data</button><button class="leave-cadet-button" onclick="downloadLeaveApplicationsWord()">Print</button></div>`;
 }
 function downloadWordTable(filename,title,table){
- const html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif}h2{text-align:center;color:#333}table{border-collapse:collapse;width:100%}th,td{border:1px solid #555;padding:7px;text-align:left}th{background:#b7a1c9;color:#fff;font-weight:bold}</style></head><body><h2>'+title+'</h2>'+table+'</body></html>';
+ const html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif}h2{text-align:center;color:#333}table{border-collapse:collapse;width:100%}th,td{border:1px solid #555;padding:7px;text-align:left}th{background:#b7a1c9;color:#fff;font-weight:bold}\n/* Simplified staff vaccination page */\n.vaccination-entry-card{background:#fff;border:1px solid #eadde2;border-radius:14px;padding:14px;margin:12px 0 18px;box-shadow:0 2px 8px rgba(60,20,35,.05)}\n.vaccination-hidden-context{display:none!important}\n.vaccination-section{background:#fff;border:1px solid #eadde2;border-radius:10px;margin:10px 0;padding:12px}\n.vaccination-section>summary{font-weight:700;color:#65152f;cursor:pointer;list-style:none}\n.vaccination-section>summary::-webkit-details-marker{display:none}\n.vaccination-section>summary:after{content:'＋';float:right;color:#65152f}\n.vaccination-section[open]>summary:after{content:'−'}\n.vaccination-simple .actions button[type=submit]{min-width:140px}\n</style></head><body><h2>'+title+'</h2>'+table+'</body></html>';
  const blob=new Blob(['\\ufeff',html],{type:'application/msword;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=filename+'.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
