@@ -703,7 +703,7 @@ function downloadAdminInspectionReport(){
 function val(id){return document.getElementById(id).value}
 function vaccineOpeningBalanceOnJune21(staff,vaccine,financialYearStart){
  const cutoff=String(financialYearStart)+'-06-22';
- const base=Number(config.opening[staff+'|'+vaccine]||0)+Number(config.receivedToDate[staff+'|'+vaccine]||0);
+ const base=Number(config.opening[staff+'|'+vaccine]||0);
  const priorTransactions=records.filter(r=>r.staff===staff&&r.vaccine===vaccine&&r.date&&r.date<cutoff)
   .reduce((n,r)=>n+(r.type==='received'?1:-1)*(Number(r.doses)||0),0);
  return base+priorTransactions;
@@ -724,12 +724,13 @@ function renderStaffBalance(preferredStaff){
     let inFY=records.filter(r=>r.staff===s&&r.vaccine===v&&Number(r.date?.slice(0,4))-(Number(r.date?.slice(5,7))<7?1:0)===fy);
     let rec=inFY.filter(r=>r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0);
     let used=inFY.filter(r=>r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0);
-    let bal=opening+rec-used;
-    return {v,opening,prior,rec,used,bal};
+    let totalReceived=opening+prior;
+    let bal=totalReceived+rec-used;
+    return {v,opening,prior,totalReceived,rec,used,bal};
   });
   let totOpening=rows.reduce((a,r)=>a+r.opening,0);
   let totPrior=rows.reduce((a,r)=>a+r.prior,0);
-  let totRec=rows.reduce((a,r)=>a+r.rec,0);
+  let totRec=rows.reduce((a,r)=>a+r.totalReceived,0);
   let totUsed=rows.reduce((a,r)=>a+r.used,0);
   let totBal=rows.reduce((a,r)=>a+r.bal,0);
   const dateLabel=(day,month,year)=>String(day).padStart(2,'0')+'-'+String(month).padStart(2,'0')+'-'+year;
@@ -737,7 +738,7 @@ function renderStaffBalance(preferredStaff){
   const receivedLabel=(config.balanceReceivedLabel||'Received till {date}').replace(/\{date\}/g,dateLabel(30,6,fy));
   const closingLabel=(config.balanceClosingLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(21,6,fy+1));
   tbl.innerHTML='<tr><th>Vaccine</th><th>'+esc(openingLabel)+'</th><th>'+esc(receivedLabel)+'</th><th>Total Received</th><th>Total Used</th><th>'+esc(closingLabel)+'</th></tr>'+
-    rows.map(r=>`<tr><td><strong>${esc(r.v)}</strong></td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
+    rows.map(r=>`<tr><td><strong>${esc(r.v)}</strong></td><td>${r.opening}</td><td>${r.prior}</td><td>${r.totalReceived}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
     `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
 }
 function staffRecordDeleteAllowed(rec){
