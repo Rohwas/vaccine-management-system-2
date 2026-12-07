@@ -702,6 +702,8 @@ function renderMyAnimalVaccinationSummary(){
  const previous=Number(yearSelect?.value);
  if(yearSelect){yearSelect.innerHTML=years.map(y=>'<option value="'+y+'">21 June '+y+' – 20 June '+(y+1)+'</option>').join('');yearSelect.value=years.includes(previous)?String(previous):String(years[0]);}
  const year=Number(yearSelect?.value)||currentYear;
+ const diaryYearSelect=document.getElementById('myAnimalVacDiaryYear');
+ if(diaryYearSelect&&years.includes(year)&&Number(diaryYearSelect.value)!==year){diaryYearSelect.value=String(year);}
  const start=new Date(year,5,21,0,0,0),end=new Date(year+1,5,21,0,0,0),julyStart=new Date(year,6,1,0,0,0);
  const dated=ownRecords.map(r=>({...r,_date:r.date?new Date(r.date+'T12:00:00'):null})).filter(r=>r._date&&!Number.isNaN(r._date.getTime()));
  const before=dated.filter(r=>r._date<start);
