@@ -765,13 +765,26 @@ function renderMyAnimalVaccinations(){
  (mine.length?mine.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>{const canDelete=staffRecordDeleteAllowed(r);return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.year||'')+'</td><td>'+esc(r.month||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.type==='received'?'Doses Received':'Doses Used')+'</td><td><strong>'+esc(r.vaccine||'')+'</strong></td><td>'+esc(r.doses||0)+'</td><td>'+(canDelete?'<button type="button" class="danger" onclick="deleteMyAnimalVaccination('+JSON.stringify(String(r.id))+')">Delete</button>':'<span class="muted">Admin only</span>')+'</td></tr>'}).join(''):'<tr><td colspan="9" style="text-align:center" class="muted">No vaccine receipt or expenditure records submitted yet.</td></tr>');
  renderMyAnimalVaccinationSummary();
 }
-function deleteMyAnimalVaccination(id){
- const rec=animalVaccinationRecords.find(r=>String(r.id)===String(id)&&(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff)));
- if(!rec){alert('Record not found under your account.');return;}
+async function deleteMyAnimalVaccination(id){
+ const recordId=String(id);
+ const rec=animalVaccinationRecords.find(r=>String(r.id)===recordId&&(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff)));
+ if(!rec){alert('Record not found under your account. Refresh the page and try again.');return;}
  if(!staffRecordDeleteAllowed(rec)){alert('The 60-minute correction period has expired. Please contact the administrator.');return;}
  if(!confirm('Delete this entry? The vaccine balance and diary totals will be recalculated.'))return;
- animalVaccinationRecords=animalVaccinationRecords.filter(r=>String(r.id)!==String(id));
- save();renderMyAnimalVaccinations();renderMyAnimalVaccinationSummary();renderMyAnimalVaccinationDiary();
+ const previous=animalVaccinationRecords;
+ animalVaccinationRecords=previous.filter(r=>String(r.id)!==recordId);
+ localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+ renderMyAnimalVaccinations();renderMyAnimalVaccinationDiary();
+ try{
+  await cloudSync();
+  renderMyAnimalVaccinationSummary();
+  alert('Vaccination record deleted successfully.');
+ }catch(error){
+  animalVaccinationRecords=previous;
+  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+  renderMyAnimalVaccinations();renderMyAnimalVaccinationDiary();
+  alert('The record could not be deleted from the shared database: '+(error?.message||'Please try again or contact the administrator.'));
+ }
 }
 function renderAdminAnimalVaccinations(container){
  const rows=animalVaccinationRecords.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -1002,7 +1015,7 @@ function renderMine(){
 }
 setInterval(()=>{if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))renderMine()},60000);
 function staffRecordDeleteAllowed(rec){
-  const submittedAt=Date.parse(rec?._createdAt||'');
+  const submittedAt=Date.parse(rec?._createdAt||rec?.created_at||'');
   return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
 }
 function deleteMyRecord(id){
