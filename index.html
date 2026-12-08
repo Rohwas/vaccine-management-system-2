@@ -286,6 +286,26 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #staff #staffVaccinationArea #animalVacDoses{
  background-color:#f8c8dc!important;color:#432536!important;border-color:#e5a9c4!important;font-weight:800!important;
 }
+
+/* Latest Field Staff vaccine display refinements */
+#staff #staffVaccinationArea #animalVacVaccineChoices button.choice,
+#staff #staffVaccinationArea #animalVacVaccineChoices button.choice:not(.selected),
+#staff #staffVaccinationArea #animalVacVaccineChoices button.choice:hover,
+#staff #staffVaccinationArea #animalVacVaccineChoices button.choice:focus{
+ background:#fff!important;color:#263238!important;border:1px solid #cbd5e1!important;
+}
+#staff #staffVaccinationArea #animalVacVaccineChoices button.choice.selected,
+#staff #staffVaccinationArea #animalVacVaccineChoices button.choice[aria-pressed="true"]{
+ background:#50c878!important;color:#123b25!important;border:1px solid #279b55!important;
+}
+#staff #staffVaccinationArea #myAnimalVaccinations th,
+#staff #staffVaccinationArea #myAnimalVaccinations td{
+ font-weight:800!important;
+}
+#staff #staffVaccinationArea #myAnimalVacSummaryYear{
+ background:#722f37!important;color:#fff!important;border:1px solid #55212a!important;
+ font-weight:800!important;
+}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
