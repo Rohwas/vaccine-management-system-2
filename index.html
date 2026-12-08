@@ -339,8 +339,20 @@ async function cloudLoadData(){
   if(importLocal){importedLocal=true;
    for(const k of ['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords']){
     const old=local[k].filter(r=>!r._dbId);
-    remote[k]=remote[k].concat(old);
+    const known=new Set(remote[k].map(r=>String(r.id)));
+    remote[k]=remote[k].concat(old.filter(r=>!known.has(String(r.id))));
    }
+  }
+ }else if(currentProfile.role==='staff'&&localUnmigrated){
+  // Preserve this staff member's unsynced device entries instead of replacing
+  // them with the server response during login/refresh.
+  for(const k of ['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords']){
+   const ownLocal=local[k].filter(r=>!r._dbId&&
+    (r.createdBy===loggedStaff||r.staff===currentProfile.staff_name||r.staffName===currentProfile.staff_name)&&
+    (!((r.hospital||r.cvd)&&currentProfile.cvd)||((r.hospital||r.cvd)===currentProfile.cvd)));
+   const known=new Set(remote[k].map(r=>String(r.id)));
+   const missing=ownLocal.filter(r=>!known.has(String(r.id)));
+   if(missing.length){remote[k]=remote[k].concat(missing);importedLocal=true;}
   }
  }
  records=remote.records;animalVaccinationRecords=remote.animalVaccinationRecords;inspectionRecords=remote.inspectionRecords;leaveRecords=remote.leaveRecords;diaryRecords=remote.diaryRecords;
@@ -359,8 +371,11 @@ async function cloudLoadData(){
  localStorage.setItem(CFG,JSON.stringify(config));
  // Avoid a full record-by-record sync on every login. Sync only for an actual
  // local-data import or when the shared settings row has not been created yet.
- if(currentProfile.role==='admin'&&(importedLocal||!settings.length))await cloudSync();
- setCloudStatus('Connected · shared records loaded ('+remoteCount+' records).');
+ if(importedLocal||(currentProfile.role==='admin'&&!settings.length)){
+  try{await cloudSync();}
+  catch(syncError){console.error(syncError);setCloudStatus('Some device-saved records are still waiting to sync: '+(syncError.message||'database error'),true);}
+ }
+ setCloudStatus(importedLocal?'Connected · recovered device records and syncing.':'Connected · shared records loaded ('+remoteCount+' records).');
 }
 async function syncCloudKind(kind,array){
  const previous=cloudSnapshots[kind]||[];
@@ -458,7 +473,7 @@ function getVaccineTotals(){
 }
 function save(){
  invalidateVaccineTotals();
- localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
  localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
  if(authSession&&currentProfile){cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync()).catch(err=>{console.error(err);setCloudStatus(err.message||'Could not sync changes.',true);});}
 }
