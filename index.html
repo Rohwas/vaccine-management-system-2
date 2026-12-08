@@ -5,6 +5,8 @@
 <title>Vaccine Management System</title>
 <meta name="description" content="Vaccine Management System for field staff and administrators.">
 <meta name="theme-color" content="#650d25">
+<link rel="preconnect" href="https://ivbxspfsffwppjvffsqk.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="//ivbxspfsffwppjvffsqk.supabase.co">
 <link rel="icon" type="image/svg+xml" href="/vms-icon.svg">
 <link rel="apple-touch-icon" href="/vms-icon.svg">
 <link rel="manifest" href="/manifest.json">
@@ -2175,7 +2177,7 @@ function renderMyLeaves(){
  (a.length?a.map(r=>{const balance=25-leaveUsed(r.staff);return `<tr><td>${esc(r.start)} – ${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td>${esc(r.status||'Pending')}</td><td>${esc(r.adminInstruction||'—')}</td><td>${balance}</td><td>${staffCanDeleteLeave(r)?`<button class="danger" onclick="deleteMyLeave('${esc(r.id)}')">Delete</button>`:'Locked'}</td></tr>`}).join(''):'<tr><td colspan="7" class="muted">No applications yet.</td></tr>');
 }
 async function refreshStaffLeaveUpdates(){
- if(role!=='staff'||!authSession||!currentProfile)return;
+ if(role!=='staff'||!authSession||!currentProfile||document.visibilityState!=='visible')return;
  try{
   // Poll only this staff member's leave applications, not every user's.
   const rows=await cloudRequest('/rest/v1/vms_records?select=id,kind,data,created_by,created_at&kind=eq.leave&created_by=eq.'+encodeURIComponent(authSession.user.id)+'&order=created_at.asc');
@@ -2303,7 +2305,11 @@ async function initializeVmsSession(){
 initializeVmsSession();
 </script><script>
 if('serviceWorker' in navigator){
- window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+ const registerVmsWorker=()=>navigator.serviceWorker.register('/sw.js').catch(()=>{});
+ window.addEventListener('load',()=>{
+  if('requestIdleCallback' in window)requestIdleCallback(registerVmsWorker,{timeout:2500});
+  else setTimeout(registerVmsWorker,1200);
+ },{once:true});
 }
 </script>
 </body></html>
