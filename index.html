@@ -808,7 +808,7 @@ function renderAdminAnimalVaccinations(container){
 }
 function saveAdminAnimalVaccination(id){
  const r=animalVaccinationRecords.find(x=>String(x.id)===String(id));if(!r)return;
- const date=val('av_date_'+id),hospital=val('av_hospital_'+id).trim(),staff=val('av_staff_'+id).trim(),type=val('av_type_'+id),vaccine=val('av_vaccine_'+id).trim(),doses=Number(val('av_doses_'+id));
+ const date=val('av_date_'+id),hospital=(val('av_hospital_'+id).trim()||val('profileHospital').trim()),staff=val('av_staff_'+id).trim(),type=val('av_type_'+id),vaccine=val('av_vaccine_'+id).trim(),doses=Number(val('av_doses_'+id));
  if(!date||!hospital||!staff||!['received','used'].includes(type)||!vaccine||!Number.isInteger(doses)||doses<1){alert('Enter a valid date, hospital, staff, transaction, vaccine and positive dose count.');return;}
  Object.assign(r,{date,year:animalVaccinationFinancialYear(new Date(date+'T12:00:00')),month:new Date(date+'T12:00:00').toLocaleString('en',{month:'long'}),hospital,staff,type,vaccine,doses});
  save();if(activeTab==='hospitals')renderHospitalProfile();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));alert('Vaccination entry saved.');
