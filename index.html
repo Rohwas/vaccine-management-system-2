@@ -311,6 +311,42 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #staff #staffVaccinationArea #myAnimalVaccinations tr:first-child th{
  background:#36454f!important;color:#fff!important;font-weight:900!important;
 }
+
+/* Monthly Diary Entry requested palette */
+#staff #staffDiaryArea select#diaryStaffYear{
+ background:#6f2da8!important;color:#fff!important;border-color:#552080!important;font-weight:800!important;
+}
+#staff #staffDiaryArea select#diaryMonth{
+ background:#f08080!important;color:#442020!important;border-color:#d96666!important;font-weight:800!important;
+}
+#staff #staffDiaryArea select#diaryHospital{
+ background:#008080!important;color:#fff!important;border-color:#006666!important;font-weight:800!important;
+}
+#staff #staffDiaryArea .diary-simple-table thead th{
+ background:#dc143c!important;color:#fff!important;font-weight:900!important;
+}
+#staff #staffDiaryArea .diary-simple-table tbody td:first-child{
+ background:#4b0082!important;color:#fff!important;font-weight:800!important;
+}
+#staff #staffDiaryArea #diaryEntryForm .actions button[type="submit"]{
+ background:#b38b6d!important;color:#fff!important;border-color:#8f6d55!important;font-weight:900!important;
+}
+/* Monthly Diary > Manage Submitted Entries */
+#staff #staffDiaryArea .diary-manage-table thead th{
+ background:#c8a2c8!important;color:#302038!important;font-weight:900!important;
+}
+#staff #staffDiaryArea .diary-manage-table tbody td:nth-child(1){
+ background:#c2b280!important;color:#302b1b!important;font-weight:700!important;
+}
+#staff #staffDiaryArea .diary-manage-table tbody td:nth-child(2){
+ background:#96a8a1!important;color:#26332e!important;font-weight:700!important;
+}
+#staff #staffDiaryArea .diary-manage-table tbody td:nth-child(3){
+ background:#98ff98!important;color:#183b18!important;font-weight:700!important;
+}
+#staff #staffDiaryArea .diary-manage-table tbody td:nth-child(4){
+ background:#708090!important;color:#fff!important;font-weight:700!important;
+}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
@@ -1638,7 +1674,7 @@ function renderMyDiary(){
   }).join('')+'<th>'+categoryTotals[index]+'</th></tr>').join('');
   return '<div class="tablewrap diary-scroll-wrap"><table class="diary-freeze-first"><colgroup><col style="width:190px">'+months.map(()=>'<col style="width:105px">').join('')+'<col style="width:110px"></colgroup><thead><tr><th>Category</th>'+months.map(m=>'<th>'+m+'</th>').join('')+'<th>Grand Total</th></tr></thead><tbody>'+body+'<tr><th>Grand Total</th>'+monthTotals.map(n=>'<th>'+n+'</th>').join('')+'<th>'+grandTotal+'</th></tr></tbody></table></div>';
  }).join('')+
- '<h4 style="margin-top:18px">Manage submitted entries</h4><div class="tablewrap"><table><thead><tr><th>Hospital</th><th>Financial Year</th><th>Month</th><th>Actions</th></tr></thead><tbody>'+
+ '<h4 style="margin-top:18px">Manage submitted entries</h4><div class="tablewrap"><table class="diary-manage-table"><thead><tr><th>Hospital</th><th>Financial Year</th><th>Month</th><th>Actions</th></tr></thead><tbody>'+
  rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${esc(r.month)}</td><td>${diaryStaffDeleteAllowed(r)?`<button type="button" class="danger" onclick="deleteDiary('${esc(r.id)}')">Delete</button>`:'<span class="muted">2-hour deletion period expired — Admin assistance required</span>'}</td></tr>`).join('')+
  '</tbody></table></div>';
 }
