@@ -1,10 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vaccine Management System</title>
 <meta name="description" content="Vaccine Management System for field staff and administrators.">
 <meta name="theme-color" content="#650d25">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="light">
 <link rel="preconnect" href="https://ivbxspfsffwppjvffsqk.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="//ivbxspfsffwppjvffsqk.supabase.co">
 <link rel="icon" type="image/svg+xml" href="/vms-icon.svg">
@@ -598,6 +602,36 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #staff .topbar button[onclick="logout()"],#leave .topbar button[onclick="logout()"]{background:#dc2626!important;color:#fff!important;border:1px solid #a91b1b!important}
 #staff #staffBadge,#leave #leaveBadge{background:#808000!important;color:#fff!important;font-weight:900!important;border:1px solid #626200!important}
 #staff #staffName{background:#f0f1d8!important;color:#596000!important;font-weight:900!important;border:2px solid #808000!important}
+
+/* Modern Android and small-screen support */
+html{min-height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:12px}
+body{min-height:100vh;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px);overscroll-behavior-y:contain}
+button,.tile,select,input{touch-action:manipulation}
+button,.tile{min-height:44px}
+input,select,textarea{font-size:16px!important}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tile:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+@media(max-width:700px){
+ header{padding:16px 12px}
+ main{margin:12px auto;padding-left:10px;padding-right:10px}
+ .panel{padding:12px;margin:10px 0;border-radius:10px}
+ .home{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+ .tile{padding:18px 8px;font-size:16px;overflow-wrap:anywhere}
+ .tile span{font-size:32px}
+ .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}
+ .topbar{align-items:stretch}
+ .topbar button{flex:1}
+ .actions button{flex:1 1 auto}
+ .tablewrap,.diary-scroll-wrap{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ table{font-size:12px}
+ th,td{padding:6px 7px}
+}
+@media(max-width:360px){
+ .home{grid-template-columns:1fr}
+ header h1{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
