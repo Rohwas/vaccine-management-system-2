@@ -122,7 +122,11 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </section>
 <section id="staff" class="panel hidden">
 <div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
-<div id="staffVaccineArea">
+
+<div id="staffVaccinationArea" class="hidden vaccination-simple">
+<h3>Vaccination</h3>
+<p class="muted">Enter a vaccine receipt or usage below. Your hospital and staff details are added automatically.</p>
+<details class="vaccination-section"><summary>Vaccine Records, Receipts & Balance</summary><div id="staffVaccineArea">
 <form id="entryForm">
 <div class="grid">
 <div><label>Hospital / CVD</label><select id="hospital"></select></div>
@@ -146,10 +150,7 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="tablewrap" style="margin:10px 0 18px"><table id="staffBalance"></table></div>
 <div id="monthlyDiaryVaccineReport" style="margin:10px 0 18px"></div>
 <h3>My submitted records</h3><div class="tablewrap"><table id="myRecords"></table></div>
-</div>
-<div id="staffVaccinationArea" class="hidden vaccination-simple">
-<h3>Vaccination</h3>
-<p class="muted">Enter a vaccine receipt or usage below. Your hospital and staff details are added automatically.</p>
+</div></details>
 <form id="animalVaccinationForm" class="vaccination-entry-card">
 <div class="vaccination-hidden-context" aria-hidden="true">
 <input id="animalVacHospital" readonly><input id="animalVacStaff" readonly>
@@ -641,7 +642,7 @@ document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefa
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function hasStaffModulePermission(module){if(role!=='staff')return true;const p=config.staffModulePermissions?.[currentProfile?.username]||{};return p[module]===true;}
 function setStaffModulePermission(username,module,enabled,checkbox){if(role!=='admin'||!['diary','inspections'].includes(module))return;config.staffModulePermissions=config.staffModulePermissions||{};config.staffModulePermissions[username]=config.staffModulePermissions[username]||{};config.staffModulePermissions[username][module]=enabled===true;if(checkbox){const status=checkbox.parentElement.querySelector('.permission-status');if(status)status.textContent=enabled?'Allowed':'Blocked';}save();}
-function staffHomeTiles(){return '<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\'vaccination\')"><span>🐄</span>Vaccination</button>'+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button>':'')+'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>'+(hasStaffModulePermission('inspections')?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
+function staffHomeTiles(){return '<button class="tile" onclick="openModule(\'vaccination\')"><span>💉</span>Vaccination</button>'+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button>':'')+'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>'+(hasStaffModulePermission('inspections')?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
 function showStaffArea(which){
  if((which==='diary'||which==='inspection')&&!hasStaffModulePermission(which==='diary'?'diary':'inspections')){alert('The administrator has not granted access to this module.');goHome();return;}
  if(which==='leave'){
@@ -652,12 +653,11 @@ function showStaffArea(which){
  }
  document.getElementById('leave').classList.add('hidden');
  document.getElementById('staff').classList.remove('hidden');
- document.getElementById('staffVaccineArea').classList.toggle('hidden',which!=='vaccine');
  document.getElementById('staffInspectionArea').classList.toggle('hidden',which!=='inspection');
  document.getElementById('staffVaccinationArea').classList.toggle('hidden',which!=='vaccination');
  document.getElementById('staffDiaryArea').classList.toggle('hidden',which!=='diary');
- if(which==='vaccine'){fill();renderMine();renderStaffBalance(val('staffName'));renderMonthlyDiaryVaccineReport();}
- if(which==='vaccination'){initAnimalVaccinationForm();renderMyAnimalVaccinations();}
+ if(which==='vaccine')which='vaccination';
+ if(which==='vaccination'){fill();renderMine();renderStaffBalance(val('staffName'));renderMonthlyDiaryVaccineReport();initAnimalVaccinationForm();renderMyAnimalVaccinations();}
  if(which==='inspection'){initInspectionForm();renderMyInspections();}
  if(which==='diary'){initDiaryForm();renderMyDiary();const form=document.getElementById('diaryEntryForm');if(form&&!form.dataset.submitBound){form.addEventListener('submit',submitDiary);form.dataset.submitBound='1';}}
 }
