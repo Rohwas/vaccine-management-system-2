@@ -1321,7 +1321,7 @@ function downloadInspectionNotice(id){
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
  const isAdmin=currentProfile?.role==='admin';
  const isOwner=currentProfile?.role==='staff'&&r.createdBy===loggedStaff;
- if(!isAdmin&&!(isOwner&&r.letterApproved===true)){alert('This Word letter is available only after administrator permission.');return;}
+ if(!isAdmin&&!(isOwner&&inspectionLetterApprovalActive(r))){alert('Administrator approval is required. Letter download approval is valid for 5 minutes only.');return;}
  const incomplete=Object.entries(r.registers||{}).filter(([,v])=>String(v).toLowerCase()==='no').map(([name])=>name);
  if(String(r.refrigeratorOperational||'').toLowerCase()==='no')incomplete.unshift('Refrigerator Operational');
  if(!incomplete.length){alert('There are no No selections in this inspection.');return;}
@@ -1347,7 +1347,7 @@ function renderMyInspections(){
  const t=document.getElementById('myInspections');if(!t)return;
  const a=inspectionRecords.filter(r=>r.createdBy===loggedStaff);
  t.innerHTML='<tr><th>Date</th><th>Hospital</th><th>Cleanliness</th><th>Register Status</th><th>Action</th></tr>'+
- (a.length?a.map(r=>{const submitted=Date.parse(r.submittedAt||'');const canDelete=Number.isFinite(submitted)&&Date.now()-submitted<60*60*1000;const statuses=Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>');const download=r.letterApproved===true?`<button class="inspection-letter-download" onclick="downloadInspectionNotice('${esc(r.id)}')">Download Letter</button>`:'';const remove=canDelete?`<button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button>`:'Locked';return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.cleanliness)}</td><td>${statuses||'—'}</td><td>${download}${download&&canDelete?' ':''}${remove}</td></tr>`}).join(''):'<tr><td colspan="5" class="muted">No inspections submitted.</td></tr>');
+ (a.length?a.map(r=>{const submitted=Date.parse(r.submittedAt||'');const canDelete=Number.isFinite(submitted)&&Date.now()-submitted<60*60*1000;const statuses=Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>');const download=inspectionLetterApprovalActive(r)?`<button class="inspection-letter-download" onclick="downloadInspectionNotice('${esc(r.id)}')">Download Letter</button>`:'';const remove=canDelete?`<button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button>`:'Locked';return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.cleanliness)}</td><td>${statuses||'—'}</td><td>${download}${download&&canDelete?' ':''}${remove}</td></tr>`}).join(''):'<tr><td colspan="5" class="muted">No inspections submitted.</td></tr>');
 }
 function editInspection(id){
  alert('Only the administrator can edit inspections.');return;
@@ -1377,7 +1377,8 @@ function renderAdminInspections(){
   const statuses=Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>');
   const missing=Object.entries(r.registers||{}).filter(([,v])=>String(v).toLowerCase()==='no').map(([k])=>k);
   if(String(r.refrigeratorOperational||'').toLowerCase()==='no')missing.unshift('Refrigerator Operational');
-  const letter=missing.length?(r.letterApproved===true?`<button onclick="downloadInspectionNotice('${esc(r.id)}')">Download Letter</button>`:`<button onclick="setInspectionLetterPermission('${esc(r.id)}',true)">Approve Letter</button>`):'';
+  const letterActive=inspectionLetterApprovalActive(r);
+  const letter=missing.length?(letterActive?`<button onclick="downloadInspectionNotice('${esc(r.id)}')">Download Letter</button>`:`<button onclick="setInspectionLetterPermission('${esc(r.id)}',true)">Approve Letter</button>`):'';
   return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${statuses||'—'}</td><td><button class="inspection-edit-button" data-record-id="${esc(r.id)}" onclick="editInspectionAdmin(this.dataset.recordId)">Edit</button>${letter}<button class="danger" onclick="deleteInspectionAdmin('${esc(r.id)}')">Delete</button></td></tr>`;
  }).join('')||'<tr><td colspan="6" class="muted">No inspection records found.</td></tr>';
  el.innerHTML=html+'</tbody></table></div>';
@@ -1403,10 +1404,16 @@ async function saveInspectionAdmin(id){
  catch(error){Object.assign(r,previous);save();renderAdminInspections();setCloudStatus(error?.message||'Inspection changes could not be saved.',true);alert('Inspection changes could not be saved: '+(error?.message||'Please try again.'));}
 }
 function deleteInspectionAdmin(id){if(!confirm('Delete this inspection record?'))return;inspectionRecords=inspectionRecords.filter(r=>String(r.id)!==String(id));save();renderAdminInspections();}
+function inspectionLetterApprovalActive(r){
+ const approvedAt=Date.parse(r?.letterApprovedAt||'');
+ return r?.letterApproved===true&&Number.isFinite(approvedAt)&&Date.now()-approvedAt<5*60*1000&&Date.now()>=approvedAt;
+}
 function setInspectionLetterPermission(id,approved){
  if(currentProfile?.role!=='admin'){alert('Only the administrator can grant letter download permission.');return;}
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
- r.letterApproved=approved===true;save();renderAdminInspections();
+ r.letterApproved=approved===true;
+ r.letterApprovedAt=approved===true?new Date().toISOString():null;
+ save();renderAdminInspections();
 }
 function downloadAdminInspectionReport(){
  const h=val('inspectionFilter'),rows=inspectionRecords.filter(r=>!h||r.hospital===h);
