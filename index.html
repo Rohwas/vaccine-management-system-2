@@ -1996,6 +1996,18 @@ function renderAdminDiaryReport(){
  <div class="tablewrap diary-scroll-wrap admin-diary-scroll"><table class="diary-freeze-first admin-diary-table"><colgroup><col style="width:110px">${months.map(()=>'<col style="width:135px">').join('')}<col style="width:130px"></colgroup><thead><tr><th>Case Category</th>${months.map(month=>`<th>${month}</th>`).join('')}<th>Year Total</th></tr></thead><tbody>
  ${cats.map((cat,i)=>`<tr><th>${allVaccines().includes(cat)?`<strong>${esc(cat)}</strong>`:esc(diaryCategoryDisplayLabel(cat))}</th>${monthly.map(row=>`<td>${row.values[i]||0}</td>`).join('')}<td><b>${totals[i]}</b></td></tr>`).join('')}
  <tr class="admin-diary-grand"><th>Grand Total</th>${monthly.map(row=>`<th>${row.total}</th>`).join('')}<th>${grand}</th></tr></tbody></table></div>`;
+ const monthColumnColors=[['#7b2cbf','#f3e8ff'],['#c2185b','#fce4ec'],['#00796b','#e0f2f1'],['#1565c0','#e3f2fd'],['#ef6c00','#fff3e0'],['#6a1b9a','#f3e5f5'],['#00838f','#e0f7fa'],['#ad1457','#fce4ec'],['#558b2f','#f1f8e9'],['#4527a0','#ede7f6'],['#0277bd','#e1f5fe'],['#bf360c','#fbe9e7']];
+ const reportTable=root.querySelector('table.admin-diary-table');
+ if(reportTable){
+  reportTable.querySelectorAll('tr').forEach(row=>{
+   monthColumnColors.forEach(([headColor,cellColor],i)=>{
+    const cell=row.children[i+1];if(!cell)return;
+    cell.style.setProperty('background-color',row.parentElement?.tagName==='THEAD'?headColor:cellColor,'important');
+    cell.style.setProperty('color',row.parentElement?.tagName==='THEAD'?'#ffffff':'#222222','important');
+    cell.style.setProperty('font-weight','800','important');
+   });
+  });
+ }
  const all=diaryRecords.filter(r=>r.hospital===selectedHospital&&recordFinancialYear(r)===fy).sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt)));
  list.innerHTML=`<div class="tablewrap admin-diary-records"><table><tr><th>Hospital</th><th>Financial Year</th><th>Year</th><th>Month</th><th>Submitted By</th><th>Case Category / Values</th><th>Actions</th></tr>${all.length?all.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${esc(r.createdBy||'')}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(diaryCategoryDisplayLabel(k))}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiaryAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiaryAdmin('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No diary submissions for this CVD.</td></tr>'}</table></div>`;
 }
