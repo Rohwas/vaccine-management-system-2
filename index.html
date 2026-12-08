@@ -191,11 +191,10 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div><label>Staff Name</label><select id="inspectionStaff" required></select></div>
 <div><label>Date of Inspection</label><input id="inspectionDate" type="date" required></div>
 <div class="wide"><label>Cleanliness</label><div id="cleanlinessChoices" class="choice-grid" role="group" aria-label="Cleanliness rating"></div><input id="inspectionCleanliness" type="hidden" required></div>
-<div class="wide"><label>Furniture Status</label><div id="furnitureChoices" class="choice-grid two"></div><input id="inspectionFurniture" type="hidden" required></div>
-<div class="wide"><label>Refrigerator Operational</label><div id="refrigeratorChoices" class="choice-grid two"></div><input id="inspectionRefrigerator" type="hidden" required></div>
+<div class="hidden"><div id="furnitureChoices"></div><input id="inspectionFurniture" type="hidden" value="Serviceable"><div id="refrigeratorChoices"></div><input id="inspectionRefrigerator" type="hidden" value="Yes"></div>
 <div class="wide"><h3>Registers Status</h3><p>The Registers are complete</p></div>
 <div class="wide"><label>Register Type</label><div id="inspectionRegisters" class="grid"></div></div>
-<div class="wide"><label>Instructions Given</label><input id="inspectionInstructions" placeholder="Enter instructions given"></div>
+<input id="inspectionInstructions" type="hidden" value="">
 </div>
 <div class="actions"><button type="submit">Submit Inspection</button><button type="reset" class="secondary">Clear</button></div>
 </form>
@@ -213,19 +212,19 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div>
 <form id="leaveForm">
 <div class="grid">
-<div><label>CVD / Hospital</label><select id="leaveHospital" required></select></div>
-<div><label>Staff Name</label><select id="leaveStaff" required></select></div>
-<div><label>Total Annual Leaves</label><input id="leaveEntitlement" value="25" readonly></div>
+<div><label>Hospital / CVD</label><select id="leaveHospital" required></select></div>
+<div><label>Staff</label><select id="leaveStaff" required></select></div>
 <div><label>Start Date</label><input id="leaveStart" type="date" required></div>
 <div><label>End Date</label><input id="leaveEnd" type="date" required></div>
-<div><label>Number of Days (auto calculated)</label><input id="leaveDays" type="number" readonly></div>
-<div class="wide"><label>Reason</label><select id="leaveReason" required><option value="">Select reason</option><option value="Illness">Illness</option><option value="Piece of Work">Piece of Work</option><option value="Marriage Ceremony">Marriage Ceremony</option><option value="Office Visit">Office Visit</option></select></div>
-<div class="wide hidden" id="leaveOfficeNameWrap"><label>Name of Office</label><input id="leaveOfficeName" placeholder="Enter name of office"></div>
-<div><label>Balance</label><input id="leaveRemaining" readonly></div>
-</div><div class="actions"><button type="submit">Submit Leave</button><button type="reset" class="secondary">Clear</button></div>
+<div><label>Days (automatic)</label><input id="leaveDays" type="number" readonly></div>
+<div><label>Remaining Leave (out of 25)</label><input id="leaveRemaining" readonly></div>
+<div class="wide"><label>Reason</label><input id="leaveReason" type="text" placeholder="Enter reason for leave" required></div>
+<div class="hidden"><input id="leaveEntitlement" value="25"><div id="leaveOfficeNameWrap"><input id="leaveOfficeName"></div></div>
+</div>
+<div class="actions"><button type="submit">Submit Application</button><button type="reset" class="secondary">Clear</button></div>
 </form>
-<div class="notice">Annual entitlement is 25 days. Number of days is calculated automatically from the start and end dates, including both dates. Staff can delete their own submission within 60 minutes; after that, only the administrator can delete it.</div>
-<h3>My Leave Applications</h3><div class="tablewrap"><table id="myLeaveTable"></table></div>
+<p class="muted">Annual allowance: 25 days. Days and remaining balance are calculated automatically. You can delete your application within 60 minutes.</p>
+<h3>My Applications</h3><div class="tablewrap"><table id="myLeaveTable"></table></div>
 </section>
 <section id="admin" class="panel hidden">
 <div class="topbar"><div><h2>Admin Dashboard</h2><span class="pill">Administrator</span></div><div><button class="admin-dashboard-logout" onclick="logout()">Logout</button></div></div>
@@ -846,11 +845,11 @@ document.addEventListener('change',e=>{
 });
 document.getElementById('inspectionForm').addEventListener('submit',e=>{
  e.preventDefault();
- const cleanliness=val('inspectionCleanliness'),furnitureStatus=val('inspectionFurniture'),refrigeratorOperational=val('inspectionRefrigerator'),registers={};
+ const cleanliness=val('inspectionCleanliness'),furnitureStatus='Serviceable',refrigeratorOperational='Yes',registers={};
  INSPECTION_ITEMS.forEach((name,i)=>{const chosen=document.querySelector(`.register-choice[data-item="${i}"].selected`);registers[name]=chosen?chosen.dataset.value:'';});
  const manualName=(document.getElementById('inspectionManualName').value||'').trim(),manualValue=val('inspectionManualValue');
  if(manualName)registers[manualName]=manualValue||'';
- if(!cleanliness||!furnitureStatus||!refrigeratorOperational||INSPECTION_ITEMS.some(n=>!registers[n])||(manualName&&!manualValue)){alert('Please select cleanliness and Yes/No for each register type.');return;}
+ if(!cleanliness||INSPECTION_ITEMS.some(n=>!registers[n])||(manualName&&!manualValue)){alert('Please select cleanliness and Yes/No for each register type.');return;}
  const inspectionEntry={id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,furnitureStatus,refrigeratorOperational,registers,instructions:val('inspectionInstructions'),createdBy:loggedStaff,submittedAt:new Date().toISOString()};
  inspectionRecords.push(inspectionEntry);
  save();renderMyInspections();
@@ -887,8 +886,8 @@ function downloadInspectionNotice(id){
 function renderMyInspections(){
  const t=document.getElementById('myInspections');if(!t)return;
  const a=inspectionRecords.filter(r=>r.createdBy===loggedStaff);
- t.innerHTML='<tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Furniture Status</th><th>Refrigerator Operational</th><th>Register Type</th><th>Instructions</th><th>Actions</th></tr>'+
- (a.length?a.map(r=>{const hasNo=String(r.refrigeratorOperational||'').toLowerCase()==='no'||Object.values(r.registers||{}).some(v=>String(v).toLowerCase()==='no');const submitted=Date.parse(r.submittedAt||'');const canDelete=Number.isFinite(submitted)&&Date.now()-submitted<60*60*1000;return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${esc(r.furnitureStatus||"")}</td><td>${esc(r.refrigeratorOperational||"")}</td><td>${Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>')}</td><td>${esc(r.instructions||'')}</td><td>${hasNo&&r.letterApproved===true?`<button onclick="downloadInspectionNotice('${esc(r.id)}')">Download Word Letter</button>`:hasNo?'<span class="muted">Letter awaiting admin permission</span>':''}${canDelete?`<button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button>`:'<span class="muted">Locked</span>'}</td></tr>`}).join(''):'<tr><td colspan="9" class="muted">No inspections submitted.</td></tr>');
+ t.innerHTML='<tr><th>Date</th><th>Hospital</th><th>Cleanliness</th><th>Register Status</th><th></th></tr>'+
+ (a.length?a.map(r=>{const submitted=Date.parse(r.submittedAt||'');const canDelete=Number.isFinite(submitted)&&Date.now()-submitted<60*60*1000;const statuses=Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>');return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.cleanliness)}</td><td>${statuses||'—'}</td><td>${canDelete?`<button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button>`:'Locked'}</td></tr>`}).join(''):'<tr><td colspan="5" class="muted">No inspections submitted.</td></tr>');
 }
 function editInspection(id){
  alert('Only the administrator can edit inspections.');return;
@@ -907,26 +906,20 @@ function deleteInspection(id){
  inspectionRecords=inspectionRecords.filter(x=>String(x.id)!==String(id));save();renderMyInspections();}
 function adminInspections(c){
  const hs=allHospitals();
- c.innerHTML=`<h3>CVD-wise Inspection Report</h3><label>Filter by CVD / Hospital</label><select id="inspectionFilter" onchange="renderAdminInspections()"><option value="">All CVDs</option>${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select><div id="adminInspectionReport"></div>`;
+ c.innerHTML=`<h3>Inspection Records</h3><label>Hospital</label><select id="inspectionFilter" onchange="renderAdminInspections()"><option value="">All hospitals</option>${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select><div id="adminInspectionReport"></div>`;
  renderAdminInspections();
 }
 function renderAdminInspections(){
  const el=document.getElementById('adminInspectionReport');if(!el)return;
  const h=val('inspectionFilter'),rows=inspectionRecords.filter(r=>!h||r.hospital===h);
- let html='<div class="actions inspection-admin-actions"><button class="inspection-report-download" onclick="downloadAdminInspectionReport()">Download Inspection Report (Word)</button></div><div class="tablewrap"><table class="inspection-admin-table"><thead><tr><th>Date</th><th>CVD</th><th>Staff</th><th>Cleanliness</th><th>Furniture Status</th><th>Refrigerator Operational</th>';
- html+=INSPECTION_ITEMS.map(x=>'<th>'+esc(x)+'</th>').join('')+'<th>Manual Register</th><th>Instructions Given</th><th>Incomplete Record Letter</th><th>Actions</th></tr></thead><tbody>';
+ let html='<div class="tablewrap"><table class="inspection-admin-table"><thead><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Cleanliness</th><th>Register Status</th><th>Action</th></tr></thead><tbody>';
  html+=rows.map(r=>{
-  const extras=Object.keys(r.registers||{}).filter(k=>!INSPECTION_ITEMS.includes(k));
+  const statuses=Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>');
   const missing=Object.entries(r.registers||{}).filter(([,v])=>String(v).toLowerCase()==='no').map(([k])=>k);
   if(String(r.refrigeratorOperational||'').toLowerCase()==='no')missing.unshift('Refrigerator Operational');
-  const d=r._adminDraft||{};
-  let row='<tr><td>'+esc(d.date??r.date)+'</td><td>'+esc(d.hospital??r.hospital)+'</td><td>'+esc(d.staff??r.staff)+'</td><td>'+esc(d.cleanliness??r.cleanliness)+'</td><td>'+esc(d.furnitureStatus??r.furnitureStatus??'')+'</td><td>'+esc(d.refrigeratorOperational??r.refrigeratorOperational??'')+'</td>';
-  row+=INSPECTION_ITEMS.map(x=>'<td>'+esc((d.registers||r.registers||{})[x]||'')+'</td>').join('');
-  row+='<td>'+extras.map(x=>esc(x)+': '+esc((d.registers||r.registers||{})[x])).join('; ')+'</td><td>'+esc(d.instructions??r.instructions??'')+'</td>';
-  row+='<td>'+(missing.length?'<button class="inspection-letter-download" onclick="downloadInspectionNotice(\''+esc(r.id)+'\')">Download Word Letter</button>'+(r.letterApproved===true?'<button class="secondary" onclick="setInspectionLetterPermission(\''+esc(r.id)+'\',false)">Revoke Letter Permission</button>':'<button class="inspection-letter-approve" onclick="setInspectionLetterPermission(\''+esc(r.id)+'\',true)">Approve Letter Download</button>'):'')+'</td>';
-  row+='<td><button class="inspection-edit-button" onclick="editInspectionAdmin(\''+esc(r.id)+'\')">Edit</button><button class="inspection-save-button" onclick="saveInspectionAdmin(\''+esc(r.id)+'\')">Save</button><button class="danger" onclick="deleteInspectionAdmin(\''+esc(r.id)+'\')">Delete</button></td></tr>';
-  return row;
- }).join('')||'<tr><td colspan="20" class="muted">No inspection records found.</td></tr>';
+  const letter=missing.length?(r.letterApproved===true?`<button onclick="downloadInspectionNotice('${esc(r.id)}')">Download Letter</button>`:`<button onclick="setInspectionLetterPermission('${esc(r.id)}',true)">Approve Letter</button>`):'';
+  return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${statuses||'—'}</td><td>${letter}<button class="danger" onclick="deleteInspectionAdmin('${esc(r.id)}')">Delete</button></td></tr>`;
+ }).join('')||'<tr><td colspan="6" class="muted">No inspection records found.</td></tr>';
  el.innerHTML=html+'</tbody></table></div>';
 }
 function editInspectionAdmin(id){
@@ -1481,10 +1474,7 @@ function fillLeaveStaff(selected){
 }
 function toggleLeaveOfficeName(){
  const wrap=document.getElementById('leaveOfficeNameWrap'),input=document.getElementById('leaveOfficeName');
- if(!wrap||!input)return;
- const show=val('leaveReason')==='Office Visit';
- wrap.classList.toggle('hidden',!show);input.required=show;
- if(!show)input.value='';
+ if(wrap)wrap.classList.add('hidden');if(input){input.required=false;input.value='';}
 }
 function leaveDaysBetween(a,b){if(!a||!b)return 0;const start=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00');if(end<start)return 0;return Math.floor((end-start)/86400000)+1}
 function leaveUsed(staff,excludeId){return leaveRecords.filter(r=>r.staff===staff&&String(r.id)!==String(excludeId||'')&&r.status!=='Disapproved').reduce((n,r)=>n+Number(r.days||0),0)}
@@ -1505,25 +1495,15 @@ document.addEventListener('change',e=>{
 });
 document.getElementById('leaveForm').addEventListener('submit',e=>{
  e.preventDefault();
- const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reasonType=val('leaveReason'),officeName=val('leaveOfficeName').trim();
- if(!staff||staff==='__manual'||!days||!reasonType||(reasonType==='Office Visit'&&!officeName)){alert('Please complete all leave details, enter the office name for Office Visit, and check the date range.');return}
- const reason=reasonType==='Office Visit'?'Office Visit — '+officeName:reasonType;
+ const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reasonType=val('leaveReason').trim();
+ if(!staff||staff==='__manual'||!days||!reasonType){alert('Please enter a reason and check the date range.');return}
+ const reason=reasonType;
  if(leaveUsed(staff)+days>25){alert('Insufficient leave balance. This application exceeds the remaining balance.');return}
- const leaveEntry={id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,reasonType,officeName:reasonType==='Office Visit'?officeName:'',status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()};
+ const leaveEntry={id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,reasonType,officeName:'',status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()};
  leaveRecords.push(leaveEntry);
  save();renderMyLeaves();updateLeaveCalculation();e.target.reset();initLeaveForm();
- const whatsappMessage=[
-  'New Leave Application',
-  'Staff: '+staff,
-  'CVD / Hospital: '+hospital,
-  'Reason: '+reason,
-  'Start Date: '+start,
-  'End Date: '+end,
-  'Number of Days: '+days,
-  'Status: Pending Admin Approval'
- ].join('\n');
- const whatsappUrl='https://wa.me/923314190171?text='+encodeURIComponent(whatsappMessage);
- window.open(whatsappUrl,'_blank');
+ const whatsappMessage=['New Leave Application','Staff: '+staff,'CVD / Hospital: '+hospital,'Reason: '+reason,'Start Date: '+start,'End Date: '+end,'Number of Days: '+days,'Status: Pending Admin Approval'].join('\n');
+ window.open('https://wa.me/923314190171?text='+encodeURIComponent(whatsappMessage),'_blank');
  alert('Leave application submitted. WhatsApp is opening with the message for Admin. Please tap Send in WhatsApp.');
 });
 function staffCanDeleteLeave(r){const created=Date.parse(r.createdAt||'');return Number.isFinite(created)&&Date.now()-created<=60*60*1000}
@@ -1536,8 +1516,8 @@ function deleteMyLeave(id){
 function renderMyLeaves(){
  const t=document.getElementById('myLeaveTable');if(!t)return;
  const a=leaveRecords.filter(r=>r.createdBy===loggedStaff);
- t.innerHTML='<tr><th>CVD</th><th>Staff</th><th>Start Date</th><th>End Date</th><th>Days</th><th>Reason</th><th>Balance</th><th>Status</th><th>Admin Instructions</th><th>Actions</th></tr>'+
- (a.length?a.map(r=>{const balance=25-leaveUsed(r.staff);return `<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td>${balance}</td><td>${esc(r.status||'Pending')}</td><td>${esc(r.adminInstruction||'')}</td><td>${staffCanDeleteLeave(r)?`<button class="danger" onclick="deleteMyLeave('${esc(r.id)}')">Delete</button>`:'Admin only'}</td></tr>`}).join(''):'<tr><td colspan="10" class="muted" style="text-align:center">No leave applications submitted.</td></tr>');
+ t.innerHTML='<tr><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th>Remaining</th><th></th></tr>'+
+ (a.length?a.map(r=>{const balance=25-leaveUsed(r.staff);return `<tr><td>${esc(r.start)} – ${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td>${esc(r.status||'Pending')}${r.adminInstruction?'<br><small>'+esc(r.adminInstruction)+'</small>':''}</td><td>${balance}</td><td>${staffCanDeleteLeave(r)?`<button class="danger" onclick="deleteMyLeave('${esc(r.id)}')">Delete</button>`:'Locked'}</td></tr>`}).join(''):'<tr><td colspan="6" class="muted">No applications yet.</td></tr>');
 }
 async function refreshStaffLeaveUpdates(){
  if(role!=='staff'||!authSession||!currentProfile)return;
@@ -1566,7 +1546,7 @@ async function refreshStaffLeaveUpdates(){
 function renderLeaveAdmin(c){
  const staffList=[...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...leaveRecords.map(r=>r.staff)])];
  const rows=staffList.map(st=>{const av=leaveUsed(st),rem=25-av;return {st,av,rem,hospital:leaveRecords.find(r=>r.staff===st)?.hospital||Object.keys(HOSPITAL_STAFF).find(h=>(HOSPITAL_STAFF[h]||[]).includes(st))||Object.keys(config.hospitalStaff).find(h=>(config.hospitalStaff[h]||[]).includes(st))||''}});
- c.innerHTML=`<h3>Leave Count Summary</h3><p class="muted">Annual entitlement: 25 days. Pending and approved leave applications count against the balance; disapproved or deleted applications restore the balance.</p><div class="actions"><button class="leave-lilac-button" onclick="downloadLeaveSummaryWord()">Print Leave Summary</button></div><div class="tablewrap"><table class="leave-summary-table"><tr><th>CVD / Hospital</th><th>Name of Staff</th><th>Total Leaves</th><th>Availed / Reserved</th><th>Remaining Balance</th></tr>${rows.map(r=>`<tr><td class="leave-hospital-cell">${esc(r.hospital)}</td><td>${esc(r.st)}</td><td>25</td><td>${r.av}</td><td class="${r.rem<0?'negative':'positive'}">${r.rem}</td></tr>`).join('')}</table></div><h3 style="margin-top:20px">Leave Applications — Approval / Instructions / Edit / Delete</h3><div class="tablewrap"><table class="leave-approval-table"><tr><th>CVD</th><th>Staff</th><th>Start</th><th>End</th><th>Days</th><th>Reason</th><th>Status</th><th>Admin Instructions</th><th>Actions</th></tr>${leaveRecords.length?leaveRecords.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.start)}</td><td>${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td><select id="leaveStatus_${esc(r.id)}"><option ${(r.status||'Pending')==='Pending'?'selected':''}>Pending</option><option ${r.status==='Approved'?'selected':''}>Approved</option><option ${r.status==='Disapproved'?'selected':''}>Disapproved</option></select></td><td><input id="leaveInstruction_${esc(r.id)}" value="${esc(r.adminInstruction||'')}" placeholder="Instruction for staff"></td><td><button class="leave-cadet-button" onclick="saveLeaveAdmin('${esc(r.id)}')">Save</button><button class="leave-cadet-button" onclick="editLeave('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteLeave('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="9" class="muted" style="text-align:center">No leave applications yet.</td></tr>'}</table></div><div class="actions"><button class="leave-cadet-button" onclick="saveLeaveData()">Save Leave Data</button><button class="leave-cadet-button" onclick="downloadLeaveApplicationsWord()">Print</button></div>`;
+ c.innerHTML=`<h3>Staff Leave Balance</h3><p class="muted">Annual allowance: 25 days. Pending and approved applications count against the balance; rejected applications are not counted.</p><div class="tablewrap"><table class="leave-summary-table"><tr><th>Hospital</th><th>Staff</th><th>Used / Pending</th><th>Remaining</th></tr>${rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.st)}</td><td>${r.av}</td><td class="${r.rem<0?'negative':'positive'}">${r.rem}</td></tr>`).join('')}</table></div><h3 style="margin-top:18px">Leave Applications</h3><div class="tablewrap"><table class="leave-approval-table"><tr><th>Staff / Hospital</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th>Action</th></tr>${leaveRecords.length?leaveRecords.map(r=>`<tr><td>${esc(r.staff)}<br><small>${esc(r.hospital)}</small></td><td>${esc(r.start)} – ${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td><select id="leaveStatus_${esc(r.id)}"><option ${(r.status||'Pending')==='Pending'?'selected':''}>Pending</option><option ${r.status==='Approved'?'selected':''}>Approved</option><option ${r.status==='Disapproved'?'selected':''}>Disapproved</option></select></td><td><button onclick="saveLeaveAdmin('${esc(r.id)}')">Save</button><button class="danger" onclick="deleteLeave('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">No applications yet.</td></tr>'}</table></div>`;
 }
 function downloadWordTable(filename,title,table){
  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif}h2{text-align:center;color:#333}table{border-collapse:collapse;width:100%}th,td{border:1px solid #555;padding:7px;text-align:left}th{background:#b7a1c9;color:#fff;font-weight:bold}</style></head><body><h2>'+title+'</h2>'+table+'</body></html>';
@@ -1586,7 +1566,7 @@ function downloadLeaveApplicationsWord(){
 }
 async function saveLeaveAdmin(id){
  const r=leaveRecords.find(x=>String(x.id)===String(id));if(!r)return;
- const status=val('leaveStatus_'+id),instruction=val('leaveInstruction_'+id).trim();
+ const status=val('leaveStatus_'+id),instruction=document.getElementById('leaveInstruction_'+id)?.value.trim()||'';
  if(!['Pending','Approved','Disapproved'].includes(status)){alert('Select a valid leave status.');return}
  const previous={status:r.status||'Pending',adminInstruction:r.adminInstruction||''};
  r.status=status;r.adminInstruction=instruction;
@@ -1596,11 +1576,11 @@ async function saveLeaveAdmin(id){
   await cloudSync();
   if(!r._dbId)throw new Error('The leave application has no shared database record ID.');
   const saved=await cloudRequest('/rest/v1/vms_records?select=id,data&id=eq.'+encodeURIComponent(r._dbId));
-  if(!saved.length||String(saved[0].data?.status||'Pending')!==status||String(saved[0].data?.adminInstruction||'')!==instruction){
+  if(!saved.length||String(saved[0].data?.status||'Pending')!==status){
    throw new Error('The shared database did not confirm the leave decision. Please try Save again.');
   }
   renderAdmin();setCloudStatus('Leave decision and instructions saved to the shared database.');
-  alert('Leave status and admin instructions have been saved. The staff member will receive the update on their next refresh (automatic check every 20 seconds).');
+  alert('Leave decision saved. The staff member will receive the update automatically.');
  }catch(err){
   Object.assign(r,previous);save();
   setCloudStatus(err.message||'Could not save leave decision.',true);
