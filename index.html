@@ -113,9 +113,9 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </section>
 <section id="login" class="panel">
 <div class="topbar"><h2 id="loginTitle">Sign in</h2></div>
-<form id="loginForm" onsubmit="event.preventDefault();login()">
+<form id="loginForm" onsubmit="event.preventDefault();handleVmsLogin()">
 <div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username" oninput="capitaliseUsername(this)" required></div><div><label>PIN / Password</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div></div>
-<div class="actions"><button type="button" id="loginButton" onclick="login()">Login</button><button type="button" class="secondary" onclick="bootstrapAdmin()">First-time Admin Setup</button></div>
+<div class="actions"><button type="button" id="loginButton" onclick="handleVmsLogin()">Login</button><button type="button" class="secondary" onclick="bootstrapAdmin()">First-time Admin Setup</button></div>
 </form>
 <p class="muted">No email is required. Staff accounts are created by the administrator. If a staff PIN is forgotten, ask the administrator to reset it.</p><p id="loginMsg" class="err"></p>
 </section>
@@ -577,7 +577,7 @@ function openModule(which){
  }
 }
 function showLogin(r){requestedArea=r||'direct';role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent='Sign in';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';document.getElementById('loginUser').focus()}
-async function login(){
+async function handleVmsLogin(){
  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
  const msg=document.getElementById('loginMsg');
  if(!u||!p){msg.textContent='Enter your username and four-digit PIN.';return}
