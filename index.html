@@ -486,6 +486,37 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #staff #staffInspectionArea #myInspections tr:not(:first-child) td:nth-child(5){background:#ffe4bd!important;color:#714000!important}
 #staff #staffInspectionArea #myInspections tr:not(:first-child) td{font-weight:800!important}
 
+
+/* Make the staff submitted-inspections report fully readable on narrow screens */
+#staff #staffInspectionArea .tablewrap:has(>#myInspections){
+  display:block!important;width:100%!important;max-width:100%!important;
+  overflow-x:auto!important;overflow-y:auto!important;max-height:65vh!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+}
+#staff #staffInspectionArea #myInspections{
+  width:max-content!important;min-width:640px!important;max-width:none!important;
+  table-layout:auto!important;white-space:normal!important;border-collapse:separate!important;
+  border-spacing:1px!important;font-size:12px!important;
+}
+#staff #staffInspectionArea #myInspections th,
+#staff #staffInspectionArea #myInspections td{
+  white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
+  vertical-align:top!important;text-align:left!important;line-height:1.4!important;
+  padding:8px 7px!important;font-size:12px!important;
+}
+#staff #staffInspectionArea #myInspections th:nth-child(1),
+#staff #staffInspectionArea #myInspections td:nth-child(1){min-width:88px!important;width:88px!important}
+#staff #staffInspectionArea #myInspections th:nth-child(2),
+#staff #staffInspectionArea #myInspections td:nth-child(2){min-width:112px!important;width:112px!important}
+#staff #staffInspectionArea #myInspections th:nth-child(3),
+#staff #staffInspectionArea #myInspections td:nth-child(3){min-width:105px!important;width:105px!important}
+#staff #staffInspectionArea #myInspections th:nth-child(4),
+#staff #staffInspectionArea #myInspections td:nth-child(4){min-width:245px!important;width:245px!important}
+#staff #staffInspectionArea #myInspections th:nth-child(5),
+#staff #staffInspectionArea #myInspections td:nth-child(5){min-width:82px!important;width:82px!important}
+#staff #staffInspectionArea #myInspections td:nth-child(4) br{display:block;content:"";margin-bottom:3px}
+#staff #staffInspectionArea #myInspections td button{white-space:normal!important;max-width:100%!important}
+
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
