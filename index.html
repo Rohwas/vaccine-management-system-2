@@ -125,6 +125,18 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #admin .hospital-staff-submissions tbody td:nth-child(1){background:slategray!important;color:#fff!important}
 #admin .hospital-staff-submissions tbody td:nth-child(2){background:purple!important;color:#fff!important}
 #admin .hospital-staff-submissions tbody td:nth-child(3){background:#E34234!important;color:#fff!important}
+
+/* Staff Performance — burgundy identity columns, purple month headings, sky-blue total */
+#admin .hospital-performance-table thead tr:first-child th{background:#800080!important;color:#fff!important}
+#admin .hospital-performance-table thead tr:first-child th[rowspan="2"]:nth-child(1),
+#admin .hospital-performance-table thead tr:first-child th[rowspan="2"]:nth-child(2){background:#800020!important;color:#fff!important}
+#admin .hospital-performance-table tbody tr:not(.hospital-grand-total) td:nth-child(1),
+#admin .hospital-performance-table tbody tr:not(.hospital-grand-total) td:nth-child(2){background:#800020!important;color:#fff!important;font-weight:800!important}
+#admin .hospital-performance-table .hospital-grand-total th{background:#87CEEB!important;color:#17324d!important;font-weight:900!important}
+/* Staff Vaccination Submission editable values */
+#admin .hospital-staff-submissions tbody td:nth-child(1) input,
+#admin .hospital-staff-submissions tbody td:nth-child(2) input,
+#admin .hospital-staff-submissions tbody td:nth-child(3) input{font-weight:800!important}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
