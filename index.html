@@ -763,6 +763,9 @@ async function authRequest(action,payload={},bootstrapSecret='',retry=true){
  if(!response.ok)throw new Error(data.error||'Authentication request failed.');
  return data;
 }
+const STAFF_SESSION_KEY='vms_staff_session_v1';
+function persistStaffSession(){if(role==='staff'&&authSession&&currentProfile){localStorage.setItem(STAFF_SESSION_KEY,JSON.stringify({session:authSession,profile:currentProfile}));}}
+function clearPersistedStaffSession(){localStorage.removeItem(STAFF_SESSION_KEY);}
 async function refreshAuthSession(){
  if(!authSession?.refresh_token)throw new Error('Your session has expired. Please sign in again.');
  const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{
@@ -772,6 +775,7 @@ async function refreshAuthSession(){
  const data=await response.json().catch(()=>({}));
  if(!response.ok||!data.access_token)throw new Error('Your session has expired. Please sign in again.');
  authSession=data;
+ persistStaffSession();
  return data;
 }
 async function cloudRequest(path,options={},retry=true){
@@ -949,7 +953,7 @@ const ACCOUNT_IDLE_LIMIT=30*60*1000, ACCOUNT_LAST_ACTIVITY_KEY='vms_account_last
 let accountIdleTimer=null;
 function stopAccountIdleTimer(){if(accountIdleTimer){clearInterval(accountIdleTimer);accountIdleTimer=null;}localStorage.removeItem(ACCOUNT_LAST_ACTIVITY_KEY)}
 function touchAccountActivity(){if(authSession&&currentProfile)localStorage.setItem(ACCOUNT_LAST_ACTIVITY_KEY,String(Date.now()))}
-function checkAccountIdle(){if(!authSession||!currentProfile)return;const last=Number(localStorage.getItem(ACCOUNT_LAST_ACTIVITY_KEY)||0);if(last&&Date.now()-last>=ACCOUNT_IDLE_LIMIT){stopAccountIdleTimer();authSession=null;currentProfile=null;role=null;loggedStaff='';if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}goHome();alert('Your account was logged out after 30 minutes of inactivity. Please log in again.')}}
+function checkAccountIdle(){if(!authSession||!currentProfile)return;const last=Number(localStorage.getItem(ACCOUNT_LAST_ACTIVITY_KEY)||0);if(last&&Date.now()-last>=ACCOUNT_IDLE_LIMIT){stopAccountIdleTimer();clearPersistedStaffSession();authSession=null;currentProfile=null;role=null;loggedStaff='';if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}goHome();alert('Your account was logged out after 30 minutes of inactivity. Please log in again.')}}
 function startAccountIdleTimer(){stopAccountIdleTimer();touchAccountActivity();accountIdleTimer=setInterval(checkAccountIdle,15000)}
 ['pointerdown','keydown','touchstart','scroll','input','change'].forEach(evt=>document.addEventListener(evt,()=>{if(authSession)touchAccountActivity()},{passive:true}));
 document.addEventListener('visibilitychange',()=>{if(authSession&&!document.hidden)checkAccountIdle()});
@@ -1086,10 +1090,11 @@ async function handleVmsLogin(){
   // Keep authentication separate from data loading so a database/RLS error
   // cannot make a valid account appear to have failed its login.
   const result=await authRequest('login',{username:u,pin:p});
-  authSession=result.session;currentProfile=result.profile;role=result.profile.role;startAccountIdleTimer();
+  authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
+  if(role==='staff'){startAccountIdleTimer();persistStaffSession();}
  }catch(err){
-  authSession=null;currentProfile=null;role=null;
+  authSession=null;currentProfile=null;role=null;clearPersistedStaffSession();
   msg.textContent=err.message||'Unable to sign in. Check your username and PIN.';
   btn.disabled=false;return;
  }
@@ -1131,7 +1136,7 @@ async function bootstrapAdmin(){
 }
 function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
 function logout(){
- stopAccountIdleTimer();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
+ stopAccountIdleTimer();clearPersistedStaffSession();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used can be submitted only on the 20th and 21st of each month unless the administrator grants permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
@@ -2269,8 +2274,33 @@ function deleteLeave(id){if(!confirm('Delete this leave application? The days wi
 function saveLeaveData(){save();alert('Leave data saved to the shared VMS database.')}
 
 
-showLogin();
-fill();
+async function initializeVmsSession(){
+ const saved=localStorage.getItem(STAFF_SESSION_KEY);
+ if(!saved){showLogin();fill();return;}
+ try{
+  const data=JSON.parse(saved),last=Number(localStorage.getItem(ACCOUNT_LAST_ACTIVITY_KEY)||0);
+  if(!data?.session?.refresh_token||data?.profile?.role!=='staff'||!last||Date.now()-last>=ACCOUNT_IDLE_LIMIT||Date.now()<last){
+   clearPersistedStaffSession();localStorage.removeItem(ACCOUNT_LAST_ACTIVITY_KEY);showLogin();fill();return;
+  }
+  authSession=data.session;currentProfile=data.profile;role='staff';
+  loggedStaff=currentProfile.staff_name||currentProfile.display_name||currentProfile.username;
+  await refreshAuthSession();
+  startAccountIdleTimer();
+  hideAll();document.getElementById('home').classList.remove('hidden');
+  document.getElementById('homeTiles').innerHTML=staffHomeTiles();
+  try{await cloudLoadData();}catch(err){setCloudStatus('Signed in, but shared data could not be loaded: '+(err.message||'Unknown database error'),true);}
+  document.getElementById('homeTiles').innerHTML=staffHomeTiles();
+  document.getElementById('staffBadge').textContent=loggedStaff;
+  fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();
+  if(!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);
+ }catch(err){
+  console.warn('Could not restore staff session:',err);
+  authSession=null;currentProfile=null;role=null;loggedStaff='';
+  clearPersistedStaffSession();localStorage.removeItem(ACCOUNT_LAST_ACTIVITY_KEY);
+  showLogin();fill();
+ }
+}
+initializeVmsSession();
 </script><script>
 if('serviceWorker' in navigator){
  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
