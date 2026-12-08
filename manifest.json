@@ -2,9 +2,15 @@
   "name": "Vaccine Management System",
   "short_name": "VMS",
   "description": "Vaccine receipt, expenditure and balance monitoring",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
   "background_color": "#f5f2f2",
   "theme_color": "#650d25",
   "icons": [
