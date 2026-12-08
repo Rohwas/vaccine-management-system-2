@@ -1545,8 +1545,27 @@ async function refreshStaffLeaveUpdates(){
 }
 function renderLeaveAdmin(c){
  const staffList=[...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...leaveRecords.map(r=>r.staff)])];
- const rows=staffList.map(st=>{const av=leaveUsed(st),rem=25-av;return {st,av,rem,hospital:leaveRecords.find(r=>r.staff===st)?.hospital||Object.keys(HOSPITAL_STAFF).find(h=>(HOSPITAL_STAFF[h]||[]).includes(st))||Object.keys(config.hospitalStaff).find(h=>(config.hospitalStaff[h]||[]).includes(st))||''}});
- c.innerHTML=`<h3>Staff Leave Balance</h3><p class="muted">Annual allowance: 25 days. Pending and approved applications count against the balance; rejected applications are not counted.</p><div class="tablewrap"><table class="leave-summary-table"><tr><th>Hospital</th><th>Staff</th><th>Used / Pending</th><th>Remaining</th></tr>${rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.st)}</td><td>${r.av}</td><td class="${r.rem<0?'negative':'positive'}">${r.rem}</td></tr>`).join('')}</table></div><h3 style="margin-top:18px">Leave Applications</h3><div class="tablewrap"><table class="leave-approval-table"><tr><th>Staff / Hospital</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th>Action</th></tr>${leaveRecords.length?leaveRecords.map(r=>`<tr><td>${esc(r.staff)}<br><small>${esc(r.hospital)}</small></td><td>${esc(r.start)} – ${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td><select id="leaveStatus_${esc(r.id)}"><option ${(r.status||'Pending')==='Pending'?'selected':''}>Pending</option><option ${r.status==='Approved'?'selected':''}>Approved</option><option ${r.status==='Disapproved'?'selected':''}>Disapproved</option></select></td><td><button onclick="saveLeaveAdmin('${esc(r.id)}')">Save</button><button class="danger" onclick="deleteLeave('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">No applications yet.</td></tr>'}</table></div>`;
+ const rows=staffList.map(st=>{
+  const used=leaveUsed(st),hospital=leaveRecords.find(r=>r.staff===st)?.hospital||Object.keys(HOSPITAL_STAFF).find(h=>(HOSPITAL_STAFF[h]||[]).includes(st))||Object.keys(config.hospitalStaff||{}).find(h=>(config.hospitalStaff[h]||[]).includes(st))||'';
+  return {st,used,remaining:25-used,hospital};
+ });
+ c.innerHTML=`
+ <h3>Leave Balance</h3>
+ <p class="muted">Each staff member has 25 leave days per year. Pending and approved leave count as used.</p>
+ <div class="tablewrap"><table class="leave-summary-table">
+ <tr><th>Hospital</th><th>Staff</th><th>Used</th><th>Remaining</th></tr>
+ ${rows.length?rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${esc(r.st)}</td><td>${r.used}</td><td class="${r.remaining<0?'negative':'positive'}">${r.remaining}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">No staff found.</td></tr>'}
+ </table></div>
+ <h3 style="margin-top:18px">Leave Applications</h3>
+ <div class="tablewrap"><table class="leave-approval-table">
+ <tr><th>Staff</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th>Action</th></tr>
+ ${leaveRecords.length?leaveRecords.map(r=>`<tr>
+ <td>${esc(r.staff)}<br><small>${esc(r.hospital)}</small></td>
+ <td>${esc(r.start)} – ${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td>
+ <td><select id="leaveStatus_${esc(r.id)}"><option ${(r.status||'Pending')==='Pending'?'selected':''}>Pending</option><option ${r.status==='Approved'?'selected':''}>Approved</option><option ${r.status==='Disapproved'?'selected':''}>Disapproved</option></select></td>
+ <td><button onclick="saveLeaveAdmin('${esc(r.id)}')">Save</button> <button class="danger" onclick="deleteLeave('${esc(r.id)}')">Delete</button></td>
+ </tr>`).join(''):'<tr><td colspan="6" class="muted">No leave applications yet.</td></tr>'}
+ </table></div>`;
 }
 function downloadWordTable(filename,title,table){
  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif}h2{text-align:center;color:#333}table{border-collapse:collapse;width:100%}th,td{border:1px solid #555;padding:7px;text-align:left}th{background:#b7a1c9;color:#fff;font-weight:bold}</style></head><body><h2>'+title+'</h2>'+table+'</body></html>';
