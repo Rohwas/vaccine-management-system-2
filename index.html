@@ -1540,13 +1540,27 @@ function renderStaffBalance(preferredStaff){
   if(current&&staffList.includes(current))sel.value=current;
   let s=sel.value;
   let vs=allVaccines();
+  // Aggregate this staff member's financial-year transactions in one pass.
+  // The previous version filtered the full records array once per vaccine.
+  const fyTotals=new Map();
+  for(const record of records){
+    if(record.staff!==s)continue;
+    const recordYear=Number(record.date?.slice(0,4));
+    const recordMonth=Number(record.date?.slice(5,7));
+    if(!recordYear||!recordMonth)continue;
+    if(recordYear-(recordMonth<7?1:0)!==fy)continue;
+    const vaccine=record.vaccine||'';
+    let totals=fyTotals.get(vaccine);
+    if(!totals){totals={rec:0,used:0};fyTotals.set(vaccine,totals);}
+    const type=String(record.type||'').toLowerCase(),doses=Number(record.doses)||0;
+    if(type==='received'||type==='receive')totals.rec+=doses;
+    else if(type==='used')totals.used+=doses;
+  }
   let rows=vs.map(v=>{
-    let opening=Number(config.opening[s+'|'+v]||0);
-    let prior=Number(config.receivedToDate[s+'|'+v]||0);
-    let inFY=records.filter(r=>r.staff===s&&r.vaccine===v&&Number(r.date?.slice(0,4))-(Number(r.date?.slice(5,7))<7?1:0)===fy);
-    let rec=inFY.filter(r=>['received','receive'].includes(String(r.type||'').toLowerCase())).reduce((n,r)=>n+Number(r.doses||0),0);
-    let used=inFY.filter(r=>String(r.type||'').toLowerCase()==='used').reduce((n,r)=>n+Number(r.doses||0),0);
-    let bal=opening+prior+rec-used;
+    const opening=Number(config.opening[s+'|'+v]||0);
+    const prior=Number(config.receivedToDate[s+'|'+v]||0);
+    const totals=fyTotals.get(v)||{rec:0,used:0};
+    const rec=totals.rec,used=totals.used,bal=opening+prior+rec-used;
     return {v,opening,prior,rec,used,bal};
   });
   let totOpening=rows.reduce((a,r)=>a+r.opening,0);
@@ -1600,7 +1614,7 @@ function renderMine(){
   });
  });
 }
-setInterval(()=>{if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))renderMine()},60000);
+// Submitted records render when data changes; avoid a redundant 60-second full-table rebuild.
 function staffRecordDeleteAllowed(rec){
   const submittedAt=Date.parse(rec?._createdAt||rec?.created_at||'');
   return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
