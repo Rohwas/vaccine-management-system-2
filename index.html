@@ -1668,10 +1668,10 @@ function renderHospitalPerformance(){
   performanceTable.querySelectorAll('tbody tr:not(.hospital-grand-total)').forEach(row=>Array.from(row.children).forEach((cell,i)=>{if(i>=2&&i<2+months.length*2)cell.style.cssText+=(i%2===0?';'+receivedStyle:';'+usedStyle);else if(i===2+months.length*2)cell.style.cssText+=';'+receivedStyle;else if(i===3+months.length*2)cell.style.cssText+=';'+usedStyle;}));
   const grand=performanceTable.querySelector('tbody tr.hospital-grand-total');
   if(grand)Array.from(grand.children).forEach((cell,i)=>{if(i>=1&&i<=months.length*2)cell.style.cssText+=(i%2===1?';'+receivedStyle:';'+usedStyle);else if(i===months.length*2+1)cell.style.cssText+=';'+receivedStyle;else if(i===months.length*2+2)cell.style.cssText+=';'+usedStyle;});
-  const julyReceivedStyle=(cell)=>{cell.style.setProperty('background-color','#e9d5ff','important');cell.style.setProperty('color','#581c87','important');cell.style.setProperty('font-weight','900','important');};
+  const julyReceivedStyle=(cell)=>{cell.style.setProperty('background-color','#364152','important');cell.style.setProperty('color','#ffffff','important');cell.style.setProperty('font-weight','900','important');};
   const julyHeader=performanceTable.querySelector('thead tr:nth-child(2) th:first-child');if(julyHeader)julyReceivedStyle(julyHeader);
   performanceTable.querySelectorAll('tbody tr:not(.hospital-grand-total)').forEach(row=>{const cell=row.children[2];if(cell)julyReceivedStyle(cell);});
-  if(grand&&grand.children[1])julyReceivedStyle(grand.children[1]);
+  if(grand)grand.querySelectorAll('th,td').forEach(cell=>{cell.style.setProperty('background-color','#e9d5ff','important');cell.style.setProperty('color','#581c87','important');cell.style.setProperty('font-weight','900','important');});
  }
 }
 function exportHospitalPerformanceExcel(){
