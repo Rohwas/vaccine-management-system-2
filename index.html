@@ -976,12 +976,14 @@ function editInspectionAdmin(id){
  const registersText=prompt('Registers status as JSON (edit Yes/No values):',JSON.stringify(r.registers||{},null,2));if(registersText===null)return;
  let registers;try{registers=JSON.parse(registersText);if(!registers||typeof registers!=='object'||Array.isArray(registers))throw new Error('Invalid');}catch(e){alert('Registers must be valid JSON. No changes were saved.');return;}
  const instructions=prompt('Instructions given:',r.instructions||'');if(instructions===null)return;
- r._adminDraft={hospital,staff,date,cleanliness,furnitureStatus,refrigeratorOperational,registers,instructions};renderAdminInspections();
+ r._adminDraft={hospital,staff,date,cleanliness,furnitureStatus,refrigeratorOperational,registers,instructions};renderAdminInspections();setCloudStatus('Inspection edit will auto-save in 5 seconds.');clearTimeout(window.inspectionAutoSaveTimer);window.inspectionAutoSaveTimer=setTimeout(()=>saveInspectionAdmin(id),5000);
 }
-function saveInspectionAdmin(id){
+async function saveInspectionAdmin(id){
  const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
- if(r._adminDraft){Object.assign(r,r._adminDraft);delete r._adminDraft;}
- save();renderAdminInspections();alert('Inspection corrections saved.');
+ const previous=JSON.parse(JSON.stringify(r));if(r._adminDraft){Object.assign(r,r._adminDraft);delete r._adminDraft;}
+ save();setCloudStatus('Saving inspection changes to shared database…');
+ try{await cloudSyncQueue;await cloudSync();renderAdminInspections();setCloudStatus('Inspection changes saved to shared database.');}
+ catch(error){Object.assign(r,previous);save();renderAdminInspections();setCloudStatus(error?.message||'Inspection changes could not be saved.',true);alert('Inspection changes could not be saved: '+(error?.message||'Please try again.'));}
 }
 function deleteInspectionAdmin(id){if(!confirm('Delete this inspection record?'))return;inspectionRecords=inspectionRecords.filter(r=>String(r.id)!==String(id));save();renderAdminInspections();}
 function setInspectionLetterPermission(id,approved){
