@@ -1303,22 +1303,24 @@ function initDiaryForm(){
  refreshDiaryVaccineValues();
 }
 let diaryHospitalVaccineRecords=[];
+let diaryHospitalVaccinationRecords=[];
 async function refreshDiaryVaccineValues(){
  const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),month=val('diaryMonth');
  if(!hospital)return;
- let sourceRecords=records;
+ let sourceRecords=animalVaccinationRecords;
  if(currentProfile?.role==='staff'&&authSession){
   try{
-   const rows=await cloudRequest('/rest/v1/vms_records?select=data,cvd&kind=eq.vaccine&cvd=eq.'+encodeURIComponent(hospital));
-   diaryHospitalVaccineRecords=rows.map(row=>({...row.data,hospital:row.data?.hospital||row.cvd}));
-   sourceRecords=diaryHospitalVaccineRecords;
+   const rows=await cloudRequest('/rest/v1/vms_records?select=data,cvd&kind=eq.vaccination&cvd=eq.'+encodeURIComponent(hospital));
+   diaryHospitalVaccinationRecords=rows.map(row=>({...row.data,hospital:row.data?.hospital||row.cvd}));
+   sourceRecords=diaryHospitalVaccinationRecords;
   }catch(err){
-   console.error('Could not load hospital-wide vaccine totals:',err);
-   sourceRecords=records;
-   setCloudStatus('Could not load all staff vaccine totals for this hospital. Check shared database permissions.',true);
+   console.error('Could not load hospital-wide vaccination totals:',err);
+   sourceRecords=animalVaccinationRecords.filter(r=>r.hospital===hospital);
+   setCloudStatus('Could not load all staff Vaccination entries for this hospital. Check shared database permissions.',true);
   }
  }else{
-  diaryHospitalVaccineRecords=records.filter(r=>r.hospital===hospital);
+  diaryHospitalVaccinationRecords=animalVaccinationRecords.filter(r=>r.hospital===hospital);
+  sourceRecords=diaryHospitalVaccinationRecords;
  }
  const assigned=new Set([...(HOSPITAL_STAFF[hospital]||[]),...(config.hospitalStaff?.[hospital]||[]),...sourceRecords.filter(r=>r.hospital===hospital).map(r=>r.staff).filter(Boolean)]);
  DIARY_FIELDS.slice(10).forEach((field,offset)=>{
@@ -1330,7 +1332,6 @@ async function refreshDiaryVaccineValues(){
   },0);
   input.value=String(total);
  });
-
 }
 function submitDiary(e){
  e.preventDefault();const hospital=val('diaryHospital');
@@ -1345,7 +1346,7 @@ function submitDiary(e){
  save();renderMyDiary();e.target.reset();alert('Monthly Diary submitted and saved.');
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
-function hospitalVaccineUsedTotal(hospital,vaccine,fy,month){const assigned=new Set([...(HOSPITAL_STAFF[hospital]||[]),...(config.hospitalStaff?.[hospital]||[]),...records.filter(r=>r.hospital===hospital).map(r=>r.staff).filter(Boolean)]);return records.reduce((total,r)=>{if(r.hospital!==hospital||!assigned.has(r.staff)||r.vaccine!==vaccine||r.type!=='used')return total;const p=vaccineDiaryPeriod(r.date);return p&&p.financialYear===fy&&p.month===month?total+(Number(r.doses)||0):total},0)}
+function hospitalVaccineUsedTotal(hospital,vaccine,fy,month){const source=diaryHospitalVaccinationRecords.some(r=>r.hospital===hospital)?diaryHospitalVaccinationRecords.filter(r=>r.hospital===hospital):animalVaccinationRecords.filter(r=>r.hospital===hospital);const assigned=new Set([...(HOSPITAL_STAFF[hospital]||[]),...(config.hospitalStaff?.[hospital]||[]),...source.map(r=>r.staff).filter(Boolean)]);return source.reduce((total,r)=>{if(r.hospital!==hospital||!assigned.has(r.staff)||r.vaccine!==vaccine||r.type!=='used')return total;const p=vaccineDiaryPeriod(r.date);return p&&p.financialYear===fy&&p.month===month?total+(Number(r.doses)||0):total},0)}
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{})),...allVaccines()])] }
 function diaryCategoryDisplayLabel(category){return String(category).replace(/\s*\((?:school focus program|farmer day)\)/ig,'').trim();}
 function diaryMySubmittedCategoryLabel(category){return String(category).replace(/\s*\((?:school focus program|farmer day)\)/ig,'').trim();}
