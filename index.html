@@ -2007,6 +2007,12 @@ function renderAdminDiaryReport(){
     cell.style.setProperty('font-weight','800','important');
    });
   });
+  const grandRow=reportTable.querySelector('tbody tr.admin-diary-grand');
+  if(grandRow)grandRow.querySelectorAll('th,td').forEach(cell=>{
+   cell.style.setProperty('background-color','#4b0082','important');
+   cell.style.setProperty('color','#ffffff','important');
+   cell.style.setProperty('font-weight','900','important');
+  });
  }
  const all=diaryRecords.filter(r=>r.hospital===selectedHospital&&recordFinancialYear(r)===fy).sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt)));
  list.innerHTML=`<div class="tablewrap admin-diary-records"><table><tr><th>Hospital</th><th>Financial Year</th><th>Year</th><th>Month</th><th>Submitted By</th><th>Case Category / Values</th><th>Actions</th></tr>${all.length?all.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${esc(r.createdBy||'')}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(diaryCategoryDisplayLabel(k))}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiaryAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiaryAdmin('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No diary submissions for this CVD.</td></tr>'}</table></div>`;
