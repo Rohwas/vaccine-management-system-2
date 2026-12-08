@@ -104,6 +104,21 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 .admin-diary-scroll .admin-diary-table th:first-child,.admin-diary-scroll .admin-diary-table td:first-child{width:110px!important;min-width:110px!important;max-width:110px!important;white-space:normal!important;overflow-wrap:anywhere!important}
 .admin-diary-scroll .admin-diary-table th:not(:first-child),.admin-diary-scroll .admin-diary-table td:not(:first-child){min-width:135px!important;width:135px!important;white-space:nowrap!important}
 .admin-diary-scroll .admin-diary-table th,.admin-diary-scroll .admin-diary-table td{font-size:13px!important;padding:9px 10px!important}
+
+/* Requested admin report and leave styling */
+#admin .leave-summary-table tbody td:first-child{background:burlywood!important;color:#302313!important;font-weight:800!important}
+#admin #diaryAdminHospital,#admin #diaryAdminYear,#admin #hospitalReportYear,#admin #hospitalReportSelect{font-weight:800!important}
+#admin .admin-diary-records th:nth-child(2),#admin .admin-diary-records td:nth-child(2){background:salmon!important;color:#3b1713!important;font-weight:800!important}
+#admin .hospital-performance-table thead tr:first-child th{background:plum!important;color:#32123a!important;font-weight:800}
+#admin .hospital-performance-table thead tr:nth-child(2) th{background:#36454f!important;color:#fff!important;font-weight:800}
+#admin .hospital-performance-table tbody td:first-child,#admin .hospital-performance-table tbody td:nth-child(2){background:plum!important;color:#32123a!important;font-weight:800!important}
+#admin .hospital-performance-table .hospital-grand-total th{background:#c8a2c8!important;color:#302038!important;font-weight:900!important}
+#admin .hospital-staff-submissions thead th:nth-child(1){background:slategray!important;color:#fff!important;font-weight:800}
+#admin .hospital-staff-submissions thead th:nth-child(2){background:purple!important;color:#fff!important;font-weight:800}
+#admin .hospital-staff-submissions thead th:nth-child(3){background:orangered!important;color:#fff!important;font-weight:800}
+#admin .hospital-staff-submissions thead th{font-weight:800}
+#admin .leave-approval-table textarea{font:inherit;min-width:150px;min-height:48px}
+#admin .leave-approval-table td:nth-child(6){min-width:170px}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
@@ -1213,13 +1228,6 @@ function renderSettings(c){
  <div class="panel settings-dose-permission"><h3>Doses Used Permission</h3>
  <p class="muted">By default, staff can select Doses Used only on the 20th and 21st of each month.</p>
  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesUsedOutsideWindow" style="width:auto" ${config.allowDosesUsedOutsideWindow===true?'checked':''} onchange="setDosesUsedAdminPermission(this.checked)"> Allow staff to select Doses Used on any date</label></div>
- <div class="panel settings-balance-labels"><h3>Vaccine Balance Table Labels</h3>
- <p class="muted">Only the administrator can change these labels. Use <strong>{date}</strong> where the selected financial year's date should appear. Staff can view the labels but cannot edit them.</p>
- <div class="grid">
-  <div><label>Opening balance label</label><input id="balanceOpeningLabelSetting" maxlength="80" value="${esc(config.balanceOpeningLabel||'Balance on {date}')}"></div>
-  <div><label>Receipts label</label><input id="balanceReceivedLabelSetting" maxlength="80" value="${esc(config.balanceReceivedLabel||'Received till {date}')}"></div>
-  <div><label>Closing balance label</label><input id="balanceClosingLabelSetting" maxlength="80" value="${esc(config.balanceClosingLabel||'Closing balance {date}')}"></div>
- </div><div class="actions"><button type="button" class="settings-save-balance" onclick="saveBalanceLabels()">Save Balance Labels</button></div></div>
  <div class="panel settings-create-staff"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input class="settings-username" id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
