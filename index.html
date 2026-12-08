@@ -404,6 +404,17 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #staff #staffDiaryArea .diary-scroll-wrap table.diary-freeze-first tbody tr:last-child td{
  background:#800020!important;color:#fff!important;font-weight:900!important;
 }
+/* Leave application: bold labels, distinct tab/control colors, and plum submit button */
+#leave .grid>div>label{font-weight:900!important}
+#leave #leaveHospital{background:#e6e6fa!important;color:#30264a!important;font-weight:800!important;border-color:#b8a9d6!important}
+#leave #leaveStaff{background:#d8f3dc!important;color:#174b2b!important;font-weight:800!important;border-color:#8fc9a0!important}
+#leave #leaveStart{background:#fff0f5!important;color:#702a49!important;font-weight:800!important;border-color:#e5a9c2!important}
+#leave #leaveEnd{background:#e0f7fa!important;color:#15515b!important;font-weight:800!important;border-color:#8acbd3!important}
+#leave #leaveDays{background:#fff1d6!important;color:#67430b!important;font-weight:900!important;border-color:#e7c77f!important}
+#leave #leaveRemaining{background:#e8eafc!important;color:#303b80!important;font-weight:900!important;border-color:#aab2e8!important}
+#leave #leaveReason{background:#f3e5f5!important;color:#54245c!important;font-weight:800!important;border-color:#c89bd0!important}
+#leave #leaveOfficeName{background:#fff4e6!important;color:#69451f!important;font-weight:800!important;border-color:#d9b98e!important}
+#leave #leaveForm .actions button[type=submit]{background:#dda0dd!important;color:#35143b!important;border:1px solid #a85ca8!important;font-weight:900!important}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
@@ -525,8 +536,9 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <div><label>End Date</label><input id="leaveEnd" type="date" required></div>
 <div><label>Days (automatic)</label><input id="leaveDays" type="number" readonly></div>
 <div><label>Remaining Leave (out of 25)</label><input id="leaveRemaining" readonly></div>
-<div class="wide"><label>Reason</label><input id="leaveReason" type="text" placeholder="Enter reason for leave" required></div>
-<div class="hidden"><input id="leaveEntitlement" value="25"><div id="leaveOfficeNameWrap"><input id="leaveOfficeName"></div></div>
+<div class="wide"><label>Reason</label><select id="leaveReason" required><option value="">Select reason</option><option>Illness</option><option>Piece of work</option><option>Marriage Ceremony</option><option>Office Visit</option><option value="Name the office">Name the office</option></select></div>
+<div class="wide hidden" id="leaveOfficeNameWrap"><label>Name the office</label><input id="leaveOfficeName" placeholder="Enter office name"></div>
+<div class="hidden"><input id="leaveEntitlement" value="25"></div>
 </div>
 <div class="actions"><button type="submit">Submit Application</button><button type="reset" class="secondary">Clear</button></div>
 </form>
@@ -1892,7 +1904,8 @@ function fillLeaveStaff(selected){
 }
 function toggleLeaveOfficeName(){
  const wrap=document.getElementById('leaveOfficeNameWrap'),input=document.getElementById('leaveOfficeName');
- if(wrap)wrap.classList.add('hidden');if(input){input.required=false;input.value='';}
+ const show=val('leaveReason')==='Name the office';
+ if(wrap)wrap.classList.toggle('hidden',!show);if(input){input.required=show;if(!show)input.value='';}
 }
 function leaveDaysBetween(a,b){if(!a||!b)return 0;const start=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00');if(end<start)return 0;return Math.floor((end-start)/86400000)+1}
 function leaveUsed(staff,excludeId){return leaveRecords.filter(r=>r.staff===staff&&String(r.id)!==String(excludeId||'')&&r.status!=='Disapproved').reduce((n,r)=>n+Number(r.days||0),0)}
@@ -1913,11 +1926,11 @@ document.addEventListener('change',e=>{
 });
 document.getElementById('leaveForm').addEventListener('submit',e=>{
  e.preventDefault();
- const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reasonType=val('leaveReason').trim();
- if(!staff||staff==='__manual'||!days||!reasonType){alert('Please enter a reason and check the date range.');return}
- const reason=reasonType;
+ const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reasonType=val('leaveReason').trim(),officeName=val('leaveOfficeName').trim();
+ if(!staff||staff==='__manual'||!days||!reasonType||(reasonType==='Name the office'&&!officeName)){alert('Please complete the reason, office name if applicable, and check the date range.');return}
+ const reason=reasonType==='Name the office'?'Name the office: '+officeName:reasonType;
  if(leaveUsed(staff)+days>25){alert('Insufficient leave balance. This application exceeds the remaining balance.');return}
- const leaveEntry={id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,reasonType,officeName:'',status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()};
+ const leaveEntry={id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,reasonType,officeName:reasonType==='Name the office'?officeName:'',status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()};
  leaveRecords.push(leaveEntry);
  save();renderMyLeaves();updateLeaveCalculation();e.target.reset();initLeaveForm();
  const whatsappMessage=['New Leave Application','Staff: '+staff,'CVD / Hospital: '+hospital,'Reason: '+reason,'Start Date: '+start,'End Date: '+end,'Number of Days: '+days,'Status: Pending Admin Approval'].join('\n');
