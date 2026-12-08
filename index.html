@@ -371,11 +371,13 @@ async function cloudLoadData(){
  localStorage.setItem(CFG,JSON.stringify(config));
  // Avoid a full record-by-record sync on every login. Sync only for an actual
  // local-data import or when the shared settings row has not been created yet.
+ let localSyncIssue='';
  if(importedLocal||(currentProfile.role==='admin'&&!settings.length)){
   try{await cloudSync();}
-  catch(syncError){console.error(syncError);setCloudStatus('Some device-saved records are still waiting to sync: '+(syncError.message||'database error'),true);}
+  catch(syncError){console.error(syncError);localSyncIssue=syncError.message||'database error';}
  }
- setCloudStatus(importedLocal?'Connected · recovered device records and syncing.':'Connected · shared records loaded ('+remoteCount+' records).');
+ if(localSyncIssue)setCloudStatus('Device records are preserved here but some are still waiting to sync: '+localSyncIssue,true);
+ else setCloudStatus(importedLocal?'Connected · recovered device records and synced.':'Connected · shared records loaded ('+remoteCount+' records).');
 }
 async function syncCloudKind(kind,array){
  const previous=cloudSnapshots[kind]||[];
