@@ -961,7 +961,7 @@ function renderAdminInspections(){
   const missing=Object.entries(r.registers||{}).filter(([,v])=>String(v).toLowerCase()==='no').map(([k])=>k);
   if(String(r.refrigeratorOperational||'').toLowerCase()==='no')missing.unshift('Refrigerator Operational');
   const letter=missing.length?(r.letterApproved===true?`<button onclick="downloadInspectionNotice('${esc(r.id)}')">Download Letter</button>`:`<button onclick="setInspectionLetterPermission('${esc(r.id)}',true)">Approve Letter</button>`):'';
-  return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${statuses||'—'}</td><td>${letter}<button class="danger" onclick="deleteInspectionAdmin('${esc(r.id)}')">Delete</button></td></tr>`;
+  return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${statuses||'—'}</td><td><button class="inspection-edit-button" data-record-id="${esc(r.id)}" onclick="editInspectionAdmin(this.dataset.recordId)">Edit</button>${letter}<button class="danger" onclick="deleteInspectionAdmin('${esc(r.id)}')">Delete</button></td></tr>`;
  }).join('')||'<tr><td colspan="6" class="muted">No inspection records found.</td></tr>';
  el.innerHTML=html+'</tbody></table></div>';
 }
