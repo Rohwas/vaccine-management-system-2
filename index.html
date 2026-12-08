@@ -157,12 +157,12 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 </div>
 <div class="grid">
 <div><label>Date</label><input id="animalVacDate" type="date" required onchange="updateAnimalVaccinationPeriod()" oninput="updateAnimalVaccinationPeriod()"></div>
-<div><label>Number of Doses</label><input id="animalVacDoses" type="number" min="1" step="1" placeholder="Enter quantity" required></div>
 <div class="wide"><label>What are you recording?</label><div class="choice-grid two" role="group" aria-label="Transaction type">
 <button type="button" class="choice transaction-choice selected" data-value="received" onclick="selectAnimalVaccinationTransaction('received',this)">＋ Received</button>
 <button type="button" class="choice transaction-choice" data-value="used" onclick="selectAnimalVaccinationTransaction('used',this)">− Used</button>
 </div><input id="animalVacTransaction" type="hidden" value="received" required></div>
 <div class="wide"><label>Choose Vaccine</label><div id="animalVacVaccineChoices" class="choice-grid" role="group" aria-label="Vaccine type"></div><input id="animalVacVaccine" type="hidden" required></div>
+<div><label>Number of Doses</label><input id="animalVacDoses" type="number" min="1" step="1" placeholder="Enter quantity" required></div>
 </div>
 <div class="actions"><button type="submit">Save Record</button><button type="reset" class="secondary">Clear</button></div>
 </form>
