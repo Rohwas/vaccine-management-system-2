@@ -581,7 +581,7 @@ async function login(){
  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
  const msg=document.getElementById('loginMsg');
  if(!u||!p){msg.textContent='Enter your username and four-digit PIN.';return}
- const btn=document.querySelector('#loginForm button[type="submit"]');btn.disabled=true;msg.textContent='Signing in…';
+ const btn=document.getElementById('loginButton');btn.disabled=true;msg.textContent='Signing in…';
  try{
   // Keep authentication separate from data loading so a database/RLS error
   // cannot make a valid account appear to have failed its login.
