@@ -1354,17 +1354,28 @@ function renderAdminAnimalVaccinations(container){
 async function adminWriteSharedRecord(kind,record,operation='update'){
  if(role!=='admin'||currentProfile?.role!=='admin'||!authSession?.user?.id)throw new Error('Only the signed-in administrator can change submitted records.');
  await cloudSyncQueue;
- if(!record?._dbId)throw new Error('This submission has no shared database ID. Refresh the Admin page and try again.');
- const endpoint='/rest/v1/vms_records?id=eq.'+encodeURIComponent(record._dbId);
+ if(!record)throw new Error('The selected submission could not be found. Refresh the Admin page and try again.');
+ // Recover the database row ID from the last synced snapshot or the shared
+ // database itself. Older/local copies may not carry _dbId even when online.
+ let dbId=record._dbId||(cloudSnapshots[kind]||[]).find(x=>String(x.id)===String(record.id))?._dbId;
+ if(!dbId){
+  const lookup='/rest/v1/vms_records?select=id,kind,data&kind=eq.'+encodeURIComponent(kind)+'&data->>id=eq.'+encodeURIComponent(String(record.id));
+  const matches=await cloudRequest(lookup);
+  if(Array.isArray(matches)&&matches.length===1)dbId=matches[0].id;
+  else if(Array.isArray(matches)&&matches.length>1)throw new Error('More than one shared entry matches this submission. No changes were made.');
+ }
+ if(!dbId)throw new Error('This submission could not be matched to a shared database row. Refresh the Admin page and try again.');
+ record._dbId=dbId;
+ const endpoint='/rest/v1/vms_records?id=eq.'+encodeURIComponent(dbId);
  if(operation==='delete'){
   const removed=await cloudRequest(endpoint,{method:'DELETE',headers:{'Prefer':'return=representation'}});
-  if(!Array.isArray(removed)||!removed.some(x=>String(x.id)===String(record._dbId)))throw new Error('The shared database did not confirm deletion. Check administrator permissions and try again.');
-  cloudSnapshots[kind]=(cloudSnapshots[kind]||[]).filter(x=>String(x.id)!==String(record.id));
+  if(!Array.isArray(removed)||!removed.some(x=>String(x.id)===String(dbId)))throw new Error('The shared database did not confirm deletion. Check administrator permissions and try again.');
+  cloudSnapshots[kind]=(cloudSnapshots[kind]||[]).filter(x=>String(x._dbId)!==String(dbId));
  }else{
   const payload={kind,cvd:record.hospital||record.cvd||currentProfile.cvd||'Unknown',data:cleanCloudRecord(record)};
   const updated=await cloudRequest(endpoint,{method:'PATCH',headers:{'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(payload)});
-  if(!Array.isArray(updated)||!updated.some(x=>String(x.id)===String(record._dbId)))throw new Error('The shared database did not confirm the edit. Check administrator permissions and try again.');
-  cloudSnapshots[kind]=(cloudSnapshots[kind]||[]).filter(x=>String(x.id)!==String(record.id)).concat({...record});
+  if(!Array.isArray(updated)||!updated.some(x=>String(x.id)===String(dbId)))throw new Error('The shared database did not confirm the edit. Check administrator permissions and try again.');
+  cloudSnapshots[kind]=(cloudSnapshots[kind]||[]).filter(x=>String(x._dbId)!==String(dbId)).concat({...record,_dbId:dbId});
  }
  invalidateVaccineTotals();
  localStorage.setItem(KEY,JSON.stringify(records));
