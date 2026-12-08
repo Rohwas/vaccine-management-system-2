@@ -153,6 +153,21 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 /* Leave Balance table and Leave Applications save control */
 #adminContent .leave-summary-table tr:first-child th{background:#4b0082!important;color:#fff!important;border-color:#35005c!important}
 #adminContent .leave-approval-table button:not(.danger){background:teal!important;color:#fff!important;border-color:#006666!important}
+
+/* Inspection Hospital column and Settings account-generation styling */
+#adminContent .inspection-admin-table thead th:nth-child(2),
+#adminContent .inspection-admin-table tbody td:nth-child(2){
+  background:#7393b3!important;color:#172b3a!important;font-weight:800!important;border-color:#526f89!important;
+}
+#adminContent .settings-create-staff>h3{
+  background:#6f2da8!important;color:#fff!important;border-color:#542078!important;
+}
+#adminContent .settings-create-staff .settings-create-staff-button{
+  background:#d63384!important;color:#fff!important;border-color:#ad2468!important;
+}
+#adminContent .settings-staff-accounts .settings-staff-table tbody td:nth-child(2){
+  background:#717d8a!important;color:#fff!important;font-weight:800!important;border-color:#56616d!important;
+}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
@@ -1264,7 +1279,7 @@ function renderSettings(c){
  <div class="panel settings-dose-permission"><h3>Doses Used Permission</h3>
  <p class="muted">By default, staff can select Doses Used only on the 20th and 21st of each month.</p>
  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesUsedOutsideWindow" style="width:auto" ${config.allowDosesUsedOutsideWindow===true?'checked':''} onchange="setDosesUsedAdminPermission(this.checked)"> Allow staff to select Doses Used on any date</label></div>
- <div class="panel settings-create-staff"><h3>Create Staff Account</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
+ <div class="panel settings-create-staff"><h3>Account Generation</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input class="settings-username" id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
  <div><label>Assigned CVD / Hospital</label><select id="staffAccountCvd" required onfocus="this.dataset.previousValue=this.value" onchange="handleStaffAccountHospitalChange()">${allHospitals().map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}<option value="__manual">Add Manual</option></select></div>
