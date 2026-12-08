@@ -761,9 +761,34 @@ function renderMyAnimalVaccinationDiary(){
 function renderMyAnimalVaccinations(){
  const table=document.getElementById('myAnimalVaccinations');if(!table)return;
  const mine=animalVaccinationRecords.filter(r=>r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff));
- table.innerHTML='<tr><th>Date</th><th>Year</th><th>Month</th><th>Hospital / CVD</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>No of Doses</th></tr>'+
- (mine.length?mine.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>'<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.year||'')+'</td><td>'+esc(r.month||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.type==='received'?'Doses Received':'Doses Used')+'</td><td>'+esc(r.vaccine||'')+'</td><td>'+esc(r.doses||0)+'</td></tr>').join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No vaccine receipt or expenditure records submitted yet.</td></tr>');
+ table.innerHTML='<tr><th>Date</th><th>Year</th><th>Month</th><th>Hospital / CVD</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>No of Doses</th><th>Actions</th></tr>'+
+ (mine.length?mine.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>{const canDelete=staffRecordDeleteAllowed(r);return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.year||'')+'</td><td>'+esc(r.month||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.type==='received'?'Doses Received':'Doses Used')+'</td><td><strong>'+esc(r.vaccine||'')+'</strong></td><td>'+esc(r.doses||0)+'</td><td>'+(canDelete?'<button type="button" class="danger" onclick="deleteMyAnimalVaccination('+JSON.stringify(String(r.id))+')">Delete</button>':'<span class="muted">Admin only</span>')+'</td></tr>'}).join(''):'<tr><td colspan="9" style="text-align:center" class="muted">No vaccine receipt or expenditure records submitted yet.</td></tr>');
  renderMyAnimalVaccinationSummary();
+}
+function deleteMyAnimalVaccination(id){
+ const rec=animalVaccinationRecords.find(r=>String(r.id)===String(id)&&(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff)));
+ if(!rec){alert('Record not found under your account.');return;}
+ if(!staffRecordDeleteAllowed(rec)){alert('The 60-minute correction period has expired. Please contact the administrator.');return;}
+ if(!confirm('Delete this entry? The vaccine balance and diary totals will be recalculated.'))return;
+ animalVaccinationRecords=animalVaccinationRecords.filter(r=>String(r.id)!==String(id));
+ save();renderMyAnimalVaccinations();renderMyAnimalVaccinationSummary();renderMyAnimalVaccinationDiary();
+}
+function renderAdminAnimalVaccinations(container){
+ const rows=animalVaccinationRecords.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ container.innerHTML='<h3>Vaccination Records — Admin Control</h3><p class="muted">Administrator can edit, save or delete any vaccination entry at any time.</p><div class="tablewrap"><table><thead><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>Doses</th><th>Actions</th></tr></thead><tbody>'+
+ (rows.length?rows.map(r=>{const id=String(r.id);return '<tr><td><input type="date" id="av_date_'+esc(id)+'" value="'+esc(r.date||'')+'"></td><td><input id="av_hospital_'+esc(id)+'" value="'+esc(r.hospital||'')+'"></td><td><input id="av_staff_'+esc(id)+'" value="'+esc(r.staff||'')+'"></td><td><select id="av_type_'+esc(id)+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input id="av_vaccine_'+esc(id)+'" value="'+esc(r.vaccine||'')+'"></td><td><input type="number" min="1" step="1" id="av_doses_'+esc(id)+'" value="'+Number(r.doses||0)+'"></td><td><button onclick="saveAdminAnimalVaccination('+JSON.stringify(id)+')">Save</button><button class="danger" onclick="deleteAdminAnimalVaccination('+JSON.stringify(id)+')">Delete</button></td></tr>'}).join(''):'<tr><td colspan="7">No vaccination entries found.</td></tr>')+'</tbody></table></div>';
+}
+function saveAdminAnimalVaccination(id){
+ const r=animalVaccinationRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const date=val('av_date_'+id),hospital=val('av_hospital_'+id).trim(),staff=val('av_staff_'+id).trim(),type=val('av_type_'+id),vaccine=val('av_vaccine_'+id).trim(),doses=Number(val('av_doses_'+id));
+ if(!date||!hospital||!staff||!['received','used'].includes(type)||!vaccine||!Number.isInteger(doses)||doses<1){alert('Enter a valid date, hospital, staff, transaction, vaccine and positive dose count.');return;}
+ Object.assign(r,{date,year:animalVaccinationFinancialYear(new Date(date+'T12:00:00')),month:new Date(date+'T12:00:00').toLocaleString('en',{month:'long'}),hospital,staff,type,vaccine,doses});
+ save();renderAdminAnimalVaccinations(document.getElementById('adminContent'));alert('Vaccination entry saved.');
+}
+function deleteAdminAnimalVaccination(id){
+ if(!confirm('Permanently delete this vaccination entry?'))return;
+ animalVaccinationRecords=animalVaccinationRecords.filter(r=>String(r.id)!==String(id));
+ save();renderAdminAnimalVaccinations(document.getElementById('adminContent'));
 }
 function fillInspectionStaff(selected){
  const h=val('inspectionHospital'),el=document.getElementById('inspectionStaff');
