@@ -186,21 +186,26 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #adminContent .inspection-admin-table thead th:nth-child(2){background:#808000!important;color:#fff!important;font-weight:800!important;border-color:#666600!important}
 
 
-/* Hospital Staff Performance: horizontally scroll months, freeze Vaccine and Staff columns. */
-#admin .hospital-performance-scroll{width:100%;max-width:100%;overflow-x:auto!important;overflow-y:auto!important;max-height:70vh;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+/* Hospital Staff Performance: fixed Vaccine + Staff columns; independently scrollable month columns. */
+#admin .hospital-performance-scroll{display:block;width:100%;max-width:100%;overflow-x:auto!important;overflow-y:auto!important;max-height:70vh;border:1px solid #c9b7c0;border-radius:9px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
 #admin .hospital-performance-scroll .hospital-performance-table{width:max-content!important;min-width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;white-space:nowrap}
-#admin .hospital-performance-scroll .hospital-performance-table th:first-child,
-#admin .hospital-performance-scroll .hospital-performance-table td:first-child{width:100px;min-width:100px;max-width:100px;position:sticky;left:0;z-index:3;text-align:left;white-space:normal}
-#admin .hospital-performance-scroll .hospital-performance-table th:nth-child(2),
-#admin .hospital-performance-scroll .hospital-performance-table td:nth-child(2){width:145px;min-width:145px;max-width:145px;position:sticky;left:100px;z-index:3;text-align:left;white-space:normal}
-#admin .hospital-performance-scroll .hospital-performance-table thead th{position:sticky;top:0;z-index:4}
-#admin .hospital-performance-scroll .hospital-performance-table thead tr:nth-child(2) th{top:36px;z-index:4}
-#admin .hospital-performance-scroll .hospital-performance-table thead th[rowspan="2"]:first-child{left:0;z-index:7}
-#admin .hospital-performance-scroll .hospital-performance-table thead th[rowspan="2"]:nth-child(2){left:100px;z-index:7}
-#admin .hospital-performance-scroll .hospital-performance-table tbody td:first-child{background:#800020!important;color:#fff!important}
-#admin .hospital-performance-scroll .hospital-performance-table tbody td:nth-child(2){background:#800020!important;color:#fff!important}
-#admin .hospital-performance-scroll .hospital-performance-table tbody td:not(:first-child):not(:nth-child(2)){min-width:88px}
-#admin .hospital-performance-scroll .hospital-performance-table .hospital-grand-total th{position:sticky;bottom:0;z-index:5}
+#admin .hospital-performance-scroll .hospital-performance-table th,
+#admin .hospital-performance-scroll .hospital-performance-table td{padding:9px 10px;border:1px solid #d8cbd1}
+#admin .hospital-performance-scroll .hospital-performance-table thead th{position:sticky;top:0;z-index:5;text-align:center;vertical-align:middle}
+#admin .hospital-performance-scroll .hospital-performance-table thead tr:nth-child(2) th{top:38px;z-index:5}
+#admin .hospital-performance-scroll .hospital-performance-table .performance-vaccine-cell,
+#admin .hospital-performance-scroll .hospital-performance-table thead th:first-child{position:sticky;left:0;width:105px;min-width:105px;max-width:105px;text-align:left;white-space:normal;z-index:7}
+#admin .hospital-performance-scroll .hospital-performance-table .performance-staff-cell,
+#admin .hospital-performance-scroll .hospital-performance-table thead th:nth-child(2){position:sticky;left:105px;width:155px;min-width:155px;max-width:155px;text-align:left;white-space:normal;z-index:7}
+#admin .hospital-performance-scroll .hospital-performance-table tbody .performance-vaccine-cell,
+#admin .hospital-performance-scroll .hospital-performance-table tbody .performance-staff-cell{background:#800020!important;color:#fff!important;font-weight:800;box-shadow:2px 0 3px rgba(30,10,20,.12)}
+#admin .hospital-performance-scroll .hospital-performance-table tbody .performance-vaccine-cell{vertical-align:middle}
+#admin .hospital-performance-scroll .hospital-performance-table .performance-month-cell{min-width:88px;text-align:center}
+#admin .hospital-performance-scroll .hospital-performance-table .performance-year-cell{min-width:105px;text-align:center;font-weight:800}
+#admin .hospital-performance-scroll .hospital-performance-table .hospital-grand-total th{position:sticky;bottom:0;z-index:6;background:#87ceeb!important;color:#183344!important;font-weight:900}
+#admin .hospital-performance-scroll .hospital-performance-table .hospital-grand-total th[colspan="2"]{left:0;z-index:8;text-align:left;min-width:260px}
+#admin .hospital-performance-scroll .hospital-performance-table tbody tr:nth-child(even) td:not(.performance-vaccine-cell):not(.performance-staff-cell){background:#faf6f8}
+#admin .hospital-performance-scroll .hospital-performance-table tbody tr:hover td:not(.performance-vaccine-cell):not(.performance-staff-cell){background:#f1e6eb}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
@@ -1268,7 +1273,7 @@ function renderHospitalPerformance(){
  const performanceRows=rows.map((r,i)=>{
   const first=i===0||rows[i-1].vaccine!==r.vaccine;
   const groupCount=first?rows.filter(x=>x.vaccine===r.vaccine).length:0;
-  return '<tr>'+(first?'<td rowspan="'+groupCount+'"><b>'+esc(r.vaccine)+'</b></td>':'')+'<td>'+esc(r.staff)+'</td>'+months.map((m,j)=>'<td>'+r.received[j]+'</td><td>'+r.used[j]+'</td>').join('')+'<td><b>'+r.totalReceived+'</b></td><td><b>'+r.totalUsed+'</b></td><td class="'+(r.balance<0?'negative':'positive')+'"><b>'+r.balance+'</b></td></tr>';
+  return '<tr>'+(first?'<td class="performance-vaccine-cell" rowspan="'+groupCount+'"><b>'+esc(r.vaccine)+'</b></td>':'')+'<td class="performance-staff-cell">'+esc(r.staff)+'</td>'+months.map((m,j)=>'<td class="performance-month-cell">'+r.received[j]+'</td><td class="performance-month-cell">'+r.used[j]+'</td>').join('')+'<td class="performance-year-cell"><b>'+r.totalReceived+'</b></td><td class="performance-year-cell"><b>'+r.totalUsed+'</b></td><td class="performance-year-cell '+(r.balance<0?'negative':'positive')+'"><b>'+r.balance+'</b></td></tr>';
  }).join('');
  root.innerHTML='<h3>'+esc(hospital||'Hospital')+' — Staff Performance — FY '+fy+'-'+(fy+1)+'</h3><p class="muted">Vaccine and Staff Name stay fixed. Swipe horizontally to view monthly and yearly totals. Every assigned staff member is listed under each vaccine.</p><div class="tablewrap hospital-performance-scroll"><table class="hospital-performance-table"><thead><tr><th rowspan="2">Vaccine</th><th rowspan="2">Staff Name</th>'+months.map(m=>'<th colspan="2">'+m+'</th>').join('')+'<th colspan="3">Year Total</th></tr><tr>'+months.map(()=>'<th>Received</th><th>Used</th>').join('')+'<th>Received</th><th>Used</th><th>Remaining Balance</th></tr></thead><tbody>'+(rows.length?performanceRows:'<tr><td colspan="'+(2+months.length*2+3)+'" class="muted">No staff assigned to this hospital.</td></tr>')+'<tr class="hospital-grand-total"><th colspan="2">GRAND TOTAL</th>'+monthTotals.map(t=>'<th>'+t.received+'</th><th>'+t.used+'</th>').join('')+'<th>'+totalReceived+'</th><th>'+totalUsed+'</th><th>'+(totalReceived-totalUsed)+'</th></tr></tbody></table></div><h3 style="margin-top:22px">Staff Vaccine Submission</h3><p class="muted">Administrator can edit or delete any staff vaccination submission at any time. Changes are saved to the shared database.</p><div class="tablewrap"><table class="hospital-staff-submissions"><thead><tr><th>Date</th><th>Staff</th><th>Vaccine</th><th>Entry Type</th><th>Doses</th><th>Actions</th></tr></thead><tbody>'+(entries.length?entries.map(r=>{const id=String(r.id);return '<tr><td><input type="date" id="av_date_'+esc(id)+'" value="'+esc(r.date||'')+'"></td><td><input id="av_staff_'+esc(id)+'" value="'+esc(r.staff||'')+'"></td><td><input id="av_vaccine_'+esc(id)+'" value="'+esc(r.vaccine||'')+'"></td><td><select id="av_type_'+esc(id)+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input type="number" min="1" step="1" id="av_doses_'+esc(id)+'" value="'+Number(r.doses||0)+'"></td><td><button onclick="saveAdminAnimalVaccination('+JSON.stringify(id)+')">Save</button><button class="danger" onclick="deleteAdminAnimalVaccination('+JSON.stringify(id)+')">Delete</button></td></tr>'}).join(''):'<tr><td colspan="6" class="muted">No individual submissions found.</td></tr>')+'</tbody></table></div>';
 }
