@@ -1671,7 +1671,7 @@ function renderHospitalPerformance(){
   const julyReceivedStyle=(cell)=>{cell.style.setProperty('background-color','#364152','important');cell.style.setProperty('color','#ffffff','important');cell.style.setProperty('font-weight','900','important');};
   const julyHeader=performanceTable.querySelector('thead tr:nth-child(2) th:first-child');if(julyHeader)julyReceivedStyle(julyHeader);
   performanceTable.querySelectorAll('tbody tr:not(.hospital-grand-total)').forEach(row=>{const cell=row.children[2];if(cell)julyReceivedStyle(cell);});
-  if(grand)grand.querySelectorAll('th,td').forEach(cell=>{cell.style.setProperty('background-color','#e9d5ff','important');cell.style.setProperty('color','#581c87','important');cell.style.setProperty('font-weight','900','important');});
+  if(grand)grand.querySelectorAll('th,td').forEach(cell=>{cell.style.setProperty('background-color','#c8795a','important');cell.style.setProperty('color','#ffffff','important');cell.style.setProperty('font-weight','900','important');});
  }
 }
 function exportHospitalPerformanceExcel(){
