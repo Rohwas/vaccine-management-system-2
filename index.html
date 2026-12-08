@@ -770,7 +770,7 @@ async function deleteMyAnimalVaccination(id){
  const rec=animalVaccinationRecords.find(r=>String(r.id)===recordId&&(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff)));
  if(!rec){alert('Record not found under your account. Refresh the page and try again.');return;}
  if(!staffRecordDeleteAllowed(rec)){alert('The 60-minute correction period has expired. Please contact the administrator.');return;}
- if(!confirm('Delete this entry? The vaccine balance and diary totals will be recalculated.'))return;
+ if(!confirm('Are you sure to delete?'))return;
  const previous=animalVaccinationRecords;
  animalVaccinationRecords=previous.filter(r=>String(r.id)!==recordId);
  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
