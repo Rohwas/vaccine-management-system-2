@@ -632,6 +632,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Distinct Received and Used columns in the hospital performance report. */
+#admin .hospital-performance-table .performance-received-header,#admin .hospital-performance-table .performance-received-cell{background:#dbeafe!important;color:#1e3a8a!important;font-weight:900!important}
+#admin .hospital-performance-table .performance-used-header,#admin .hospital-performance-table .performance-used-cell{background:#fce7f3!important;color:#831843!important;font-weight:900!important}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
@@ -1347,37 +1351,60 @@ function renderAdminAnimalVaccinations(container){
  container.innerHTML='<h3>Vaccination Records — Admin Control</h3><p class="muted">Administrator can edit, save or delete any vaccination entry at any time.</p><div class="tablewrap"><table><thead><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>Doses</th><th>Actions</th></tr></thead><tbody>'+
  (rows.length?rows.map(r=>{const id=String(r.id);return '<tr><td><input type="date" id="av_date_'+esc(id)+'" value="'+esc(r.date||'')+'"></td><td><input id="av_hospital_'+esc(id)+'" value="'+esc(r.hospital||'')+'"></td><td><input id="av_staff_'+esc(id)+'" value="'+esc(r.staff||'')+'"></td><td><select id="av_type_'+esc(id)+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input id="av_vaccine_'+esc(id)+'" value="'+esc(r.vaccine||'')+'"></td><td><input type="number" min="1" step="1" id="av_doses_'+esc(id)+'" value="'+Number(r.doses||0)+'"></td><td><button class="staff-vaccine-submission-save" onclick="saveAdminAnimalVaccination('+JSON.stringify(id)+')">Save</button><button class="danger" onclick="deleteAdminAnimalVaccination('+JSON.stringify(id)+')">Delete</button></td></tr>'}).join(''):'<tr><td colspan="7">No vaccination entries found.</td></tr>')+'</tbody></table></div>';
 }
+async function adminWriteSharedRecord(kind,record,operation='update'){
+ if(role!=='admin'||currentProfile?.role!=='admin'||!authSession?.user?.id)throw new Error('Only the signed-in administrator can change submitted records.');
+ await cloudSyncQueue;
+ if(!record?._dbId)throw new Error('This submission has no shared database ID. Refresh the Admin page and try again.');
+ const endpoint='/rest/v1/vms_records?id=eq.'+encodeURIComponent(record._dbId);
+ if(operation==='delete'){
+  const removed=await cloudRequest(endpoint,{method:'DELETE',headers:{'Prefer':'return=representation'}});
+  if(!Array.isArray(removed)||!removed.some(x=>String(x.id)===String(record._dbId)))throw new Error('The shared database did not confirm deletion. Check administrator permissions and try again.');
+  cloudSnapshots[kind]=(cloudSnapshots[kind]||[]).filter(x=>String(x.id)!==String(record.id));
+ }else{
+  const payload={kind,cvd:record.hospital||record.cvd||currentProfile.cvd||'Unknown',data:cleanCloudRecord(record)};
+  const updated=await cloudRequest(endpoint,{method:'PATCH',headers:{'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(payload)});
+  if(!Array.isArray(updated)||!updated.some(x=>String(x.id)===String(record._dbId)))throw new Error('The shared database did not confirm the edit. Check administrator permissions and try again.');
+  cloudSnapshots[kind]=(cloudSnapshots[kind]||[]).filter(x=>String(x.id)!==String(record.id)).concat({...record});
+ }
+ invalidateVaccineTotals();
+ localStorage.setItem(KEY,JSON.stringify(records));
+ localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+}
 async function saveAdminAnimalVaccination(id){
  const r=animalVaccinationRecords.find(x=>String(x.id)===String(id));if(!r)return;
  const previous={...r},date=val('av_date_'+id),hospitalInput=document.getElementById('av_hospital_'+id),hospital=(hospitalInput?.value||document.getElementById('hospitalReportSelect')?.value||document.getElementById('profileHospital')?.value||'').trim(),staff=val('av_staff_'+id).trim(),type=val('av_type_'+id),vaccine=val('av_vaccine_'+id).trim(),doses=Number(val('av_doses_'+id));
  if(!date||!hospital||!staff||!['received','used'].includes(type)||!vaccine||!Number.isInteger(doses)||doses<1){alert('Enter a valid date, hospital, staff, transaction, vaccine and positive dose count.');return;}
  Object.assign(r,{date,year:animalVaccinationFinancialYear(new Date(date+'T12:00:00')),month:new Date(date+'T12:00:00').toLocaleString('en',{month:'long'}),hospital,staff,type,vaccine,doses});
- save();
  try{
-  await cloudSyncQueue;await cloudSync();
+  await adminWriteSharedRecord('vaccination',r,'update');
   if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
   setCloudStatus('Admin correction saved to the shared database.');
+  alert('Vaccination record updated successfully.');
  }catch(error){
-  Object.assign(r,previous);save();
+  Object.assign(r,previous);
+  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
   if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
   setCloudStatus(error?.message||'Could not save the vaccination correction.',true);
-  alert('The correction was not saved to the shared database: '+(error?.message||'Please try again.'));
+  alert('The correction was not saved: '+(error?.message||'Please try again.'));
  }
 }
 async function deleteAdminAnimalVaccination(id){
  if(!confirm('Permanently delete this vaccination entry?'))return;
+ const target=animalVaccinationRecords.find(r=>String(r.id)===String(id));if(!target)return;
  const previous=animalVaccinationRecords.slice();
- animalVaccinationRecords=animalVaccinationRecords.filter(r=>String(r.id)!==String(id));
- save();
  try{
-  await cloudSyncQueue;await cloudSync();
+  await adminWriteSharedRecord('vaccination',target,'delete');
+  animalVaccinationRecords=animalVaccinationRecords.filter(r=>String(r.id)!==String(id));
+  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
   if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
   setCloudStatus('Vaccination entry deleted from the shared database.');
+  alert('Vaccination record deleted successfully.');
  }catch(error){
-  animalVaccinationRecords=previous;save();
+  animalVaccinationRecords=previous;
+  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
   if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
   setCloudStatus(error?.message||'Could not delete the vaccination entry.',true);
-  alert('The entry could not be deleted from the shared database: '+(error?.message||'Please try again.'));
+  alert('The entry could not be deleted: '+(error?.message||'Please try again.'));
  }
 }
 function fillInspectionStaff(selected){
@@ -1585,21 +1612,21 @@ function vaccineRecordEditorRow(r,admin=false){
  return '<tr><td><input type="date" id="vr_date_'+id+'" value="'+esc(r.date||'')+'"></td>'+staffCells+'<td id="vr_month_'+id+'">'+esc(r.month||'')+'</td><td><strong><input id="vr_vaccine_'+id+'" value="'+esc(r.vaccine||'')+'" style="font-weight:700"></strong></td><td><select id="vr_type_'+id+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input type="number" min="1" step="1" id="vr_doses_'+id+'" value="'+(Number(r.doses)||0)+'"></td><td>'+(editable?actions:'')+'</td></tr>';
 }
 function isMyVaccineRecord(r){return !!r&&(r.createdBy===loggedStaff||!!(authSession?.user?.id&&r._createdById===authSession.user.id));}
-function saveVaccineRecordEdit(id,admin){
+async function saveVaccineRecordEdit(id,admin){
  const r=records.find(x=>String(x.id)===String(id));if(!r)return;
  if(!admin&&!isMyVaccineRecord(r)){alert('You can only correct your own submitted records.');return}
- const date=val('vr_date_'+id),vaccine=val('vr_vaccine_'+id).trim(),type=val('vr_type_'+id),doses=Number(val('vr_doses_'+id));
+ const previous={...r},date=val('vr_date_'+id),vaccine=val('vr_vaccine_'+id).trim(),type=val('vr_type_'+id),doses=Number(val('vr_doses_'+id));
  const hospital=admin?val('vr_hospital_'+id).trim():r.hospital,staff=admin?val('vr_staff_'+id).trim():r.staff;
  if(!date||!hospital||!staff||!vaccine||!['received','used'].includes(type)||!Number.isInteger(doses)||doses<1){alert('Please enter a valid date, hospital, staff name, vaccine, transaction type and positive whole number of doses.');return}
  Object.assign(r,{date,hospital,staff,month:monthFromDate(date),vaccine,type,doses});
- save();renderMine();renderStaffBalance(r.staff);
- if(admin)renderAdmin();
- alert('Vaccine record correction saved.');
+ if(admin){try{await adminWriteSharedRecord('vaccine',r,'update');renderAdmin();setCloudStatus('Vaccine record correction saved to shared database.');alert('Vaccine record correction saved.');}catch(error){Object.assign(r,previous);renderAdmin();setCloudStatus(error?.message||'Could not save the correction.',true);alert('The correction was not saved: '+(error?.message||'Please try again.'));}}
+ else{save();renderMine();renderStaffBalance(r.staff);alert('Vaccine record correction saved.');}
 }
-function deleteVaccineRecordAdmin(id){
+async function deleteVaccineRecordAdmin(id){
  const r=records.find(x=>String(x.id)===String(id));if(!r)return;
  if(!confirm('Permanently delete this vaccine record?'))return;
- records=records.filter(x=>String(x.id)!==String(id));save();renderAdmin();
+ try{await adminWriteSharedRecord('vaccine',r,'delete');records=records.filter(x=>String(x.id)!==String(id));localStorage.setItem(KEY,JSON.stringify(records));invalidateVaccineTotals();renderAdmin();setCloudStatus('Vaccine record deleted from the shared database.');alert('Vaccine record deleted successfully.');}
+ catch(error){setCloudStatus(error?.message||'Could not delete the vaccine record.',true);alert('The record was not deleted: '+(error?.message||'Please try again.'))}
 }
 function renderMine(){
  const a=records.filter(r=>isMyVaccineRecord(r));
@@ -1733,15 +1760,15 @@ function renderHospitalPerformance(){
  const performanceRows=rows.map((r,i)=>{
   const first=i===0||rows[i-1].vaccine!==r.vaccine;
   const groupCount=first?rows.filter(x=>x.vaccine===r.vaccine).length:0;
-  return '<tr>'+(first?'<td class="performance-vaccine-cell" style="background-color:#722f37!important;color:#fff!important" rowspan="'+groupCount+'"><b>'+esc(r.vaccine)+'</b></td>':'')+'<td class="performance-staff-cell" style="background-color:#64748b!important;color:#fff!important">'+esc(r.staff)+'</td>'+months.map((m,j)=>'<td class="performance-month-cell'+(j===0?' performance-july-received-cell':'')+'"'+(j===0?' style="background-color:#fff!important;color:#222!important;font-weight:400!important"':'')+'>'+r.received[j]+'</td><td class="performance-month-cell">'+r.used[j]+'</td>').join('')+'<td class="performance-year-cell"><b>'+r.totalReceived+'</b></td><td class="performance-year-cell"><b>'+r.totalUsed+'</b></td><td class="performance-year-cell performance-balance-cell" style="background-color:#ccccff!important;color:#25204a!important"><b>'+r.balance+'</b></td></tr>';
+  return '<tr>'+(first?'<td class="performance-vaccine-cell" style="background-color:#722f37!important;color:#fff!important" rowspan="'+groupCount+'"><b>'+esc(r.vaccine)+'</b></td>':'')+'<td class="performance-staff-cell" style="background-color:#64748b!important;color:#fff!important">'+esc(r.staff)+'</td>'+months.map((m,j)=>'<td class="performance-month-cell performance-received-cell'+(j===0?' performance-july-received-cell':'')+'"'+(j===0?' style="background-color:#fff!important;color:#222!important;font-weight:400!important"':'')+'>'+r.received[j]+'</td><td class="performance-month-cell performance-used-cell">'+r.used[j]+'</td>').join('')+'<td class="performance-year-cell performance-received-cell"><b>'+r.totalReceived+'</b></td><td class="performance-year-cell performance-used-cell"><b>'+r.totalUsed+'</b></td><td class="performance-year-cell performance-balance-cell" style="background-color:#ccccff!important;color:#25204a!important"><b>'+r.balance+'</b></td></tr>';
  }).join('');
- root.innerHTML='<h3>'+esc(hospital||'Hospital')+' — Staff Performance — FY '+fy+'-'+(fy+1)+'</h3><p class="muted">Vaccine and Staff Name stay fixed. Swipe horizontally to view monthly and yearly totals. Every assigned staff member is listed under each vaccine.</p><div class="tablewrap hospital-performance-scroll"><table class="hospital-performance-table"><thead><tr><th rowspan="2">Vaccine</th><th rowspan="2">Staff Name</th>'+months.map(m=>'<th colspan="2">'+m+'</th>').join('')+'<th colspan="3">Year Total</th></tr><tr>'+months.map(()=>'<th>Received</th><th>Used</th>').join('')+'<th>Received</th><th>Used</th><th>Remaining Balance</th></tr></thead><tbody>'+(rows.length?performanceRows:'<tr><td colspan="'+(2+months.length*2+3)+'" class="muted">No staff assigned to this hospital.</td></tr>')+'<tr class="hospital-grand-total"><th colspan="2">GRAND TOTAL</th>'+monthTotals.map(t=>'<th>'+t.received+'</th><th>'+t.used+'</th>').join('')+'<th>'+totalReceived+'</th><th>'+totalUsed+'</th><th>'+(totalReceived-totalUsed)+'</th></tr></tbody></table></div><h3 style="margin-top:22px">Staff Vaccine Submission</h3><p class="muted">Administrator can edit or delete any staff vaccination submission at any time. Changes are saved to the shared database.</p><div class="tablewrap"><table class="hospital-staff-submissions"><thead><tr><th>Date</th><th>Staff</th><th>Vaccine</th><th>Entry Type</th><th>Doses</th><th>Actions</th></tr></thead><tbody>'+(entries.length?entries.map(r=>{const id=String(r.id);return '<tr><td><input type="date" id="av_date_'+esc(id)+'" value="'+esc(r.date||'')+'"></td><td><input id="av_staff_'+esc(id)+'" value="'+esc(r.staff||'')+'"></td><td><input id="av_vaccine_'+esc(id)+'" value="'+esc(r.vaccine||'')+'"></td><td><select id="av_type_'+esc(id)+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input type="number" min="1" step="1" id="av_doses_'+esc(id)+'" value="'+Number(r.doses||0)+'"></td><td><button onclick="saveAdminAnimalVaccination('+JSON.stringify(id)+')">Save</button><button class="danger" onclick="deleteAdminAnimalVaccination('+JSON.stringify(id)+')">Delete</button></td></tr>'}).join(''):'<tr><td colspan="6" class="muted">No individual submissions found.</td></tr>')+'</tbody></table></div>';
+ root.innerHTML='<h3>'+esc(hospital||'Hospital')+' — Staff Performance — FY '+fy+'-'+(fy+1)+'</h3><p class="muted">Vaccine and Staff Name stay fixed. Swipe horizontally to view monthly and yearly totals. Every assigned staff member is listed under each vaccine.</p><div class="tablewrap hospital-performance-scroll"><table class="hospital-performance-table"><thead><tr><th rowspan="2">Vaccine</th><th rowspan="2">Staff Name</th>'+months.map(m=>'<th colspan="2">'+m+'</th>').join('')+'<th colspan="3">Year Total</th></tr><tr>'+months.map(()=>'<th class="performance-received-header">Received</th><th class="performance-used-header">Used</th>').join('')+'<th class="performance-received-header">Received</th><th class="performance-used-header">Used</th><th>Remaining Balance</th></tr></thead><tbody>'+(rows.length?performanceRows:'<tr><td colspan="'+(2+months.length*2+3)+'" class="muted">No staff assigned to this hospital.</td></tr>')+'<tr class="hospital-grand-total"><th colspan="2">GRAND TOTAL</th>'+monthTotals.map(t=>'<th>'+t.received+'</th><th>'+t.used+'</th>').join('')+'<th>'+totalReceived+'</th><th>'+totalUsed+'</th><th>'+(totalReceived-totalUsed)+'</th></tr></tbody></table></div><h3 style="margin-top:22px">Staff Vaccine Submission</h3><p class="muted">Administrator can edit or delete any staff vaccination submission at any time. Changes are saved to the shared database.</p><div class="tablewrap"><table class="hospital-staff-submissions"><thead><tr><th>Date</th><th>Staff</th><th>Vaccine</th><th>Entry Type</th><th>Doses</th><th>Actions</th></tr></thead><tbody>'+(entries.length?entries.map(r=>{const id=String(r.id);return '<tr><td><input type="date" id="av_date_'+esc(id)+'" value="'+esc(r.date||'')+'"></td><td><input id="av_staff_'+esc(id)+'" value="'+esc(r.staff||'')+'"></td><td><input id="av_vaccine_'+esc(id)+'" value="'+esc(r.vaccine||'')+'"></td><td><select id="av_type_'+esc(id)+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input type="number" min="1" step="1" id="av_doses_'+esc(id)+'" value="'+Number(r.doses||0)+'"></td><td><button onclick="saveAdminAnimalVaccination('+JSON.stringify(id)+')">Save</button><button class="danger" onclick="deleteAdminAnimalVaccination('+JSON.stringify(id)+')">Delete</button></td></tr>'}).join(''):'<tr><td colspan="6" class="muted">No individual submissions found.</td></tr>')+'</tbody></table></div>';
  const performanceTable=root.querySelector('.hospital-performance-table');
  if(performanceTable){
   const receivedStyle='background-color:#dbeafe;color:#1e3a8a;font-weight:900';
   const usedStyle='background-color:#fce7f3;color:#831843;font-weight:900';
-  performanceTable.querySelectorAll('thead tr:nth-child(2) th').forEach((cell,i)=>{cell.style.cssText+=(i%2===0?';'+receivedStyle:';'+usedStyle)});
-  performanceTable.querySelectorAll('tbody tr:not(.hospital-grand-total)').forEach(row=>Array.from(row.children).forEach((cell,i)=>{if(i>=2&&i<2+months.length*2)cell.style.cssText+=(i%2===0?';'+receivedStyle:';'+usedStyle);else if(i===2+months.length*2)cell.style.cssText+=';'+receivedStyle;else if(i===3+months.length*2)cell.style.cssText+=';'+usedStyle;}));
+  performanceTable.querySelectorAll('.performance-received-header,.performance-received-cell').forEach(cell=>{cell.style.cssText+=';'+receivedStyle});
+  performanceTable.querySelectorAll('.performance-used-header,.performance-used-cell').forEach(cell=>{cell.style.cssText+=';'+usedStyle});
   const grand=performanceTable.querySelector('tbody tr.hospital-grand-total');
   if(grand)Array.from(grand.children).forEach((cell,i)=>{if(i>=1&&i<=months.length*2)cell.style.cssText+=(i%2===1?';'+receivedStyle:';'+usedStyle);else if(i===months.length*2+1)cell.style.cssText+=';'+receivedStyle;else if(i===months.length*2+2)cell.style.cssText+=';'+usedStyle;});
   const julyReceivedStyle=(cell)=>{cell.style.setProperty('background-color','#364152','important');cell.style.setProperty('color','#ffffff','important');cell.style.setProperty('font-weight','900','important');};
@@ -1867,8 +1894,8 @@ async function changeOwnAdminPin(){
  catch(err){alert(err.message||'Could not update PIN.');}
 }
 function resetData(){if(confirm('Delete ALL vaccine records and balance figures from this device? This cannot be undone.')){records=[];inspectionRecords=[];diaryRecords=[];config.opening={};config.receivedToDate={};save();renderAdmin();alert('Vaccine data reset.')}}
-function deleteRecord(id){if(confirm('Delete this record?')){records=records.filter(r=>String(r.id)!==String(id));save();renderAdmin()}}
-function editRecord(id){let r=records.find(x=>String(x.id)===String(id));if(!r)return;
+async function deleteRecord(id){const r=records.find(x=>String(x.id)===String(id));if(!r)return;if(!confirm('Delete this record?'))return;try{await adminWriteSharedRecord('vaccine',r,'delete');records=records.filter(x=>String(x.id)!==String(id));localStorage.setItem(KEY,JSON.stringify(records));invalidateVaccineTotals();renderAdmin();setCloudStatus('Vaccine record deleted from the shared database.');alert('Vaccine record deleted successfully.');}catch(error){setCloudStatus(error?.message||'Could not delete the vaccine record.',true);alert('The record was not deleted: '+(error?.message||'Please try again.'));}}
+async function editRecord(id){let r=records.find(x=>String(x.id)===String(id));if(!r)return;const previous={...r};
 let date=prompt('Date (YYYY-MM-DD):',r.date);if(date===null)return;
 let hospital=prompt('Hospital / CVD:',r.hospital);if(hospital===null)return;
 let staff=prompt('Staff name:',r.staff);if(staff===null)return;
@@ -1876,8 +1903,11 @@ let month=prompt('Month:',r.month);if(month===null)return;
 let vaccine=prompt('Vaccine type:',r.vaccine);if(vaccine===null)return;
 let type=prompt('Transaction type (received or used):',r.type);if(type===null)return;
 let doses=prompt('Number of doses:',r.doses);if(doses===null)return;
-let n=Number(doses);if(!Number.isFinite(n)||n<0||!['received','used'].includes(type)){alert('Invalid doses or transaction type.');return}
-Object.assign(r,{date,hospital,staff,month,vaccine,type,doses:n});save();renderAdmin()}
+let n=Number(doses);if(!date||!hospital.trim()||!staff.trim()||!vaccine.trim()||!Number.isInteger(n)||n<1||!['received','used'].includes(type)){alert('Invalid date, hospital, staff, vaccine, doses or transaction type.');return}
+Object.assign(r,{date,hospital:hospital.trim(),staff:staff.trim(),month,vaccine:vaccine.trim(),type,doses:n});
+try{await adminWriteSharedRecord('vaccine',r,'update');renderAdmin();setCloudStatus('Vaccine record edit saved to shared database.');alert('Vaccine record updated successfully.');}
+catch(error){Object.assign(r,previous);renderAdmin();setCloudStatus(error?.message||'Could not save the vaccine record edit.',true);alert('The edit was not saved: '+(error?.message||'Please try again.'))}
+}
 function exportCSV(type){let rows=(type==='all'||type==='combined')?records:records.filter(r=>r.type===type);let data=[['Date','Hospital','Staff','Month','Vaccine','Transaction','Doses'],...rows.map(r=>[r.date,r.hospital,r.staff,r.month,r.vaccine,r.type,r.doses])];let csv=data.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='vaccine-'+type+'.csv';a.click();URL.revokeObjectURL(a.href)}
 
 
