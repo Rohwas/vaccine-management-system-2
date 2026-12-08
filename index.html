@@ -813,17 +813,38 @@ function renderAdminAnimalVaccinations(container){
  container.innerHTML='<h3>Vaccination Records — Admin Control</h3><p class="muted">Administrator can edit, save or delete any vaccination entry at any time.</p><div class="tablewrap"><table><thead><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>Doses</th><th>Actions</th></tr></thead><tbody>'+
  (rows.length?rows.map(r=>{const id=String(r.id);return '<tr><td><input type="date" id="av_date_'+esc(id)+'" value="'+esc(r.date||'')+'"></td><td><input id="av_hospital_'+esc(id)+'" value="'+esc(r.hospital||'')+'"></td><td><input id="av_staff_'+esc(id)+'" value="'+esc(r.staff||'')+'"></td><td><select id="av_type_'+esc(id)+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input id="av_vaccine_'+esc(id)+'" value="'+esc(r.vaccine||'')+'"></td><td><input type="number" min="1" step="1" id="av_doses_'+esc(id)+'" value="'+Number(r.doses||0)+'"></td><td><button onclick="saveAdminAnimalVaccination('+JSON.stringify(id)+')">Save</button><button class="danger" onclick="deleteAdminAnimalVaccination('+JSON.stringify(id)+')">Delete</button></td></tr>'}).join(''):'<tr><td colspan="7">No vaccination entries found.</td></tr>')+'</tbody></table></div>';
 }
-function saveAdminAnimalVaccination(id){
+async function saveAdminAnimalVaccination(id){
  const r=animalVaccinationRecords.find(x=>String(x.id)===String(id));if(!r)return;
- const date=val('av_date_'+id),hospital=(val('av_hospital_'+id).trim()||val('profileHospital').trim()),staff=val('av_staff_'+id).trim(),type=val('av_type_'+id),vaccine=val('av_vaccine_'+id).trim(),doses=Number(val('av_doses_'+id));
+ const previous={...r},date=val('av_date_'+id),hospitalInput=document.getElementById('av_hospital_'+id),hospital=(hospitalInput?.value||document.getElementById('hospitalReportSelect')?.value||document.getElementById('profileHospital')?.value||'').trim(),staff=val('av_staff_'+id).trim(),type=val('av_type_'+id),vaccine=val('av_vaccine_'+id).trim(),doses=Number(val('av_doses_'+id));
  if(!date||!hospital||!staff||!['received','used'].includes(type)||!vaccine||!Number.isInteger(doses)||doses<1){alert('Enter a valid date, hospital, staff, transaction, vaccine and positive dose count.');return;}
  Object.assign(r,{date,year:animalVaccinationFinancialYear(new Date(date+'T12:00:00')),month:new Date(date+'T12:00:00').toLocaleString('en',{month:'long'}),hospital,staff,type,vaccine,doses});
- save();if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+ save();
+ try{
+  await cloudSyncQueue;await cloudSync();
+  if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+  setCloudStatus('Admin correction saved to the shared database.');
+ }catch(error){
+  Object.assign(r,previous);save();
+  if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+  setCloudStatus(error?.message||'Could not save the vaccination correction.',true);
+  alert('The correction was not saved to the shared database: '+(error?.message||'Please try again.'));
+ }
 }
-function deleteAdminAnimalVaccination(id){
+async function deleteAdminAnimalVaccination(id){
  if(!confirm('Permanently delete this vaccination entry?'))return;
+ const previous=animalVaccinationRecords.slice();
  animalVaccinationRecords=animalVaccinationRecords.filter(r=>String(r.id)!==String(id));
- save();if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+ save();
+ try{
+  await cloudSyncQueue;await cloudSync();
+  if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+  setCloudStatus('Vaccination entry deleted from the shared database.');
+ }catch(error){
+  animalVaccinationRecords=previous;save();
+  if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+  setCloudStatus(error?.message||'Could not delete the vaccination entry.',true);
+  alert('The entry could not be deleted from the shared database: '+(error?.message||'Please try again.'));
+ }
 }
 function fillInspectionStaff(selected){
  const h=val('inspectionHospital'),el=document.getElementById('inspectionStaff');
@@ -1495,7 +1516,7 @@ async function editDiaryAdmin(id){
  Object.assign(r,{hospital:hospital.trim()||r.hospital,values:vals});
  save();renderAdminDiaryReport();
  try{
-  await cloudSyncQueue;
+  await cloudSyncQueue;await cloudSync();
   renderAdminDiaryReport();
   setCloudStatus('Edited Monthly Diary entry saved to the shared database.');
   alert('Edited entry saved successfully.');
