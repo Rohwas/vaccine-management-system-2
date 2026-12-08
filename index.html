@@ -591,10 +591,10 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #home #homeTiles>.tile{font-weight:900;transition:transform .15s ease,box-shadow .15s ease}
 #home #homeTiles>.tile:active{transform:scale(.98)}
 
-/* Field staff entry profile controls and staff name */
-#staff .topbar button[onclick="goHome()"]{background:#4b0082!important;color:#fff!important;border:1px solid #35005c!important}
-#staff .topbar button[onclick="logout()"]{background:#dc2626!important;color:#fff!important;border:1px solid #a91b1b!important}
-#staff #staffBadge{background:#808000!important;color:#fff!important;font-weight:900!important;border:1px solid #626200!important}
+/* Consistent field-staff account header across every staff module */
+#staff .topbar button[onclick="goHome()"],#leave .topbar button[onclick="goHome()"]{background:#4b0082!important;color:#fff!important;border:1px solid #35005c!important}
+#staff .topbar button[onclick="logout()"],#leave .topbar button[onclick="logout()"]{background:#dc2626!important;color:#fff!important;border:1px solid #a91b1b!important}
+#staff #staffBadge,#leave #leaveBadge{background:#808000!important;color:#fff!important;font-weight:900!important;border:1px solid #626200!important}
 #staff #staffName{background:#f0f1d8!important;color:#596000!important;font-weight:900!important;border:2px solid #808000!important}
 </style></head>
 <body>
