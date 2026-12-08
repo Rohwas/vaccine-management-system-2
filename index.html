@@ -1166,6 +1166,13 @@ function renderMine(){
  const table=document.getElementById('myRecords');if(!table)return;
  table.innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>'+
  (a.length?a.map(r=>vaccineRecordEditorRow(r,false)).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
+ const columnColors=['#edf5ff','#f1edff','#eaf7f2','#fff8df','#fcecf2','#fff0e5','#e9f5f7','#f2f3f5'];
+ table.querySelectorAll('tr').forEach((row,index)=>{
+  if(index===0)return;
+  row.querySelectorAll('td').forEach((cell,column)=>{
+   cell.style.setProperty('background-color',columnColors[Math.min(column,7)],'important');
+  });
+ });
 }
 setInterval(()=>{if(role==='staff'&&!document.getElementById('staff').classList.contains('hidden'))renderMine()},60000);
 function staffRecordDeleteAllowed(rec){
