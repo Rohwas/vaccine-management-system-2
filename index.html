@@ -1599,7 +1599,7 @@ function renderMyLeaves(){
  const t=document.getElementById('myLeaveTable');if(!t)return;
  const a=leaveRecords.filter(r=>r.createdBy===loggedStaff);
  t.innerHTML='<tr><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th>Instructions</th><th>Remaining</th><th></th></tr>'+
- (a.length?a.map(r=>{const balance=25-leaveUsed(r.staff);return `<tr><td>${esc(r.start)} – ${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td>${esc(r.status||'Pending')}${r.adminInstruction?'<br><small>'+esc(r.adminInstruction)+'</small>':''}</td><td>${balance}</td><td>${staffCanDeleteLeave(r)?`<button class="danger" onclick="deleteMyLeave('${esc(r.id)}')">Delete</button>`:'Locked'}</td></tr>`}).join(''):'<tr><td colspan="6" class="muted">No applications yet.</td></tr>');
+ (a.length?a.map(r=>{const balance=25-leaveUsed(r.staff);return `<tr><td>${esc(r.start)} – ${esc(r.end)}</td><td>${Number(r.days)||0}</td><td>${esc(r.reason)}</td><td>${esc(r.status||'Pending')}</td><td>${esc(r.adminInstruction||'—')}</td><td>${balance}</td><td>${staffCanDeleteLeave(r)?`<button class="danger" onclick="deleteMyLeave('${esc(r.id)}')">Delete</button>`:'Locked'}</td></tr>`}).join(''):'<tr><td colspan="7" class="muted">No applications yet.</td></tr>');
 }
 async function refreshStaffLeaveUpdates(){
  if(role!=='staff'||!authSession||!currentProfile)return;
