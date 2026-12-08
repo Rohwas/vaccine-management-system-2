@@ -1734,6 +1734,41 @@ function renderMyDiary(){
  '<h4 style="margin-top:18px">Manage submitted entries</h4><div class="tablewrap"><table class="diary-manage-table"><thead><tr><th>Hospital</th><th>Financial Year</th><th>Month</th><th>Actions</th></tr></thead><tbody>'+
  rows.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${esc(r.month)}</td><td>${diaryStaffDeleteAllowed(r)?`<button type="button" class="danger" onclick="deleteDiary('${esc(r.id)}')">Delete</button>`:'<span class="muted">2-hour deletion period expired — Admin assistance required</span>'}</td></tr>`).join('')+
  '</tbody></table></div>';
+ // Apply colors directly after rendering so table styles are not overridden by other rules.
+ t.querySelectorAll('.diary-scroll-wrap table.diary-freeze-first').forEach(table=>{
+  const head=table.querySelector('thead');
+  if(head)head.querySelectorAll('th').forEach(cell=>{
+   cell.style.setProperty('background-color','#0047ab','important');
+   cell.style.setProperty('color','#ffffff','important');
+   cell.style.setProperty('font-weight','900','important');
+  });
+  const bodyRows=Array.from(table.querySelectorAll('tbody tr'));
+  bodyRows.forEach((row,index)=>{
+   const isGrandTotal=index===bodyRows.length-1;
+   row.querySelectorAll('th,td').forEach((cell,cellIndex)=>{
+    if(isGrandTotal){
+     cell.style.setProperty('background-color','#800020','important');
+     cell.style.setProperty('color','#ffffff','important');
+     cell.style.setProperty('font-weight','900','important');
+    }else if(cellIndex===0){
+     cell.style.setProperty('background-color','#00a86b','important');
+     cell.style.setProperty('color','#ffffff','important');
+     cell.style.setProperty('font-weight','900','important');
+    }else if(cellIndex===row.children.length-1){
+     cell.style.setProperty('background-color','#36454f','important');
+     cell.style.setProperty('color','#ffffff','important');
+     cell.style.setProperty('font-weight','900','important');
+    }
+   });
+  });
+ });
+ t.querySelectorAll('.diary-simple-table tbody tr').forEach(row=>{
+  const numberCell=row.cells&&row.cells[1];
+  if(numberCell){
+   numberCell.style.setProperty('font-weight','900','important');
+   numberCell.querySelectorAll('input').forEach(input=>input.style.setProperty('font-weight','900','important'));
+  }
+ });
 }
 function diaryStaffDeleteAllowed(rec){
  const submittedAt=Date.parse(rec?._createdAt||rec?.submittedAt||'');
