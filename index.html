@@ -577,6 +577,19 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #admin .admin-diary-records tbody td:nth-child(6){background:#efebe9!important;color:#3e2723!important}
 #admin .admin-diary-records tbody td:nth-child(7){background:#eceff1!important;color:#263238!important}
 
+
+/* Main menu: give each module icon its own distinct color */
+#home #homeTiles>.tile:nth-child(1){background:#fff1f2!important;color:#7f1d1d!important;border:2px solid #e11d48!important}
+#home #homeTiles>.tile:nth-child(2){background:#eff6ff!important;color:#1e3a8a!important;border:2px solid #2563eb!important}
+#home #homeTiles>.tile:nth-child(3){background:#f5f3ff!important;color:#4c1d95!important;border:2px solid #7c3aed!important}
+#home #homeTiles>.tile:nth-child(4){background:#ecfdf5!important;color:#065f46!important;border:2px solid #059669!important}
+#home #homeTiles>.tile:nth-child(1)>span{background:#e11d48;color:#fff}
+#home #homeTiles>.tile:nth-child(2)>span{background:#2563eb;color:#fff}
+#home #homeTiles>.tile:nth-child(3)>span{background:#7c3aed;color:#fff}
+#home #homeTiles>.tile:nth-child(4)>span{background:#059669;color:#fff}
+#home #homeTiles>.tile>span{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.14)}
+#home #homeTiles>.tile{font-weight:900;transition:transform .15s ease,box-shadow .15s ease}
+#home #homeTiles>.tile:active{transform:scale(.98)}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
@@ -2199,20 +2212,7 @@ function renderLeaveAdmin(c){
  </table></div>`;
 }
 function downloadWordTable(filename,title,table){
- const html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif}h2{text-align:center;color:#333}table{border-collapse:collapse;width:100%}th,td{border:1px solid #555;padding:7px;text-align:left}th{background:#b7a1c9;color:#fff;font-weight:bold}
-/* Main menu: give each module icon its own distinct color */
-#home #homeTiles>.tile:nth-child(1){background:#fff1f2!important;color:#7f1d1d!important;border:2px solid #e11d48!important}
-#home #homeTiles>.tile:nth-child(2){background:#eff6ff!important;color:#1e3a8a!important;border:2px solid #2563eb!important}
-#home #homeTiles>.tile:nth-child(3){background:#f5f3ff!important;color:#4c1d95!important;border:2px solid #7c3aed!important}
-#home #homeTiles>.tile:nth-child(4){background:#ecfdf5!important;color:#065f46!important;border:2px solid #059669!important}
-#home #homeTiles>.tile:nth-child(1)>span{background:#e11d48;color:#fff}
-#home #homeTiles>.tile:nth-child(2)>span{background:#2563eb;color:#fff}
-#home #homeTiles>.tile:nth-child(3)>span{background:#7c3aed;color:#fff}
-#home #homeTiles>.tile:nth-child(4)>span{background:#059669;color:#fff}
-#home #homeTiles>.tile>span{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.14)}
-#home #homeTiles>.tile{font-weight:900;transition:transform .15s ease,box-shadow .15s ease}
-#home #homeTiles>.tile:active{transform:scale(.98)}
-</style></head><body><h2>'+title+'</h2>'+table+'</body></html>';
+ const html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif}h2{text-align:center;color:#333}table{border-collapse:collapse;width:100%}th,td{border:1px solid #555;padding:7px;text-align:left}th{background:#b7a1c9;color:#fff;font-weight:bold}</style></head><body><h2>'+title+'</h2>'+table+'</body></html>';
  const blob=new Blob(['\\ufeff',html],{type:'application/msword;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=filename+'.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
