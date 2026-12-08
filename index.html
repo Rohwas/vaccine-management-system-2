@@ -1524,7 +1524,8 @@ async function editDiaryAdmin(id){
  const vals={...(r.values||{})};
  for(const k of Object.keys(vals)){const n=prompt('Count for '+k+':',vals[k]);if(n===null)return;const v=Number(n);if(!Number.isFinite(v)||v<0){alert('Invalid count.');return;}vals[k]=v;}
  Object.assign(r,{hospital:hospital.trim()||r.hospital,values:vals});
- save();renderAdminDiaryReport();
+ save();renderAdminDiaryReport();setCloudStatus('Monthly Diary edit will auto-save in 5 seconds.');
+ await new Promise(resolve=>setTimeout(resolve,5000));
  try{
   await cloudSyncQueue;await cloudSync();
   renderAdminDiaryReport();
