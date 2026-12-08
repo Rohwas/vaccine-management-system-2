@@ -104,7 +104,6 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 <section id="home" class="panel hidden">
 <h2 style="text-align:center">Vaccine Management System</h2>
 <div id="homeTiles" class="home">
-<button class="tile" onclick="openModule('vaccine')"><span>💉</span>Vaccine Records</button>
 <button class="tile" onclick="openModule('vaccination')"><span>🐄</span>Vaccination</button>
 <button class="tile" onclick="openModule('diary')"><span>📔</span>Monthly Diary</button>
 <button class="tile" onclick="openModule('leaves')"><span>🗓️</span>Leave Count</button>
@@ -641,7 +640,7 @@ document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefa
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function hasStaffModulePermission(module){if(role!=='staff')return true;const p=config.staffModulePermissions?.[currentProfile?.username]||{};return p[module]===true;}
 function setStaffModulePermission(username,module,enabled,checkbox){if(role!=='admin'||!['diary','inspections'].includes(module))return;config.staffModulePermissions=config.staffModulePermissions||{};config.staffModulePermissions[username]=config.staffModulePermissions[username]||{};config.staffModulePermissions[username][module]=enabled===true;if(checkbox){const status=checkbox.parentElement.querySelector('.permission-status');if(status)status.textContent=enabled?'Allowed':'Blocked';}save();}
-function staffHomeTiles(){return '<button class="tile" onclick="openModule(\'vaccine\')"><span>💉</span>Vaccine Records</button><button class="tile" onclick="openModule(\'vaccination\')"><span>🐄</span>Vaccination</button>'+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button>':'')+'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>'+(hasStaffModulePermission('inspections')?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
+function staffHomeTiles(){return '<button class="tile" onclick="openModule(\'vaccination\')"><span>🐄</span>Vaccination</button>'+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Diary</button>':'')+'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>'+(hasStaffModulePermission('inspections')?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
 function showStaffArea(which){
  if((which==='diary'||which==='inspection')&&!hasStaffModulePermission(which==='diary'?'diary':'inspections')){alert('The administrator has not granted access to this module.');goHome();return;}
  if(which==='leave'){
