@@ -1212,15 +1212,15 @@ function renderMonthlyDiaryVaccineReport(){
  ${body||'<tr><td colspan="14" class="muted">No vaccine entries for this financial year.</td></tr>'}
  <tr><th>GRAND TOTAL</th>${grandByMonth.map(n=>`<th>${n}</th>`).join('')}<th>${grandTotal}</th></tr></table></div>`;
 }
-function dosesUsedAllowedNow(){const day=new Date().getDate();return day===20||day===21||config.allowDosesUsedOutsideWindow===true}
+function dosesUsedAllowedNow(){return config.allowDosesUsedOutsideWindow===true}
 function refreshDosesUsedAvailability(){
  const button=document.querySelector('#transactionChoices [data-value="used"]');if(!button)return;
- const allowed=dosesUsedAllowedNow();button.disabled=!allowed;button.title=allowed?'Doses Used is available':'Doses Used is available only on the 20th and 21st unless the administrator grants permission';
+ const allowed=dosesUsedAllowedNow();button.disabled=!allowed;button.title=allowed?'Doses Used is available':'Doses Used is locked until the administrator grants permission';
  button.setAttribute('aria-disabled',String(!allowed));button.style.opacity=allowed?'':'0.45';button.style.cursor=allowed?'':'not-allowed';
  if(!allowed&&val('transaction')==='used')selectChoice('transactionChoices','received');
 }
 function selectChoice(group,value){
- if(group==='transactionChoices'&&value==='used'&&!dosesUsedAllowedNow()){alert('Doses Used can be selected only on the 20th and 21st of each month unless the administrator grants permission.');return}
+ if(group==='transactionChoices'&&value==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}
  document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value;
 }
 function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('')+`<button type="button" class="choice vaccine-choice" id="addManualVaccine">＋ Add Manual Vaccine</button>`;document.querySelectorAll('#vaccineChoices .vaccine-choice').forEach(b=>b.addEventListener('click',()=>{if(b.id==='addManualVaccine'){addManualVaccine();return}selectChoice('vaccineChoices',b.dataset.value)}));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received');refreshDosesUsedAvailability()}
@@ -1233,7 +1233,7 @@ function saveBalanceLabels(){
  config.balanceOpeningLabel=opening;config.balanceReceivedLabel=received;config.balanceClosingLabel=closing;
  save();alert('Vaccine balance labels saved and shared with all staff accounts.');
 }
-function setDosesUsedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesUsedOutsideWindow=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Staff can now select Doses Used on any date.':'Doses Used is restricted to the 20th and 21st again.');}
+function setDosesUsedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesUsedOutsideWindow=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Permission granted: staff can now select Doses Used.':'Permission revoked: Doses Used is locked for staff.');}
 function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
 function fill(){opts('hospital',allHospitals(),false);if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);bindEntryDateMonth();const now=new Date();document.getElementById('entryDate').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');updateMonth()}
 document.addEventListener('change',e=>{
@@ -1320,7 +1320,7 @@ function logout(){
  stopAccountIdleTimer();clearPersistedStaffSession();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used can be submitted only on the 20th and 21st of each month unless the administrator grants permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
 
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function hasStaffModulePermission(module){if(role!=='staff')return true;const p=config.staffModulePermissions?.[currentProfile?.username]||{};return p[module]===true;}
@@ -2001,7 +2001,7 @@ function renderSettings(c){
  c.innerHTML=`<h3>Admin Settings</h3>
  <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves. Grant or revoke Inspection access separately for each staff account.</p>
  <div class="panel settings-dose-permission"><h3>Doses Used Permission</h3>
- <p class="muted">By default, staff can select Doses Used only on the 20th and 21st of each month.</p>
+ <p class="muted">Doses Used is locked for all field staff until the administrator grants permission.</p>
  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesUsedOutsideWindow" style="width:auto" ${config.allowDosesUsedOutsideWindow===true?'checked':''} onchange="setDosesUsedAdminPermission(this.checked)"> Allow staff to select Doses Used on any date</label></div>
  <div class="panel settings-create-staff"><h3>Account Generation</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input class="settings-username" id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
