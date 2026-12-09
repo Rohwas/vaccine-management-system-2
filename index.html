@@ -2314,13 +2314,22 @@ async function renderAdminDiaryReport(){
  const root=document.getElementById('diaryAdminReport'),list=document.getElementById('diaryAdminRecords');if(!root)return;
  if(authSession){
   try{
-   const rows=await cloudRequest('/rest/v1/vms_records?select=id,data,cvd,created_by&kind=eq.vaccination&limit=5000');
-   const shared=rows.map(row=>({...row.data,hospital:row.data?.hospital||row.data?.cvd||row.cvd,_dbId:row.id,_createdById:row.created_by}));
-   const byId=new Map();
-   [...animalVaccinationRecords,...shared].forEach(r=>byId.set(String(r._dbId||r.id||JSON.stringify([r.hospital||r.cvd,r.staff,r.date,r.vaccine,r.type,r.doses])),r));
-   animalVaccinationRecords=[...byId.values()];
+   const [vaccineRows,diaryRows]=await Promise.all([
+    cloudRequest('/rest/v1/vms_records?select=id,data,cvd,created_by,created_at&kind=eq.vaccination&limit=5000'),
+    cloudRequest('/rest/v1/vms_records?select=id,data,cvd,created_by,created_at&kind=eq.diary&limit=5000')
+   ]);
+   const sharedVaccinations=vaccineRows.map(row=>({...row.data,hospital:row.data?.hospital||row.data?.cvd||row.cvd,_dbId:row.id,_createdById:row.created_by,_createdAt:row.created_at}));
+   const vaccinationById=new Map();
+   [...animalVaccinationRecords,...sharedVaccinations].forEach(r=>vaccinationById.set(String(r._dbId||r.id||JSON.stringify([r.hospital||r.cvd,r.staff,r.date,r.vaccine,r.type,r.doses])),r));
+   animalVaccinationRecords=[...vaccinationById.values()];
    diaryHospitalVaccinationRecords=animalVaccinationRecords;
-  }catch(err){console.error('Admin could not load shared vaccination records for monthly diary:',err);setCloudStatus('Could not load all staff vaccine records for the admin monthly diary.',true);}
+   const sharedDiary=diaryRows.map(row=>({...row.data,hospital:row.data?.hospital||row.data?.cvd||row.cvd,_dbId:row.id,_createdById:row.created_by,_createdAt:row.created_at}));
+   const diaryById=new Map();
+   [...diaryRecords,...sharedDiary].forEach(r=>diaryById.set(String(r._dbId||r.id),r));
+   diaryRecords=[...diaryById.values()];
+   cloudSnapshots.diary=diaryRecords.filter(r=>r._dbId).map(r=>({...r}));
+   localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
+  }catch(err){console.error('Admin could not load shared Monthly Diary submissions:',err);setCloudStatus('Could not load all staff Monthly Diary submissions for the admin dashboard: '+(err.message||'database error'),true);}
  }
  const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart();
  const selectedHospital=val('diaryAdminHospital');
@@ -2408,7 +2417,24 @@ async function editDiaryAdmin(id){
   alert('The edit could not be saved to the shared database: '+(error?.message||'Please try again.'));
  }
 }
-function deleteDiaryAdmin(id){if(!confirm('Delete this submitted Monthly Diary record?'))return;diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(id));save();renderAdminDiaryReport();}
+async function deleteDiaryAdmin(id){
+ if(!confirm('Delete this submitted Monthly Diary record?'))return;
+ const target=diaryRecords.find(r=>String(r.id)===String(id));
+ if(!target){alert('This Monthly Diary entry could not be found. Refresh the admin page and try again.');return;}
+ const previous=diaryRecords.slice();
+ diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(id));
+ try{
+  await cloudSyncQueue;
+  await cloudSync();
+  renderAdminDiaryReport();
+  setCloudStatus('Monthly Diary submission deleted from the shared database.');
+  alert('Monthly Diary submission deleted successfully.');
+ }catch(error){
+  diaryRecords=previous;save();renderAdminDiaryReport();
+  setCloudStatus(error?.message||'Could not delete the Monthly Diary submission.',true);
+  alert('The Monthly Diary entry was not deleted: '+(error?.message||'Please try again.'));
+ }
+}
 function saveDiaryData(){save();alert('Monthly Diary data saved on this device.');}
 
 // Leave management
