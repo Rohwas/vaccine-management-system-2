@@ -980,7 +980,7 @@ function localHasRecords(){
 }
 function rowsToRecords(rows,kind){
  const out=[];
- for(const r of rows){if(r.kind===kind)out.push({...r.data,_dbId:r.id,_createdById:r.created_by,_createdAt:r.created_at});}
+ for(const r of rows){if(r.kind===kind){const data={...r.data};if(!data.hospital&&!data.cvd&&r.cvd)data.hospital=r.cvd;out.push({...data,_dbId:r.id,_createdById:r.created_by,_createdAt:r.created_at});}}
  return out;
 }
 async function cloudLoadData(){
@@ -1890,11 +1890,14 @@ function generateAllHospitalsExcel(){
 }
 function hospitalReportFinancialYear(record){const d=record?.date?new Date(record.date+'T12:00:00'):null;if(d&&!Number.isNaN(d.getTime()))return d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;return Number(record?.year)||currentFinancialYearStart()}
 function hospitalPerformanceRows(hospital,fy){
- const months=MONTHS,staff=[...new Set([...staffForHospital(hospital),...animalVaccinationRecords.filter(r=>r.hospital===hospital).map(r=>r.staff).filter(Boolean)])],vaccines=[...new Set([...VACCINES,...animalVaccinationRecords.filter(r=>r.hospital===hospital).map(r=>r.vaccine).filter(Boolean)])];
- const inYear=animalVaccinationRecords.filter(r=>r.hospital===hospital&&hospitalReportFinancialYear(r)===fy),rows=[];
+ const norm=v=>String(v??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const recordHospital=r=>r.hospital||r.cvd||'';
+ const inHospital=animalVaccinationRecords.filter(r=>norm(recordHospital(r))===norm(hospital));
+ const months=MONTHS,staff=[...new Set([...staffForHospital(hospital),...inHospital.map(r=>r.staff||r.staffName||r.createdBy).filter(Boolean)])],vaccines=[...new Set([...VACCINES,...inHospital.map(r=>r.vaccine||r.vaccineType).filter(Boolean)])];
+ const inYear=inHospital.filter(r=>hospitalReportFinancialYear(r)===fy),rows=[];
  for(const vaccine of vaccines)for(const member of staff){
-  const received=months.map(month=>inYear.filter(r=>r.staff===member&&r.vaccine===vaccine&&r.date&&new Date(r.date+'T12:00:00').toLocaleString('en',{month:'long'})===month&&r.type==='received').reduce((n,r)=>n+Number(r.doses||0),0));
-  const used=months.map(month=>inYear.filter(r=>r.staff===member&&r.vaccine===vaccine&&r.date&&new Date(r.date+'T12:00:00').toLocaleString('en',{month:'long'})===month&&r.type==='used').reduce((n,r)=>n+Number(r.doses||0),0));
+  const received=months.map(month=>inYear.filter(r=>norm(r.staff||r.staffName||r.createdBy)===norm(member)&&norm(r.vaccine||r.vaccineType)===norm(vaccine)&&r.date&&new Date(r.date+'T12:00:00').toLocaleString('en',{month:'long'})===month&&String(r.type||r.transaction||'').toLowerCase().includes('received')).reduce((n,r)=>n+Number(r.doses||r.numberOfDoses||0),0));
+  const used=months.map(month=>inYear.filter(r=>norm(r.staff||r.staffName||r.createdBy)===norm(member)&&norm(r.vaccine||r.vaccineType)===norm(vaccine)&&r.date&&new Date(r.date+'T12:00:00').toLocaleString('en',{month:'long'})===month&&String(r.type||r.transaction||'').toLowerCase().includes('used')).reduce((n,r)=>n+Number(r.doses||r.numberOfDoses||0),0));
   const totalReceived=received.reduce((a,b)=>a+b,0),totalUsed=used.reduce((a,b)=>a+b,0);
   rows.push({vaccine,staff:member,received,used,totalReceived,totalUsed,balance:totalReceived-totalUsed});
  }
@@ -1905,7 +1908,7 @@ function renderHospitalPerformance(){
  const hospital=val('hospitalReportSelect'),fy=Number(val('hospitalReportYear'))||currentFinancialYearStart(),{months,rows}=hospitalPerformanceRows(hospital,fy);
  const monthTotals=months.map((m,i)=>({received:rows.reduce((n,r)=>n+r.received[i],0),used:rows.reduce((n,r)=>n+r.used[i],0)}));
  const totalReceived=rows.reduce((n,r)=>n+r.totalReceived,0),totalUsed=rows.reduce((n,r)=>n+r.totalUsed,0);
- const entries=animalVaccinationRecords.filter(r=>r.hospital===hospital&&hospitalReportFinancialYear(r)===fy).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.staff||'').localeCompare(String(b.staff||'')));
+ const entries=animalVaccinationRecords.filter(r=>String(r.hospital||r.cvd||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')===String(hospital||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')&&hospitalReportFinancialYear(r)===fy).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.staff||'').localeCompare(String(b.staff||'')));
  const performanceRows=rows.map((r,i)=>{
   const first=i===0||rows[i-1].vaccine!==r.vaccine;
   const groupCount=first?rows.filter(x=>x.vaccine===r.vaccine).length:0;
