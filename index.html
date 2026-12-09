@@ -2127,32 +2127,36 @@ let diaryHospitalVaccinationRecords=[];
 async function refreshDiaryVaccineValues(){
  const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),month=val('diaryMonth');
  if(!hospital)return;
- const selectedHospital=hospital,key=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- let sourceRecords=animalVaccinationRecords.filter(r=>key(r.hospital||r.cvd)===key(hospital));
+ const selectedHospital=hospital;
+ const norm=value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ // Every staff login reads the shared vaccination register for the selected
+ // CVD, not just the currently logged-in staff member's local records.
+ let sourceRecords=animalVaccinationRecords.filter(r=>norm(r.hospital||r.cvd)===norm(hospital));
  if(authSession){
   try{
-   const filter=currentProfile?.role==='staff'?'&cvd=eq.'+encodeURIComponent(hospital):'';
-   const rows=await cloudRequest('/rest/v1/vms_records?select=id,data,cvd,created_by&kind=eq.vaccination'+filter+'&limit=5000');
+   const rows=await cloudRequest('/rest/v1/vms_records?select=id,data,cvd,created_by&kind=eq.vaccination&cvd=eq.'+encodeURIComponent(hospital)+'&limit=5000');
    const shared=rows.map(row=>({...row.data,hospital:row.data?.hospital||row.data?.cvd||row.cvd,_dbId:row.id,_createdById:row.created_by}));
    const byId=new Map();
-   [...sourceRecords,...shared].forEach(r=>byId.set(String(r._dbId||r.id||JSON.stringify([r.hospital,r.staff,r.date,r.vaccine,r.type,r.doses])),r));
+   [...sourceRecords,...shared].forEach(r=>{
+    const id=String(r._dbId||r.id||JSON.stringify([r.hospital||r.cvd,r.staff||r.staffName,r.date,r.vaccine||r.vaccineType,r.type||r.transaction,r.doses||r.numberOfDoses]));
+    byId.set(id,r);
+   });
    sourceRecords=[...byId.values()];
   }catch(err){
    console.error('Could not load shared hospital vaccination totals:',err);
    setCloudStatus('Could not load all staff vaccine entries. Check shared database permissions.',true);
   }
  }
- diaryHospitalVaccinationRecords=sourceRecords;
  if(val('diaryHospital')!==selectedHospital)return;
- const assigned=new Set([...(HOSPITAL_STAFF[hospital]||[]),...(config.hospitalStaff?.[hospital]||[]),...sourceRecords.map(r=>r.staff||r.staffName||r.createdBy).filter(Boolean)].map(key));
+ diaryHospitalVaccinationRecords=sourceRecords;
  DIARY_FIELDS.slice(10).forEach((field,offset)=>{
   const input=document.getElementById('diary_entry_'+(10+offset));if(!input)return;
-  const vaccine=key(field[0]);
+  const vaccine=norm(field[0]);
   const total=sourceRecords.reduce((sum,r)=>{
-   const type=String(r.type||r.transaction||'').toLowerCase();
-   if(key(r.hospital||r.cvd)!==key(hospital)||!assigned.has(key(r.staff||r.staffName||r.createdBy))||key(r.vaccine||r.vaccineType)!==vaccine||!type.includes('used'))return sum;
+   const type=norm(r.type||r.transaction||r.transactionType);
+   if(norm(r.hospital||r.cvd)!==norm(selectedHospital)||norm(r.vaccine||r.vaccineType)!==vaccine||!type.includes('USED'))return sum;
    const p=vaccineDiaryPeriod(r.date);
-   return p&&p.financialYear===fy&&p.month===month?sum+(Number(r.doses||r.numberOfDoses)||0):sum;
+   return p&&p.financialYear===fy&&p.month===month?sum+(Number(r.doses??r.numberOfDoses)||0):sum;
   },0);
   input.value=String(total);
  });
@@ -2171,20 +2175,19 @@ async function submitDiary(e){
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function hospitalVaccineUsedTotal(hospital,vaccine,fy,month){
- const key=value=>String(value||'').toUpperCase().replace(/\\s+/g,'').trim();
+ const norm=value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  const merged=new Map();
  [...animalVaccinationRecords,...diaryHospitalVaccinationRecords].forEach(r=>{
   const h=r.hospital||r.cvd;
-  if(key(h)!==key(hospital))return;
-  const id=String(r._dbId||r.id||JSON.stringify([h,r.staff,r.date,r.vaccine,r.type,r.doses]));
+  if(norm(h)!==norm(hospital))return;
+  const id=String(r._dbId||r.id||JSON.stringify([h,r.staff||r.staffName,r.date,r.vaccine||r.vaccineType,r.type||r.transaction,r.doses||r.numberOfDoses]));
   merged.set(id,{...r,hospital:h});
  });
- const source=[...merged.values()];
- const assigned=new Set([...(HOSPITAL_STAFF[hospital]||[]),...(config.hospitalStaff?.[hospital]||[]),...source.map(r=>r.staff).filter(Boolean)].map(key));
- return source.reduce((total,r)=>{
-  if(key(r.hospital||r.cvd)!==key(hospital)||!assigned.has(key(r.staff))||key(r.vaccine)!==key(vaccine)||key(r.type)!=='USED')return total;
+ return [...merged.values()].reduce((total,r)=>{
+  const type=norm(r.type||r.transaction||r.transactionType);
+  if(norm(r.hospital||r.cvd)!==norm(hospital)||norm(r.vaccine||r.vaccineType)!==norm(vaccine)||!type.includes('USED'))return total;
   const p=vaccineDiaryPeriod(r.date);
-  return p&&p.financialYear===Number(fy)&&p.month===month?total+(Number(r.doses)||0):total;
+  return p&&p.financialYear===Number(fy)&&p.month===month?total+(Number(r.doses??r.numberOfDoses)||0):total;
  },0);
 }
 function diaryCategories(rows){return [...new Set([...DIARY_FIELDS.map(x=>x[0]),...rows.flatMap(r=>Object.keys(r.values||{})),...allVaccines()])] }
