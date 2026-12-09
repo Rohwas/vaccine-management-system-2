@@ -511,12 +511,15 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #admin .inspection-admin-table tbody td:nth-child(6){background:#fce4d6!important;color:#713c20!important}
 #admin .inspection-admin-table tbody td:nth-child(7){background:#dce6f1!important;color:#263e5c!important}
 
-/* Inspection register selections: make the active Yes/No choice clearly bright red */
-#staff #staffInspectionArea #inspectionRegisters .register-choice.selected,
-#staff #staffInspectionArea #inspectionRegisters .inspection-choice.selected,
-#staff #staffInspectionArea #inspectionRegisters button.selected,
-#staff #staffInspectionArea #manualYes.selected,
-#staff #staffInspectionArea #manualNo.selected{background:#ff1010!important;background-color:#ff1010!important;color:#fff!important;border:2px solid #b00000!important;box-shadow:0 0 0 2px rgba(255,16,16,.22)!important;font-weight:900!important}
+/* Inspection Entry: selected Yes is purple and selected No is olive across all questions. */
+#staff #staffInspectionArea .inspection-yes.selected{
+ background:#800080!important;background-color:#800080!important;border-color:#5f005f!important;
+ color:#fff!important;box-shadow:0 0 0 2px #c080c0 inset!important;font-weight:900!important
+}
+#staff #staffInspectionArea .inspection-no.selected{
+ background:#808000!important;background-color:#808000!important;border-color:#626200!important;
+ color:#fff!important;box-shadow:0 0 0 2px #b5b56a inset!important;font-weight:900!important
+}
 /* My Submitted Inspections: distinct colors for every column (table rows are rendered directly under the table) */
 #staff #staffInspectionArea #myInspections{border-collapse:separate!important;border-spacing:2px!important}
 #staff #staffInspectionArea #myInspections tr:first-child th:nth-child(1){background:#6a1b9a!important;color:#fff!important}
