@@ -1,4 +1,4 @@
-name: Build VMS Android Debug APK
+name: Build VMS Android APK
 
 on:
   push:
@@ -22,25 +22,29 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '9.5.0'
+      - name: Install Android 17 SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
       - name: Check inline JavaScript syntax
         run: |
           python3 - <<'PY'
           import re, subprocess
           html=open('index.html',encoding='utf-8').read()
-          scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',html,re.I)
+          scripts=re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script>',html,re.I)
           for i,script in enumerate(scripts):
               path=f'/tmp/inline-{i}.js'
               open(path,'w',encoding='utf-8').write(script)
               print(f'Checking inline script {i}, {len(script)} characters')
               subprocess.run(['node','--check',path],check=True)
           PY
-      - name: Build debug APK
+      - name: Build Android APK
         run: gradle --no-daemon assembleDebug
-      - name: Upload debug APK
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: VMS-debug-apk
+          name: VMS-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
