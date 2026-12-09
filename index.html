@@ -2532,10 +2532,19 @@ async function refreshStaffLeaveUpdates(){
  }catch(err){console.error('Could not refresh leave decisions:',err)}
 }
 function renderLeaveAdmin(c){
- const staffList=[...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...leaveRecords.map(r=>r.staff)])];
- const rows=staffList.map(st=>{
-  const used=leaveUsed(st),hospital=leaveRecords.find(r=>r.staff===st)?.hospital||Object.keys(HOSPITAL_STAFF).find(h=>(HOSPITAL_STAFF[h]||[]).includes(st))||Object.keys(config.hospitalStaff||{}).find(h=>(config.hospitalStaff[h]||[]).includes(st))||'';
-  return {st,used,remaining:25-used,hospital};
+ const hospitals=[...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...leaveRecords.map(r=>r.hospital),...records.map(r=>r.hospital),...animalVaccinationRecords.map(r=>r.hospital)].filter(Boolean))];
+ const rows=[];
+ hospitals.forEach(hospital=>{
+  const assigned=new Set([
+   ...staffForHospital(hospital),
+   ...leaveRecords.filter(r=>r.hospital===hospital).map(r=>r.staff),
+   ...records.filter(r=>r.hospital===hospital).map(r=>r.staff),
+   ...animalVaccinationRecords.filter(r=>r.hospital===hospital).map(r=>r.staff)
+  ].filter(Boolean));
+  [...assigned].sort((a,b)=>a.localeCompare(b)).forEach(st=>{
+   const used=leaveUsed(st);
+   rows.push({st,used,remaining:25-used,hospital});
+  });
  });
  c.innerHTML=`
  <h3>Leave Balance</h3>
