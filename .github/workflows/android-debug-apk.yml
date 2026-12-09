@@ -32,7 +32,7 @@ jobs:
           python3 - <<'PY'
           import re, subprocess
           html=open('index.html',encoding='utf-8').read()
-          scripts=re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script>',html,re.I)
+          scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',html,re.I)
           for i,script in enumerate(scripts):
               path=f'/tmp/inline-{i}.js'
               open(path,'w',encoding='utf-8').write(script)
