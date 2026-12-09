@@ -1942,6 +1942,12 @@ function renderHospitalPerformance(){
  }
  const performanceTable=root.querySelector('.hospital-performance-table');
  if(performanceTable){
+  /* Force sand on Previous Balance and row-spanned vaccine tabs, including multi-staff hospitals. */
+  performanceTable.querySelectorAll('.performance-prior-cell,.performance-vaccine-cell').forEach(cell=>{
+   cell.style.setProperty('background-color','#c2b280','important');
+   cell.style.setProperty('color','#302819','important');
+   cell.style.setProperty('font-weight','800','important');
+  });
   const receivedStyle='background-color:#c08aa5;color:#3b2030;font-weight:900';
   const usedStyle='background-color:#fce7f3;color:#831843;font-weight:900';
   performanceTable.querySelectorAll('.performance-received-header,.performance-received-cell').forEach(cell=>{cell.style.setProperty('background-color','#c08aa5','important');cell.style.setProperty('color','#3b2030','important');cell.style.setProperty('font-weight','900','important')});
