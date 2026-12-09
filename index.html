@@ -2325,7 +2325,7 @@ async function renderAdminDiaryReport(){
    diaryHospitalVaccinationRecords=animalVaccinationRecords;
    const sharedDiary=diaryRows.map(row=>({...row.data,hospital:row.data?.hospital||row.data?.cvd||row.cvd,_dbId:row.id,_createdById:row.created_by,_createdAt:row.created_at}));
    const diaryById=new Map();
-   [...diaryRecords,...sharedDiary].forEach(r=>diaryById.set(String(r._dbId||r.id),r));
+   [...diaryRecords,...sharedDiary].forEach(r=>diaryById.set(String(r.id??r._dbId),r));
    diaryRecords=[...diaryById.values()];
    cloudSnapshots.diary=diaryRecords.filter(r=>r._dbId).map(r=>({...r}));
    localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
