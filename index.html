@@ -1212,10 +1212,17 @@ function renderMonthlyDiaryVaccineReport(){
 }
 function dosesUsedAllowedNow(){return config.allowDosesUsedOutsideWindow===true}
 function refreshDosesUsedAvailability(){
- const button=document.querySelector('#transactionChoices [data-value="used"]');if(!button)return;
- const allowed=dosesUsedAllowedNow();button.disabled=!allowed;button.title=allowed?'Doses Used is available':'Doses Used is locked until the administrator grants permission';
- button.setAttribute('aria-disabled',String(!allowed));button.style.opacity=allowed?'':'0.45';button.style.cursor=allowed?'':'not-allowed';
+ const allowed=dosesUsedAllowedNow();
+ document.querySelectorAll('#transactionChoices [data-value="used"],#staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="used"]').forEach(button=>{
+  button.disabled=!allowed;button.title=allowed?'Doses Used is available':'Doses Used is locked until the administrator grants permission';
+  button.setAttribute('aria-disabled',String(!allowed));button.style.opacity=allowed?'':'0.45';button.style.cursor=allowed?'':'not-allowed';
+ });
  if(!allowed&&val('transaction')==='used')selectChoice('transactionChoices','received');
+ if(!allowed&&val('animalVacTransaction')==='used'){
+  document.getElementById('animalVacTransaction').value='received';
+  const received=document.querySelector('#staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="received"]');
+  document.querySelectorAll('#staffVaccinationArea #animalVaccinationForm .transaction-choice').forEach(b=>b.classList.toggle('selected',b===received));
+ }
 }
 function selectChoice(group,value){
  if(group==='transactionChoices'&&value==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}
@@ -1355,6 +1362,7 @@ function updateAnimalVaccinationPeriod(){
  document.getElementById('animalVacMonth').value=date.toLocaleString('en',{month:'long'});if(document.getElementById('myAnimalVaccinationSummary'))renderMyAnimalVaccinationSummary();
 }
 function selectAnimalVaccinationTransaction(type,button){
+ if(type==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
  document.getElementById('animalVacTransaction').value=type;
  document.querySelectorAll('#staffVaccinationArea .transaction-choice').forEach(b=>b.classList.toggle('selected',b===button));
 }
@@ -1381,11 +1389,13 @@ function initAnimalVaccinationForm(){
   choices.innerHTML=types.map(v=>'<button type="button" class="choice vaccine-choice" onclick="selectAnimalVaccinationType(\''+v+'\',this)">'+v+'</button>').join('')+'<button type="button" class="choice" onclick="selectAnimalVaccinationType(\'__manual\',this)">Add Manual</button>';
   choices.dataset.ready='1';
  }
+ refreshDosesUsedAvailability();
  const form=document.getElementById('animalVaccinationForm');
  if(!form.dataset.bound){form.addEventListener('submit',submitAnimalVaccination);form.addEventListener('reset',()=>setTimeout(()=>{document.getElementById('animalVacTransaction').value='received';document.querySelectorAll('#staffVaccinationArea .transaction-choice').forEach((b,i)=>b.classList.toggle('selected',i===0));document.getElementById('animalVacVaccine').value='';document.querySelectorAll('#animalVacVaccineChoices .choice').forEach(b=>b.classList.remove('selected'));updateAnimalVaccinationPeriod();},0));form.dataset.bound='1';}
 }
 function submitAnimalVaccination(e){
  e.preventDefault();
+ if(val('animalVacTransaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
  const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),year:animalVaccinationFinancialYear(new Date(val('animalVacDate')+'T12:00:00')),month:val('animalVacMonth'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),type:val('animalVacTransaction'),vaccine:val('animalVacVaccine'),doses:Number(val('animalVacDoses')),createdBy:loggedStaff,createdByUsername:currentProfile?.username||loggedStaff};
  if(!entry.date||!entry.hospital||!entry.staff||!['received','used'].includes(entry.type)||!entry.vaccine||!Number.isInteger(entry.doses)||entry.doses<1){alert('Please select the transaction type and vaccine, and enter a valid number of doses.');return;}
  entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();if(val('diaryHospital')===entry.hospital)refreshDiaryVaccineValues();
