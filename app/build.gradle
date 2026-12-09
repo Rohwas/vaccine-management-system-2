@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace 'com.rohwas.vms'
-    compileSdk 37
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.rohwas.vms'
         minSdk 23
-        targetSdk 37
+        targetSdk 36
         versionCode 4
         versionName '1.3'
     }
