@@ -319,13 +319,24 @@ label{display:block;font-weight:600;font-size:13px;margin:8px 0 4px}.grid{displa
 #staff #myAnimalVaccinationSummary thead th,
 #staff #myAnimalVaccinationSummary tfoot th{font-weight:800!important}
 
-/* Vaccine Summary: grape header row and green grand-total row. */
-#staff #myAnimalVaccinationSummary thead th{
- background:#800080!important;color:#fff!important;font-weight:900!important;
+/* Vaccine Summary: force one grape header row and one green Grand Total row. */
+#staff #myAnimalVaccinationSummary thead tr > th:nth-child(1),
+#staff #myAnimalVaccinationSummary thead tr > th:nth-child(2),
+#staff #myAnimalVaccinationSummary thead tr > th:nth-child(3),
+#staff #myAnimalVaccinationSummary thead tr > th:nth-child(4),
+#staff #myAnimalVaccinationSummary thead tr > th:nth-child(5),
+#staff #myAnimalVaccinationSummary thead tr > th:nth-child(6),
+#staff #myAnimalVaccinationSummary thead tr > th:nth-child(7){
+ background:#800080!important;background-color:#800080!important;color:#fff!important;font-weight:900!important;
 }
-#staff #myAnimalVaccinationSummary tfoot th,
-#staff #myAnimalVaccinationSummary tfoot td{
- background:#228b22!important;color:#fff!important;font-weight:900!important;
+#staff #myAnimalVaccinationSummary tfoot tr.vaccine-summary-grand > th:nth-child(1),
+#staff #myAnimalVaccinationSummary tfoot tr.vaccine-summary-grand > th:nth-child(2),
+#staff #myAnimalVaccinationSummary tfoot tr.vaccine-summary-grand > th:nth-child(3),
+#staff #myAnimalVaccinationSummary tfoot tr.vaccine-summary-grand > th:nth-child(4),
+#staff #myAnimalVaccinationSummary tfoot tr.vaccine-summary-grand > th:nth-child(5),
+#staff #myAnimalVaccinationSummary tfoot tr.vaccine-summary-grand > th:nth-child(6),
+#staff #myAnimalVaccinationSummary tfoot tr.vaccine-summary-grand > th:nth-child(7){
+ background:#228b22!important;background-color:#228b22!important;color:#fff!important;font-weight:900!important;
 }
 
 /* Monthly Vaccine Diary */
