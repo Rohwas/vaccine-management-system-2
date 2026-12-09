@@ -1278,7 +1278,8 @@ async function handleVmsLogin(){
   const result=await authRequest('login',{username:u,pin:p});
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
-  if(role==='staff'){startAccountIdleTimer();persistStaffSession();}
+  startAccountIdleTimer();
+  if(role==='staff')persistStaffSession();
  }catch(err){
   authSession=null;currentProfile=null;role=null;clearPersistedStaffSession();
   msg.textContent=err.message||'Unable to sign in. Check your username and PIN.';
