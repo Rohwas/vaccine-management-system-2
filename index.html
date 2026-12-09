@@ -2088,7 +2088,7 @@ function initDiaryForm(){
  const monthSelect=document.getElementById('diaryMonth'),yearSelect=document.getElementById('diaryStaffYear');
  const nowFY=currentFinancialYearStart(),selectedFY=Number(yearSelect.value)||nowFY;
  const selectedMonth=monthSelect.value||DIARY_MONTHS[(new Date().getMonth()+6)%12];
- const oldestFY=2010;
+ const oldestFY=2024;
  const allowedFY=Array.from({length:Math.max(1,nowFY-oldestFY+1)},(_,i)=>nowFY-i);
  yearSelect.innerHTML=allowedFY.map(y=>`<option value="${y}">${y}–${y+1}</option>`).join('');
  yearSelect.value=String(allowedFY.includes(selectedFY)?selectedFY:nowFY);
