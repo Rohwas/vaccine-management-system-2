@@ -1130,13 +1130,15 @@ let vaccineTotalsCache=null;
 function invalidateVaccineTotals(){vaccineTotalsCache=null;}
 function getVaccineTotals(){
  if(vaccineTotalsCache)return vaccineTotalsCache;
- // Pre-aggregate the common dashboard groupings so each total lookup is O(1),
- // rather than scanning and JSON-parsing every record for every table cell.
+ // Combine both vaccine-entry systems: the original Vaccine Received/Used
+ // register and the newer Field Staff Vaccination module.
  const totals=new Map();
  const add=(key,doses)=>totals.set(key,(totals.get(key)||0)+doses);
- for(const r of records){
-  const staff=r.staff||'',vaccine=r.vaccine||'',rawType=String(r.type||'').toLowerCase(),type=(rawType==='receive'?'received':rawType),
-        month=r.month||'',hospital=r.hospital||'',doses=Number(r.doses)||0;
+ for(const r of [...records,...animalVaccinationRecords]){
+  const staff=r.staff||'',vaccine=r.vaccine||'',rawType=String(r.type||'').toLowerCase(),
+        type=(rawType==='receive'?'received':rawType),month=r.month||monthFromDate(r.date)||'',
+        hospital=r.hospital||'',doses=Number(r.doses)||0;
+  if(!staff||!vaccine||!['received','used'].includes(type)||!doses)continue;
   add(JSON.stringify([staff,vaccine,type]),doses);
   add(JSON.stringify([staff,vaccine,type,month]),doses);
   add(JSON.stringify([staff,vaccine,type,month,hospital]),doses);
@@ -1819,9 +1821,9 @@ function sum(staff,vaccine,type,month,hospital){
    :JSON.stringify(base);
  return totals.get(key)||0;
 }
-function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...records.map(r=>r.staff)])]}
-function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)])]}
-function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine)])]}
+function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...records.map(r=>r.staff),...animalVaccinationRecords.map(r=>r.staff)].filter(Boolean))]}
+function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...animalVaccinationRecords.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)].filter(Boolean))]}
+function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine),...animalVaccinationRecords.map(r=>r.vaccine)].filter(Boolean))]}
 function renderAdmin(){let c=document.getElementById('adminContent');
 if(activeTab==='received'||activeTab==='used'){
 let rows=allStaff().flatMap(st=>allVaccines().map(v=>{
