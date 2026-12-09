@@ -700,6 +700,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  color:#29243a!important;
  font-weight:900!important;
 }
+
+/* Field Staff > Vaccination entry: distinguish Received and Used tabs. */
+#staff #staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="received"]{
+ background:#d9f0ed!important;color:#075b55!important;border:2px solid #008b8b!important;font-weight:900!important;
+}
+#staff #staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="received"].selected{
+ background:#008b8b!important;color:#fff!important;border-color:#006b66!important;box-shadow:0 0 0 2px #9bd8d1 inset!important;
+}
+#staff #staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="used"]{
+ background:#fbe3dc!important;color:#8b3020!important;border:2px solid #d2691e!important;font-weight:900!important;
+}
+#staff #staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="used"].selected{
+ background:#d2691e!important;color:#fff!important;border-color:#a84f12!important;box-shadow:0 0 0 2px #f2b58f inset!important;
+}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
