@@ -2472,4 +2472,26 @@ if('serviceWorker' in navigator){
  },{once:true});
 }
 </script>
+<script>
+/* Allow future dates in every VMS date picker, including dynamically-created admin edit rows. */
+(function allowFutureCalendarDates(){
+ const allow=input=>{
+  if(input instanceof HTMLInputElement && input.type==='date'){
+   input.max='9999-12-31';
+   input.removeAttribute('min');
+  }
+ };
+ document.querySelectorAll('input[type="date"]').forEach(allow);
+ const observer=new MutationObserver(mutations=>{
+  for(const mutation of mutations){
+   mutation.addedNodes.forEach(node=>{
+    if(node.nodeType!==1)return;
+    if(node.matches?.('input[type="date"]'))allow(node);
+    node.querySelectorAll?.('input[type="date"]').forEach(allow);
+   });
+  }
+ });
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
 </body></html>
