@@ -767,8 +767,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #admin .hospital-performance-scroll .hospital-performance-table tbody td.performance-prior-cell{background:#c2b280!important;color:#302819!important;font-weight:800!important}
 #admin .hospital-performance-scroll .hospital-performance-table thead tr:first-child th{background:#808000!important;color:#fff!important;font-weight:900!important}
 
-/* Sand color for grouped vaccine-name tabs, including hospitals with multiple staff. */
-#admin .hospital-performance-scroll .hospital-performance-table tbody td.performance-vaccine-cell{background:#c2b280!important;color:#302819!important;font-weight:800!important}
+/* Purple vaccine-name column in Staff Performance, including multi-staff groups. */
+#admin .hospital-performance-scroll .hospital-performance-table tbody td.performance-vaccine-cell{background:#800080!important;color:#ffffff!important;font-weight:800!important}
 </style></head>
 <body>
 <header><h1>Vaccine Management System</h1><p>Vaccine receipt, expenditure and balance monitoring</p><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header>
@@ -1950,10 +1950,15 @@ function renderHospitalPerformance(){
  }
  const performanceTable=root.querySelector('.hospital-performance-table');
  if(performanceTable){
-  /* Force sand on Previous Balance and row-spanned vaccine tabs, including multi-staff hospitals. */
-  performanceTable.querySelectorAll('.performance-prior-cell,.performance-vaccine-cell').forEach(cell=>{
+  /* Keep Previous Balance sand; show Vaccine names in purple for all staff groups. */
+  performanceTable.querySelectorAll('.performance-prior-cell').forEach(cell=>{
    cell.style.setProperty('background-color','#c2b280','important');
    cell.style.setProperty('color','#302819','important');
+   cell.style.setProperty('font-weight','800','important');
+  });
+  performanceTable.querySelectorAll('.performance-vaccine-cell').forEach(cell=>{
+   cell.style.setProperty('background-color','#800080','important');
+   cell.style.setProperty('color','#ffffff','important');
    cell.style.setProperty('font-weight','800','important');
   });
   const receivedStyle='background-color:#c08aa5;color:#3b2030;font-weight:900';
