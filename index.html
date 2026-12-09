@@ -2473,25 +2473,34 @@ if('serviceWorker' in navigator){
 }
 </script>
 <script>
-/* Allow future dates in every VMS date picker, including dynamically-created admin edit rows. */
-(function allowFutureCalendarDates(){
- const allow=input=>{
+/* Restrict every VMS calendar to today or an earlier date, including admin edit rows. */
+(function restrictFutureCalendarDates(){
+ const localToday=()=>{
+  const d=new Date();
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ };
+ const restrict=input=>{
   if(input instanceof HTMLInputElement && input.type==='date'){
-   input.max='9999-12-31';
+   input.max=localToday();
    input.removeAttribute('min');
   }
  };
- document.querySelectorAll('input[type="date"]').forEach(allow);
+ document.querySelectorAll('input[type="date"]').forEach(restrict);
+ document.addEventListener('focusin',event=>restrict(event.target),true);
  const observer=new MutationObserver(mutations=>{
   for(const mutation of mutations){
+   if(mutation.type==='attributes'){
+    restrict(mutation.target);
+    continue;
+   }
    mutation.addedNodes.forEach(node=>{
     if(node.nodeType!==1)return;
-    if(node.matches?.('input[type="date"]'))allow(node);
-    node.querySelectorAll?.('input[type="date"]').forEach(allow);
+    if(node.matches?.('input[type="date"]'))restrict(node);
+    node.querySelectorAll?.('input[type="date"]').forEach(restrict);
    });
   }
  });
- observer.observe(document.documentElement,{childList:true,subtree:true});
+ observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['type']});
 })();
 </script>
 </body></html>
