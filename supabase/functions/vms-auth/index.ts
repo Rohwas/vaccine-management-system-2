@@ -76,26 +76,42 @@ Deno.serve(async (req: Request) => {
     if (action === "login") {
       if (!validUsername(username) || !validPin(pin)) return reply({ error: "Enter a valid username and four-digit PIN." }, 400);
       const ip = req.headers.get("cf-connecting-ip") || "unknown";
-      const attemptKey = await sha256(ip + "|" + username);
-      const { data: locked, error: lockError } = await admin.rpc("vms_auth_is_locked", { p_attempt_key: attemptKey });
-      if (lockError) throw lockError;
-      if (locked === true) return reply({ error: "Too many incorrect attempts. Try again in 15 minutes." }, 429);
+      const attemptKey = await sha256("ip|" + ip + "|" + username);
+      const accountAttemptKey = await sha256("account|" + username);
+      const [ipLock, accountLock] = await Promise.all([
+        admin.rpc("vms_auth_is_locked", { p_attempt_key: attemptKey }),
+        admin.rpc("vms_auth_is_locked", { p_attempt_key: accountAttemptKey }),
+      ]);
+      if (ipLock.error) throw ipLock.error;
+      if (accountLock.error) throw accountLock.error;
+      if (ipLock.data === true || accountLock.data === true) {
+        return reply({ error: "Too many incorrect attempts. Please wait before trying again." }, 429);
+      }
       const { data: profile, error: profileError } = await admin.from("profiles")
         .select("id, username, display_name, role, cvd, staff_name, active")
         .eq("username", username).maybeSingle();
       if (profileError) throw profileError;
       if (!profile || !profile.active) {
-        await admin.rpc("vms_auth_record_failure", { p_attempt_key: attemptKey });
+        await Promise.all([
+          admin.rpc("vms_auth_record_failure", { p_attempt_key: attemptKey }),
+          admin.rpc("vms_auth_record_account_failure", { p_attempt_key: accountAttemptKey }),
+        ]);
         return reply({ error: "Incorrect username or PIN, or account is inactive." }, 401);
       }
       const email = await syntheticEmail(username);
       const password = await authPassword(username, pin, pepper);
       const { data: signedIn, error: signInError } = await admin.auth.signInWithPassword({ email, password });
       if (signInError || !signedIn.session) {
-        await admin.rpc("vms_auth_record_failure", { p_attempt_key: attemptKey });
+        await Promise.all([
+          admin.rpc("vms_auth_record_failure", { p_attempt_key: attemptKey }),
+          admin.rpc("vms_auth_record_account_failure", { p_attempt_key: accountAttemptKey }),
+        ]);
         return reply({ error: "Incorrect username or PIN." }, 401);
       }
-      await admin.rpc("vms_auth_clear_failures", { p_attempt_key: attemptKey });
+      await Promise.all([
+        admin.rpc("vms_auth_clear_failures", { p_attempt_key: attemptKey }),
+        admin.rpc("vms_auth_clear_failures", { p_attempt_key: accountAttemptKey }),
+      ]);
       return reply({ ok: true, session: signedIn.session, profile });
     }
 
