@@ -298,21 +298,26 @@ function renderMonthlyDiaryVaccineReport(){
  <tr><th>GRAND TOTAL</th>${grandByMonth.map(n=>`<th>${n}</th>`).join('')}<th>${grandTotal}</th></tr></table></div>`;
 }
 function dosesUsedAllowedNow(){return config.allowDosesUsedOutsideWindow===true}
+function dosesReceivedAllowedNow(){return config.allowDosesReceived===true}
 function refreshDosesUsedAvailability(){
- const allowed=dosesUsedAllowedNow();
+ const usedAllowed=dosesUsedAllowedNow(),receivedAllowed=dosesReceivedAllowedNow();
  document.querySelectorAll('#transactionChoices [data-value="used"],#staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="used"]').forEach(button=>{
-  button.disabled=!allowed;button.title=allowed?'Doses Used is available':'Doses Used is locked until the administrator grants permission';
-  button.setAttribute('aria-disabled',String(!allowed));button.style.opacity=allowed?'':'0.45';button.style.cursor=allowed?'':'not-allowed';
+  button.disabled=!usedAllowed;button.title=usedAllowed?'Doses Used is available':'Doses Used is locked until the administrator grants permission';
+  button.setAttribute('aria-disabled',String(!usedAllowed));button.style.opacity=usedAllowed?'':'0.45';button.style.cursor=usedAllowed?'':'not-allowed';
  });
- if(!allowed&&val('transaction')==='used')selectChoice('transactionChoices','received');
- if(!allowed&&val('animalVacTransaction')==='used'){
-  document.getElementById('animalVacTransaction').value='received';
-  const received=document.querySelector('#staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="received"]');
-  document.querySelectorAll('#staffVaccinationArea #animalVaccinationForm .transaction-choice').forEach(b=>b.classList.toggle('selected',b===received));
- }
+ document.querySelectorAll('#transactionChoices [data-value="received"],#staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="received"]').forEach(button=>{
+  button.disabled=!receivedAllowed;button.title=receivedAllowed?'Doses Received is available':'Doses Received is locked until the administrator grants permission';
+  button.setAttribute('aria-disabled',String(!receivedAllowed));button.style.opacity=receivedAllowed?'':'0.45';button.style.cursor=receivedAllowed?'':'not-allowed';
+ });
+ if(!usedAllowed&&val('transaction')==='used')document.getElementById('transaction').value='';
+ if(!receivedAllowed&&val('transaction')==='received')document.getElementById('transaction').value='';
+ if(!usedAllowed&&val('animalVacTransaction')==='used')document.getElementById('animalVacTransaction').value='';
+ if(!receivedAllowed&&val('animalVacTransaction')==='received')document.getElementById('animalVacTransaction').value='';
+ document.querySelectorAll('#transactionChoices .transaction-choice,#staffVaccinationArea #animalVaccinationForm .transaction-choice').forEach(b=>b.classList.toggle('selected',!b.disabled&&b.dataset.value===(b.closest('#transactionChoices')?val('transaction'):val('animalVacTransaction'))));
 }
 function selectChoice(group,value){
  if(group==='transactionChoices'&&value==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}
+ if(group==='transactionChoices'&&value==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');return}
  document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value;
 }
 function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('')+`<button type="button" class="choice vaccine-choice" id="addManualVaccine">＋ Add Manual Vaccine</button>`;document.querySelectorAll('#vaccineChoices .vaccine-choice').forEach(b=>b.addEventListener('click',()=>{if(b.id==='addManualVaccine'){addManualVaccine();return}selectChoice('vaccineChoices',b.dataset.value)}));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received');refreshDosesUsedAvailability()}
@@ -326,6 +331,7 @@ function saveBalanceLabels(){
  save();alert('Vaccine balance labels saved and shared with all staff accounts.');
 }
 function setDosesUsedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesUsedOutsideWindow=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Permission granted: staff can now select Doses Used.':'Permission revoked: Doses Used is locked for staff.');}
+function setDosesReceivedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesReceived=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Permission granted: staff can now select Doses Received.':'Permission revoked: Doses Received is locked for staff.');}
 function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
 function fill(){opts('hospital',allHospitals(),false);if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);bindEntryDateMonth();const now=new Date();document.getElementById('entryDate').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');updateMonth()}
 document.addEventListener('change',e=>{
@@ -413,7 +419,7 @@ function logout(){
  stopAccountIdleTimer();clearPersistedStaffSession();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}if(val('transaction')==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
 
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function hasStaffModulePermission(module){if(role!=='staff')return true;const p=config.staffModulePermissions?.[currentProfile?.username]||{};return p[module]===true;}
@@ -451,6 +457,7 @@ function updateAnimalVaccinationPeriod(){
 }
 function selectAnimalVaccinationTransaction(type,button){
  if(type==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
+ if(type==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
  document.getElementById('animalVacTransaction').value=type;
  document.querySelectorAll('#staffVaccinationArea .transaction-choice').forEach(b=>b.classList.toggle('selected',b===button));
 }
@@ -484,6 +491,7 @@ function initAnimalVaccinationForm(){
 function submitAnimalVaccination(e){
  e.preventDefault();
  if(val('animalVacTransaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
+ if(val('animalVacTransaction')==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
  const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),year:animalVaccinationFinancialYear(new Date(val('animalVacDate')+'T12:00:00')),month:val('animalVacMonth'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),type:val('animalVacTransaction'),vaccine:val('animalVacVaccine'),doses:Number(val('animalVacDoses')),createdBy:loggedStaff,createdByUsername:currentProfile?.username||loggedStaff};
  if(!entry.date||!entry.hospital||!entry.staff||!['received','used'].includes(entry.type)||!entry.vaccine||!Number.isInteger(entry.doses)||entry.doses<1){alert('Please select the transaction type and vaccine, and enter a valid number of doses.');return;}
  entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();if(val('diaryHospital')===entry.hospital)refreshDiaryVaccineValues();
@@ -1109,6 +1117,9 @@ function displayUsername(value){const s=String(value||'');return s.length?s.char
 function renderSettings(c){
  c.innerHTML=`<h3>Admin Settings</h3>
  <p class="muted">Only the administrator can create, reset or deactivate staff accounts. Staff cannot register themselves. Grant or revoke Inspection access separately for each staff account.</p>
+ <div class="panel settings-dose-permission"><h3>Doses Received Permission</h3>
+ <p class="muted">Doses Received is locked for all field staff until the administrator grants permission.</p>
+ <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesReceived" style="width:auto" ${config.allowDosesReceived===true?'checked':''} onchange="setDosesReceivedAdminPermission(this.checked)"> Allow staff to select Doses Received</label></div>
  <div class="panel settings-dose-permission"><h3>Doses Used Permission</h3>
  <p class="muted">Doses Used is locked for all field staff until the administrator grants permission.</p>
  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesUsedOutsideWindow" style="width:auto" ${config.allowDosesUsedOutsideWindow===true?'checked':''} onchange="setDosesUsedAdminPermission(this.checked)"> Allow staff to select Doses Used on any date</label></div>
