@@ -58,6 +58,7 @@ function safeConfig(source){
   hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{},
   staffModulePermissions:c.staffModulePermissions&&typeof c.staffModulePermissions==='object'?c.staffModulePermissions:{},
   allowDosesUsedOutsideWindow:c.allowDosesUsedOutsideWindow===true,
+  allowDosesReceived:c.allowDosesReceived===true,
   balanceOpeningLabel:typeof c.balanceOpeningLabel==='string'?c.balanceOpeningLabel:'Balance on {date}',
   balanceReceivedLabel:typeof c.balanceReceivedLabel==='string'?c.balanceReceivedLabel:'Received till {date}',
   balanceClosingLabel:typeof c.balanceClosingLabel==='string'?c.balanceClosingLabel:'Balance on {date}'
