@@ -560,8 +560,16 @@ function renderMyAnimalVaccinationDiary(){
 function renderMyAnimalVaccinations(){
  const table=document.getElementById('myAnimalVaccinations');if(!table)return;
  const mine=animalVaccinationRecords.filter(r=>r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff));
+ // Limit only the staff-facing list. Keep the complete array intact so cloud sync,
+ // admin reports, balances and historical summaries retain every saved record.
+ const latestFive=mine.slice().sort((a,b)=>{
+  const aSaved=Date.parse(a._createdAt||'')||0,bSaved=Date.parse(b._createdAt||'')||0;
+  if(aSaved!==bSaved)return bSaved-aSaved;
+  const byDate=String(b.date||'').localeCompare(String(a.date||''));
+  return byDate||Number(b.id||0)-Number(a.id||0);
+ }).slice(0,5);
  table.innerHTML='<tr><th>Date</th><th>Year</th><th>Month</th><th>Hospital / CVD</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>No of Doses</th><th>Actions</th></tr>'+
- (mine.length?mine.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>{const canDelete=staffRecordDeleteAllowed(r);return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.year||'')+'</td><td>'+esc(r.month||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.type==='received'?'Doses Received':'Doses Used')+'</td><td><strong>'+esc(r.vaccine||'')+'</strong></td><td>'+esc(r.doses||0)+'</td><td>'+(canDelete?'<button type="button" class="danger" data-record-id="'+esc(String(r.id))+'" onclick="deleteMyAnimalVaccination(this.dataset.recordId)">Delete</button>':'<span class="muted">Admin only</span>')+'</td></tr>'}).join(''):'<tr><td colspan="9" style="text-align:center" class="muted">No vaccine receipt or expenditure records submitted yet.</td></tr>');
+ (latestFive.length?latestFive.map(r=>{const canDelete=staffRecordDeleteAllowed(r);return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.year||'')+'</td><td>'+esc(r.month||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.type==='received'?'Doses Received':'Doses Used')+'</td><td><strong>'+esc(r.vaccine||'')+'</strong></td><td>'+esc(r.doses||0)+'</td><td>'+(canDelete?'<button type="button" class="danger" data-record-id="'+esc(String(r.id))+'" onclick="deleteMyAnimalVaccination(this.dataset.recordId)">Delete</button>':'<span class="muted">Admin only</span>')+'</td></tr>'}).join(''):'<tr><td colspan="9" style="text-align:center" class="muted">No vaccine receipt or expenditure records submitted yet.</td></tr>');
  renderMyAnimalVaccinationSummary();
 }
 async function deleteMyAnimalVaccination(id){
