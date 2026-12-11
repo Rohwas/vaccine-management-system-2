@@ -979,7 +979,18 @@ function submitStaffScheme(event){
 function renderMySchemes(){
  const table=document.getElementById('mySchemesTable');if(!table)return;
  const rows=schemeRecords.filter(r=>r.createdBy===loggedStaff||r.staff===(currentProfile?.staff_name||loggedStaff)).slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
- table.innerHTML='<thead><tr><th>Hospital</th><th>Scheme</th><th>Beneficiary</th><th>Village</th><th>CNIC</th><th>Cell</th><th>Status</th></tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.scheme)+'</td><td>'+esc(r.beneficiary)+'</td><td>'+esc(r.address)+'</td><td>'+esc(r.cnic)+'</td><td>'+esc(r.cell)+'</td><td class="scheme-status-cell">'+esc(r.status)+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">No scheme entries submitted yet.</td></tr>')+'</tbody>';
+ const headerStyle='background-color:#4b0082!important;color:#fff!important;font-weight:900!important;text-align:center!important;border-color:#32105f!important';
+ const cellStyles=[
+  'background-color:#e3f2fd!important;color:#123b5d!important',
+  'background-color:#fff3e0!important;color:#633b00!important',
+  'background-color:#e8f5e9!important;color:#20552a!important',
+  'background-color:#f3e5f5!important;color:#51245d!important',
+  'background-color:#e0f2f1!important;color:#14534d!important',
+  'background-color:#fce4ec!important;color:#70233e!important',
+  'background-color:#e6e6fa!important;color:#3d3155!important;font-weight:900!important'
+ ];
+ const headers=['Hospital','Scheme','Beneficiary','Village','CNIC','Cell','Status'];
+ table.innerHTML='<thead><tr>'+headers.map(h=>'<th style="'+headerStyle+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>[r.hospital||'',r.scheme||'',r.beneficiary||'',r.address||'',r.cnic||'',r.cell||'',r.status||''].map((v,i)=>'<td style="'+cellStyles[i]+';font-weight:800!important;text-align:center!important;border-color:#b9b0d0!important">'+esc(v)+'</td>').join('').replace(/^/,'<tr>').concat('</tr>')).join(''):'<tr><td colspan="7" class="muted">No scheme entries submitted yet.</td></tr>')+'</tbody>';
 }
 function renderAdminSchemes(container){
  const hospitals=[...new Set([...HOSPITALS,...schemeRecords.map(r=>r.hospital)].filter(Boolean))];
