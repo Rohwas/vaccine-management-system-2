@@ -1761,24 +1761,21 @@ if('serviceWorker' in navigator){
 }
 </script>
 <script>
-/* Restrict future dates across VMS, with a 30-day end-date window for staff leave. */
+/* Prevent future dates in every VMS date field except the Leave section. */
 (function restrictFutureCalendarDates(){
  const localToday=()=>{
   const d=new Date();
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  };
- const addDays=(dateString,days)=>{
-  const d=new Date(dateString+'T12:00:00');
-  if(!Number.isFinite(d.getTime()))return localToday();
-  d.setDate(d.getDate()+days);
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
- };
  const restrict=input=>{
   if(!(input instanceof HTMLInputElement) || input.type!=='date')return;
-  if(input.id==='leaveEnd'){
-   const start=document.getElementById('leaveStart')?.value||localToday();
-   input.min=start;
-   input.max=addDays(start,30);
+  if(input.id==='leaveStart'){
+   input.removeAttribute('min');
+   input.removeAttribute('max');
+  }else if(input.id==='leaveEnd'){
+   const start=document.getElementById('leaveStart')?.value||'';
+   if(start)input.min=start;else input.removeAttribute('min');
+   input.removeAttribute('max');
   }else{
    input.max=localToday();
    input.removeAttribute('min');
