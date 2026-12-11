@@ -272,24 +272,11 @@ function updateMonth(){
  monthInput.value=monthFromDate(dateInput.value);
  renderMonthlyDiaryVaccineReport();
 }
-function vaccineEntryDateStorageKey(){
- const identity=currentProfile?.username||currentProfile?.staff_name||loggedStaff||'staff';
- return 'vms_vaccine_entry_date_v1_'+String(identity).toLowerCase().replace(/[^a-z0-9_-]/g,'_');
-}
 function bindEntryDateMonth(){
  const dateInput=document.getElementById('entryDate');
- if(!dateInput)return;
- if(!dateInput.dataset.monthBinding){
-  dateInput.dataset.monthBinding='1';
-  ['input','change','blur'].forEach(evt=>dateInput.addEventListener(evt,()=>{
-   updateMonth();
-   if(dateInput.value)localStorage.setItem(vaccineEntryDateStorageKey(),dateInput.value);
-  }));
- }
- if(!dateInput.value){
-  const savedDate=localStorage.getItem(vaccineEntryDateStorageKey())||'';
-  if(/^\\d{4}-\\d{2}-\\d{2}$/.test(savedDate))dateInput.value=savedDate;
- }
+ if(!dateInput||dateInput.dataset.monthBinding==='1')return;
+ dateInput.dataset.monthBinding='1';
+ ['input','change','blur'].forEach(evt=>dateInput.addEventListener(evt,updateMonth));
 }
 function renderMonthlyDiaryVaccineReport(){
  const table=document.getElementById('monthlyDiaryVaccineReport');
@@ -347,7 +334,7 @@ function saveBalanceLabels(){
 function setDosesUsedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesUsedOutsideWindow=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Permission granted: staff can now select Doses Used.':'Permission revoked: Doses Used is locked for staff.');}
 function setDosesReceivedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesReceived=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Permission granted: staff can now select Doses Received.':'Permission revoked: Doses Received is locked for staff.');}
 function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
-function fill(){opts('hospital',allHospitals(),false);if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);bindEntryDateMonth();if(!document.getElementById('entryDate').value){const now=new Date();document.getElementById('entryDate').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-')}updateMonth()}
+function fill(){opts('hospital',allHospitals(),false);if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);bindEntryDateMonth();const now=new Date();document.getElementById('entryDate').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');updateMonth()}
 document.addEventListener('change',e=>{
   if(e.target.id==='hospital'){fillStaffOptions();renderStaffBalance(val('staffName'));renderMonthlyDiaryVaccineReport()}
   else if(e.target.id==='staffName'&&e.target.value!=='__manual'){renderStaffBalance(val('staffName'))}
@@ -433,7 +420,7 @@ function logout(){
  stopAccountIdleTimer();clearPersistedStaffSession();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}if(val('transaction')==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();const selectedEntryDate=val('entryDate');e.target.reset();fill();document.getElementById('entryDate').value=selectedEntryDate;updateMonth();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}if(val('transaction')==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
 
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function hasStaffModulePermission(module){if(role!=='staff')return true;const p=config.staffModulePermissions?.[currentProfile?.username]||{};return p[module]===true;}
@@ -509,7 +496,7 @@ function submitAnimalVaccination(e){
  const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),year:animalVaccinationFinancialYear(new Date(val('animalVacDate')+'T12:00:00')),month:val('animalVacMonth'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),type:val('animalVacTransaction'),vaccine:val('animalVacVaccine'),doses:Number(val('animalVacDoses')),createdBy:loggedStaff,createdByUsername:currentProfile?.username||loggedStaff};
  if(!entry.date||!entry.hospital||!entry.staff||!['received','used'].includes(entry.type)||!entry.vaccine||!Number.isInteger(entry.doses)||entry.doses<1){alert('Please select the transaction type and vaccine, and enter a valid number of doses.');return;}
  entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();if(val('diaryHospital')===entry.hospital)refreshDiaryVaccineValues();
- const selectedAnimalVacDate=val('animalVacDate');e.target.reset();initAnimalVaccinationForm();document.getElementById('animalVacDate').value=selectedAnimalVacDate;updateAnimalVaccinationPeriod();alert('Vaccine '+(entry.type==='received'?'receipt':'expenditure')+' submitted successfully.');
+ e.target.reset();initAnimalVaccinationForm();alert('Vaccine '+(entry.type==='received'?'receipt':'expenditure')+' submitted successfully.');
 }
 function renderMyAnimalVaccinationSummary(){
  const table=document.getElementById('myAnimalVaccinationSummary');if(!table)return;
