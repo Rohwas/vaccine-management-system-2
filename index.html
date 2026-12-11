@@ -1772,12 +1772,13 @@ if('serviceWorker' in navigator){
  const restrict=input=>{
   if(!(input instanceof HTMLInputElement) || input.type!=='date')return;
   if(input.id==='leaveStart'){
-   input.min=localToday();
-   input.max='';
+   const today=localToday();
+   input.min=today;
+   input.max=today;
   }else if(input.id==='leaveEnd'){
-   const start=document.getElementById('leaveStart')?.value||localToday();
-   input.min=start;
-   const endLimit=new Date(start+'T12:00:00');
+   const today=localToday();
+   input.min=today;
+   const endLimit=new Date(today+'T12:00:00');
    endLimit.setDate(endLimit.getDate()+30);
    input.max=[endLimit.getFullYear(),String(endLimit.getMonth()+1).padStart(2,'0'),String(endLimit.getDate()).padStart(2,'0')].join('-');
   }else{
