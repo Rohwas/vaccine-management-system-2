@@ -997,13 +997,13 @@ function renderMySchemes(){
   'background-color:#fce4ec!important;color:#70233e!important',
   'background-color:#e6e6fa!important;color:#3d3155!important;font-weight:900!important'
  ];
- const headers=['Hospital','Scheme','Beneficiary','Village','CNIC','Cell','Status','Action'];
+ const headers=['Hospital','Submission Date','Scheme','Beneficiary','Village','CNIC','Cell','Status','Action'];
  table.innerHTML='<thead><tr>'+headers.map(h=>'<th style="'+headerStyle+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>{
-  const values=[r.hospital||'',r.scheme||'',r.beneficiary||'',r.address||'',r.cnic||'',r.cell||'',r.status||''];
+  const values=[r.hospital||'',r.createdAt&&Number.isFinite(Date.parse(r.createdAt))?new Date(r.createdAt).toLocaleDateString('en-GB'):'—',r.scheme||'',r.beneficiary||'',r.address||'',r.cnic||'',r.cell||'',r.status||''];
   const created=Date.parse(r.createdAt||''),canDelete=r.createdBy===loggedStaff&&Number.isFinite(created)&&Date.now()-created<=30*60*1000;
-  const action=canDelete?'<button type="button" style="background:#b00020;color:#fff;font-weight:800" onclick="deleteMyScheme(\''+esc(r.id)+'\')">Delete</button>':'<strong>Admin only</strong>';
-  return '<tr>'+values.map((v,i)=>'<td style="'+cellStyles[i]+';font-weight:800!important;text-align:center!important;border-color:#b9b0d0!important">'+esc(v)+'</td>').join('')+'<td style="background:#fff0f0!important;text-align:center!important">'+action+'</td></tr>';
- }).join(''):'<tr><td colspan="8" class="muted">No scheme entries submitted yet.</td></tr>')+'</tbody>';
+  const action=canDelete?'<button type="button" style="background:#b00020;color:#fff;font-weight:800" onclick="deleteMyScheme(\\''+esc(r.id)+'\\')">Delete</button>':'<strong>Admin only</strong>';
+  return '<tr>'+values.map((v,i)=>'<td style="'+(i===1?'background-color:#fff8dc!important;color:#594500!important':cellStyles[i===0?0:i-1])+';font-weight:800!important;text-align:center!important;border-color:#b9b0d0!important">'+esc(v)+'</td>').join('')+'<td style="background:#fff0f0!important;text-align:center!important">'+action+'</td></tr>';
+ }).join(''):'<tr><td colspan="9" class="muted">No scheme entries submitted yet.</td></tr>')+'</tbody>';
 }
 function saveAdminScheme(id){
  if(currentProfile?.role!=='admin')return;
