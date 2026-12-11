@@ -79,12 +79,12 @@ function rowsToRecords(rows,kind){
 }
 async function cloudLoadData(){
  setCloudStatus('Connecting to shared database…');
- const local={records:records.slice(),animalVaccinationRecords:animalVaccinationRecords.slice(),inspectionRecords:inspectionRecords.slice(),leaveRecords:leaveRecords.slice(),diaryRecords:diaryRecords.slice(),schemeRecords:schemeRecords.slice(),config:safeConfig(config)};
- const hadLocal=local.records.length+local.animalVaccinationRecords.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length+local.schemeRecords.length>0;
+ const local={records:records.slice(),animalVaccinationRecords:animalVaccinationRecords.slice(),inspectionRecords:inspectionRecords.slice(),leaveRecords:leaveRecords.slice(),diaryRecords:diaryRecords.slice(),schemeRecords:schemeRecords.slice(),medicineStockRecords:medicineStockRecords.slice(),config:safeConfig(config)};
+ const hadLocal=local.records.length+local.animalVaccinationRecords.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length+local.schemeRecords.length+local.medicineStockRecords.length>0;
  // Field staff only need their own submissions. Admins still load the complete
  // shared register; limiting staff queries reduces transfer and render time.
  const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+
-  (currentProfile.role==='staff'?'&created_by=eq.'+encodeURIComponent(authSession.user.id):'');
+  (currentProfile.role==='staff'?'&or=(created_by.eq.'+encodeURIComponent(authSession.user.id)+',and(kind.eq.medicine_stock,cvd.eq.'+encodeURIComponent(currentProfile.cvd)+'))':'');
  const [rows,settings]=await Promise.all([
   cloudRequest(recordsQuery),
   cloudRequest('/rest/v1/vms_settings?select=key,value&key=eq.app')
@@ -95,15 +95,15 @@ async function cloudLoadData(){
   inspectionRecords:rowsToRecords(rows,'inspection'),
   leaveRecords:rowsToRecords(rows,'leave'),
   diaryRecords:rowsToRecords(rows,'diary'),
-  schemeRecords:rowsToRecords(rows,'scheme')
+  schemeRecords:rowsToRecords(rows,'scheme'),medicineStockRecords:rowsToRecords(rows,'medicine_stock')
  };
- const remoteCount=remote.records.length+remote.animalVaccinationRecords.length+remote.inspectionRecords.length+remote.leaveRecords.length+remote.diaryRecords.length+remote.schemeRecords.length;
- const localUnmigrated=hadLocal&&['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords','schemeRecords'].some(k=>local[k].some(r=>!r._dbId));
+ const remoteCount=remote.records.length+remote.animalVaccinationRecords.length+remote.inspectionRecords.length+remote.leaveRecords.length+remote.diaryRecords.length+remote.schemeRecords.length+remote.medicineStockRecords.length;
+ const localUnmigrated=hadLocal&&['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords','schemeRecords','medicineStockRecords'].some(k=>local[k].some(r=>!r._dbId));
  let importedLocal=false;
  if(currentProfile.role==='admin'&&localUnmigrated){
   const importLocal=confirm('This browser contains older records saved only on this device. Import those records into the shared database as well? Choose Cancel to use the shared records only.');
   if(importLocal){importedLocal=true;
-   for(const k of ['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords','schemeRecords']){
+   for(const k of ['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords','schemeRecords','medicineStockRecords']){
     const old=local[k].filter(r=>!r._dbId);
     const known=new Set(remote[k].map(r=>String(r.id)));
     remote[k]=remote[k].concat(old.filter(r=>!known.has(String(r.id))));
@@ -121,7 +121,7 @@ async function cloudLoadData(){
    if(missing.length){remote[k]=remote[k].concat(missing);importedLocal=true;}
   }
  }
- records=remote.records;animalVaccinationRecords=remote.animalVaccinationRecords;inspectionRecords=remote.inspectionRecords;leaveRecords=remote.leaveRecords;diaryRecords=remote.diaryRecords;schemeRecords=remote.schemeRecords;
+ records=remote.records;animalVaccinationRecords=remote.animalVaccinationRecords;inspectionRecords=remote.inspectionRecords;leaveRecords=remote.leaveRecords;diaryRecords=remote.diaryRecords;schemeRecords=remote.schemeRecords;medicineStockRecords=remote.medicineStockRecords;
  invalidateVaccineTotals();
  if(settings.length)config=safeConfig(settings[0].value);
  else config=currentProfile.role==='admin'?local.config:safeConfig({});
@@ -131,10 +131,10 @@ async function cloudLoadData(){
  cloudSnapshots.inspection=remote.inspectionRecords.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.leave=remote.leaveRecords.filter(r=>r._dbId).map(r=>({...r}));
  cloudSnapshots.diary=remote.diaryRecords.filter(r=>r._dbId).map(r=>({...r}));
- cloudSnapshots.scheme=remote.schemeRecords.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.scheme=remote.schemeRecords.filter(r=>r._dbId).map(r=>({...r}));cloudSnapshots.medicine_stock=remote.medicineStockRecords.filter(r=>r._dbId).map(r=>({...r}));
  settingsSnapshot=settings.length?JSON.stringify(safeConfig(settings[0].value)):null;
  localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));
- localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));
+ localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));
  localStorage.setItem(CFG,JSON.stringify(config));
  // Avoid a full record-by-record sync on every login. Sync only for an actual
  // local-data import or when the shared settings row has not been created yet.
@@ -248,7 +248,7 @@ function getVaccineTotals(){
 function save(){
  invalidateVaccineTotals();
  localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
- localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));
+ localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));
  if(authSession&&currentProfile){cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync()).catch(err=>{console.error(err);setCloudStatus(err.message||'Could not sync changes.',true);});}
 }
 function opts(id,arr,manual=true){let el=document.getElementById(id);el.innerHTML=arr.map(x=>`<option>${esc(x)}</option>`).join('')+(manual?'<option value="__manual">Add Manual</option>':'');}
