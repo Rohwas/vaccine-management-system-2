@@ -1264,7 +1264,18 @@ function initDiaryForm(){
   const heading=document.getElementById('diaryEntryHeading');
   if(heading)heading.textContent=`Diary Entry — ${m} ${diaryActualYear(fy,m)} (FY ${fy}–${fy+1})`;
  };
- yearSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues();renderMyDiary()};
+ const updateDiaryFieldEditability=()=>{
+  const manualEntryYear=Number(val('diaryStaffYear'))===2025;
+  DIARY_FIELDS.forEach((field,i)=>{
+   if(i<10)return;
+   const input=document.getElementById('diary_entry_'+i);
+   if(!input)return;
+   input.readOnly=!manualEntryYear;
+   input.title=manualEntryYear?'Enter the vaccine figure manually for FY 2025–2026':'Calculated automatically from used vaccine records for this hospital';
+  });
+ };
+ updateDiaryFieldEditability();
+ yearSelect.onchange=()=>{updateHeading();updateDiaryFieldEditability();refreshDiaryVaccineValues();renderMyDiary()};
  monthSelect.onchange=()=>{updateHeading();refreshDiaryVaccineValues()};
  h.onchange=refreshDiaryVaccineValues;
  refreshDiaryVaccineValues();
