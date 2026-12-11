@@ -272,11 +272,24 @@ function updateMonth(){
  monthInput.value=monthFromDate(dateInput.value);
  renderMonthlyDiaryVaccineReport();
 }
+function vaccineEntryDateStorageKey(){
+ const identity=currentProfile?.username||currentProfile?.staff_name||loggedStaff||'staff';
+ return 'vms_vaccine_entry_date_v1_'+String(identity).toLowerCase().replace(/[^a-z0-9_-]/g,'_');
+}
 function bindEntryDateMonth(){
  const dateInput=document.getElementById('entryDate');
- if(!dateInput||dateInput.dataset.monthBinding==='1')return;
- dateInput.dataset.monthBinding='1';
- ['input','change','blur'].forEach(evt=>dateInput.addEventListener(evt,updateMonth));
+ if(!dateInput)return;
+ if(!dateInput.dataset.monthBinding){
+  dateInput.dataset.monthBinding='1';
+  ['input','change','blur'].forEach(evt=>dateInput.addEventListener(evt,()=>{
+   updateMonth();
+   if(dateInput.value)localStorage.setItem(vaccineEntryDateStorageKey(),dateInput.value);
+  }));
+ }
+ if(!dateInput.value){
+  const savedDate=localStorage.getItem(vaccineEntryDateStorageKey())||'';
+  if(/^\\d{4}-\\d{2}-\\d{2}$/.test(savedDate))dateInput.value=savedDate;
+ }
 }
 function renderMonthlyDiaryVaccineReport(){
  const table=document.getElementById('monthlyDiaryVaccineReport');
