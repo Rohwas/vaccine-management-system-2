@@ -1558,8 +1558,15 @@ function saveDiaryData(){save();alert('Monthly Diary data saved on this device.'
 // Leave management
 function initLeaveForm(){
  opts('leaveHospital',allHospitals(),false);
- if(currentProfile?.role==='staff')document.getElementById('leaveHospital').value=currentProfile.cvd;
+ const isFieldStaff=currentProfile?.role==='staff';
+ if(isFieldStaff)document.getElementById('leaveHospital').value=currentProfile.cvd;
  fillLeaveStaff(currentProfile?.staff_name);
+ // Keep the profile-linked values in the form for saving, but do not ask
+ // field staff to select their hospital or name again.
+ ['leaveHospital','leaveStaff'].forEach(id=>{
+  const field=document.getElementById(id);
+  if(field)field.parentElement.classList.toggle('hidden',isFieldStaff);
+ });
  const today=new Date().toISOString().slice(0,10);
  document.getElementById('leaveStart').value=today;document.getElementById('leaveEnd').value=today;
  document.getElementById('leaveReason').value='';document.getElementById('leaveOfficeName').value='';toggleLeaveOfficeName();
