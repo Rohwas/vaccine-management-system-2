@@ -980,15 +980,31 @@ function toggleManualSchemeName(){
  if(wrap)wrap.classList.toggle('hidden',!manual);
  if(input){input.required=manual;if(!manual)input.value='';}
 }
-function submitStaffScheme(event){
+async function submitStaffScheme(event){
  event.preventDefault();
+ const form=event.currentTarget,submitButton=form?.querySelector('button[type="submit"]');
+ if(submitButton?.disabled)return;
  const hospital=currentProfile?.cvd||'',staff=currentProfile?.staff_name||currentProfile?.display_name||currentProfile?.username||loggedStaff;
  const selectedScheme=val('schemeName');
  const scheme=selectedScheme==='__manual'?val('schemeManualName').trim():selectedScheme.trim();
  const beneficiary=val('schemeBeneficiary').trim(),address=val('schemeAddress').trim(),cnic=val('schemeCnic').trim(),cell=val('schemeCell').trim(),status=val('schemeStatus');
+ if(currentProfile?.role!=='staff'||!authSession?.user?.id){alert('Please sign in again with your Field Staff account.');return;}
  if(!hospital||!staff||!scheme||!beneficiary||!address||!cnic||!cell||!['Complete','Incomplete'].includes(status)){alert('Please complete all scheme details.');return;}
- schemeRecords.push({id:Date.now()+Math.random(),hospital,staff,scheme,beneficiary,address,cnic,cell,status,createdBy:loggedStaff,createdAt:new Date().toISOString()});
- save();renderMySchemes();event.target.reset();toggleManualSchemeName();alert('Scheme entry submitted and saved.');
+ const entry={id:crypto.randomUUID(),hospital,staff,scheme,beneficiary,address,cnic,cell,status,createdBy:loggedStaff,createdAt:new Date().toISOString(),_createdById:authSession.user.id};
+ if(submitButton)submitButton.disabled=true;
+ schemeRecords.push(entry);localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));
+ try{
+  cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync());
+  await cloudSyncQueue;
+  const saved=schemeRecords.find(x=>String(x.id)===String(entry.id)&&x._dbId);
+  if(!saved)throw new Error('The shared database did not confirm the scheme submission. Please try again.');
+  renderMySchemes();form.reset();toggleManualSchemeName();alert('Scheme entry submitted successfully and saved to the shared database.');
+ }catch(err){
+  schemeRecords=schemeRecords.filter(x=>String(x.id)!==String(entry.id));
+  localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));
+  renderMySchemes();setCloudStatus(err.message||'Scheme submission failed.',true);
+  alert('Scheme was not submitted: '+(err.message||'Please check your connection and try again.'));
+ }finally{if(submitButton)submitButton.disabled=false;}
 }
 async function deleteMyScheme(id){
  const r=schemeRecords.find(x=>String(x.id)===String(id));
