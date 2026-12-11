@@ -496,7 +496,7 @@ function submitAnimalVaccination(e){
  const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),year:animalVaccinationFinancialYear(new Date(val('animalVacDate')+'T12:00:00')),month:val('animalVacMonth'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),type:val('animalVacTransaction'),vaccine:val('animalVacVaccine'),doses:Number(val('animalVacDoses')),createdBy:loggedStaff,createdByUsername:currentProfile?.username||loggedStaff};
  if(!entry.date||!entry.hospital||!entry.staff||!['received','used'].includes(entry.type)||!entry.vaccine||!Number.isInteger(entry.doses)||entry.doses<1){alert('Please select the transaction type and vaccine, and enter a valid number of doses.');return;}
  entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();if(val('diaryHospital')===entry.hospital)refreshDiaryVaccineValues();
- e.target.reset();initAnimalVaccinationForm();alert('Vaccine '+(entry.type==='received'?'receipt':'expenditure')+' submitted successfully.');
+ const selectedAnimalVacDate=val('animalVacDate');e.target.reset();initAnimalVaccinationForm();document.getElementById('animalVacDate').value=selectedAnimalVacDate;updateAnimalVaccinationPeriod();alert('Vaccine '+(entry.type==='received'?'receipt':'expenditure')+' submitted successfully.');
 }
 function renderMyAnimalVaccinationSummary(){
  const table=document.getElementById('myAnimalVaccinationSummary');if(!table)return;
