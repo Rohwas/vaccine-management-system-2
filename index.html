@@ -1036,7 +1036,7 @@ function renderHospitalPerformance(){
  const hospital=val('hospitalReportSelect'),fy=Number(val('hospitalReportYear'))||currentFinancialYearStart(),{months,rows}=hospitalPerformanceRows(hospital,fy);
  const monthTotals=months.map((m,i)=>({received:rows.reduce((n,r)=>n+r.received[i],0),used:rows.reduce((n,r)=>n+r.used[i],0)}));
  const totalReceived=rows.reduce((n,r)=>n+r.totalReceived,0),totalUsed=rows.reduce((n,r)=>n+r.totalUsed,0);
- const entries=animalVaccinationRecords.filter(r=>String(r.hospital||r.cvd||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')===String(hospital||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')&&hospitalReportFinancialYear(r)===fy).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.staff||'').localeCompare(String(b.staff||'')));
+ const entries=animalVaccinationRecords.filter(r=>String(r.hospital||r.cvd||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')===String(hospital||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')&&hospitalReportFinancialYear(r)===fy).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||b.created_at||'').localeCompare(String(a.createdAt||a.created_at||''))||String(a.staff||'').localeCompare(String(b.staff||'')));
  const performanceRows=rows.map((r,i)=>{
   const first=i===0||rows[i-1].vaccine!==r.vaccine;
   const groupCount=first?rows.filter(x=>x.vaccine===r.vaccine).length:0;
