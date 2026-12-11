@@ -1016,7 +1016,7 @@ async function deleteMyScheme(id){
  if(!confirm('Delete this submitted scheme?'))return;
  try{
   await cloudSyncQueue;
-  let dbId=r._dbId||(cloudSnapshots.scheme||[]).find(x=>String(x.id)===String(r.id))?._dbId;
+  let dbId=r._dbId||((cloudSnapshots.scheme||[]).find(x=>String(x.id)===String(r.id))?._dbId)||null;
   if(!dbId){
    const lookup='/rest/v1/vms_records?select=id&kind=eq.scheme&created_by=eq.'+encodeURIComponent(authSession.user.id)+'&data->>id=eq.'+encodeURIComponent(String(r.id));
    const matches=await cloudRequest(lookup);
