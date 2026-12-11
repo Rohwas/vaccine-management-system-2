@@ -1789,6 +1789,22 @@ if('serviceWorker' in navigator){
   }
  };
  const updateLeaveEnd=()=>restrict(document.getElementById('leaveEnd'));
+ // Some Android date pickers still return a future value even when max is set.
+ // Revert it immediately when the user chooses it, and refresh the related period.
+ const rejectFutureVaccineDate=event=>{
+  const input=event.target;
+  if(!input || !['entryDate','animalVacDate'].includes(input.id))return;
+  const today=localToday();
+  input.max=today;
+  if(input.value && input.value>today){
+   input.value=today;
+   event.stopImmediatePropagation();
+   if(input.id==='entryDate' && typeof updateMonth==='function')updateMonth();
+   if(input.id==='animalVacDate' && typeof updateAnimalVaccinationPeriod==='function')updateAnimalVaccinationPeriod();
+  }
+ };
+ document.addEventListener('input',rejectFutureVaccineDate,true);
+ document.addEventListener('change',rejectFutureVaccineDate,true);
  document.querySelectorAll('input[type="date"]').forEach(restrict);
  document.addEventListener('focusin',event=>{restrict(event.target);if(['entryDate','animalVacDate'].includes(event.target?.id))applyVaccineDateLimit();},true);
  document.addEventListener('input',event=>{if(event.target?.id==='leaveStart')updateLeaveEnd();},true);
