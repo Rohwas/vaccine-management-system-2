@@ -1,7 +1,7 @@
 {
-  "name": "Vaccine Management System",
-  "short_name": "VMS",
-  "description": "Vaccine receipt, expenditure and balance monitoring",
+  "name": "General Administration (GAD)",
+  "short_name": "General Administration (GAD)",
+  "description": "General Administration (GAD)",
   "id": "/",
   "start_url": "/",
   "scope": "/",
