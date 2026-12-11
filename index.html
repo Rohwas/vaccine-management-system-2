@@ -990,17 +990,39 @@ function submitStaffScheme(event){
  schemeRecords.push({id:Date.now()+Math.random(),hospital,staff,scheme,beneficiary,address,cnic,cell,status,createdBy:loggedStaff,createdAt:new Date().toISOString()});
  save();renderMySchemes();event.target.reset();toggleManualSchemeName();alert('Scheme entry submitted and saved.');
 }
-function deleteMyScheme(id){
+async function deleteMyScheme(id){
  const r=schemeRecords.find(x=>String(x.id)===String(id));
- if(!r||r.createdBy!==loggedStaff||currentProfile?.role!=='staff')return;
- const created=Date.parse(r.createdAt||'');
- if(!Number.isFinite(created)||Date.now()-created>30*60*1000){alert('The 30-minute deletion period has expired. Only Admin can edit or delete this scheme now.');renderMySchemes();return;}
+ if(!r||currentProfile?.role!=='staff'||!(r.createdBy===loggedStaff||String(r._createdById||'')===String(authSession?.user?.id||''))){alert('This scheme could not be verified as your submission. Refresh the page and try again.');return;}
+ const created=Date.parse(r.createdAt||r._createdAt||'');
+ if(!Number.isFinite(created)||Date.now()-created<0||Date.now()-created>30*60*1000){alert('The 30-minute deletion period has expired. Only Admin can edit or delete this scheme now.');renderMySchemes();return;}
  if(!confirm('Delete this submitted scheme?'))return;
- schemeRecords=schemeRecords.filter(x=>String(x.id)!==String(id));save();renderMySchemes();
+ try{
+  await cloudSyncQueue;
+  let dbId=r._dbId||(cloudSnapshots.scheme||[]).find(x=>String(x.id)===String(r.id))?._dbId;
+  if(!dbId){
+   const lookup='/rest/v1/vms_records?select=id&kind=eq.scheme&created_by=eq.'+encodeURIComponent(authSession.user.id)+'&data->>id=eq.'+encodeURIComponent(String(r.id));
+   const matches=await cloudRequest(lookup);
+   if(matches.length>1)throw new Error('More than one shared row matches this submission. No records were deleted; please contact Admin.');
+   if(matches.length===1)dbId=matches[0].id;
+  }
+  if(!dbId)throw new Error('The shared database record could not be located. Refresh and try again.');
+  const removed=await cloudRequest('/rest/v1/vms_records?id=eq.'+encodeURIComponent(dbId)+'&kind=eq.scheme&created_by=eq.'+encodeURIComponent(authSession.user.id),{method:'DELETE',headers:{'Prefer':'return=representation'}});
+  if(!Array.isArray(removed)||!removed.some(x=>String(x.id)===String(dbId)))throw new Error('The shared database did not confirm deletion. Your record has not been removed from this screen.');
+  schemeRecords=schemeRecords.filter(x=>String(x._dbId||'')!==String(dbId)&&String(x.id)!==String(id));
+  cloudSnapshots.scheme=(cloudSnapshots.scheme||[]).filter(x=>String(x._dbId||'')!==String(dbId)&&String(x.id)!==String(id));
+  localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));
+  renderMySchemes();setCloudStatus('Scheme entry deleted from the shared database.');
+ }catch(err){setCloudStatus(err.message||'Could not delete the scheme entry.',true);alert('Delete was not completed: '+(err.message||'Please try again.'));}
 }
 function renderMySchemes(){
  const table=document.getElementById('mySchemesTable');if(!table)return;
- const rows=schemeRecords.filter(r=>r.createdBy===loggedStaff||r.staff===(currentProfile?.staff_name||loggedStaff)).slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+ const seenSchemeIds=new Set();
+ const rows=schemeRecords.filter(r=>{
+  const owned=r.createdBy===loggedStaff||String(r._createdById||'')===String(authSession?.user?.id||'');
+  const key=String(r._dbId||r.id||'');
+  if(!owned||!key||seenSchemeIds.has(key))return false;
+  seenSchemeIds.add(key);return true;
+ }).slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
  const headerStyle='background-color:#4b0082!important;color:#fff!important;font-weight:900!important;text-align:center!important;border-color:#32105f!important';
  const cellStyles=[
   'background-color:#e3f2fd!important;color:#123b5d!important',
