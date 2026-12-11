@@ -1801,6 +1801,8 @@ if('serviceWorker' in navigator){
  const updateLeaveEnd=()=>restrict(document.getElementById('leaveEnd'));
  window.updateLeaveEndDateLimit=updateLeaveEnd;
  document.querySelectorAll('input[type="date"]').forEach(restrict);
+ document.addEventListener('pointerdown',event=>{if(event.target?.id==='leaveStart'||event.target?.id==='leaveEnd')restrict(event.target);},true);
+ document.addEventListener('touchstart',event=>{if(event.target?.id==='leaveStart'||event.target?.id==='leaveEnd')restrict(event.target);},true);
  document.addEventListener('focusin',event=>restrict(event.target),true);
  document.addEventListener('input',event=>{if(event.target?.id==='leaveStart')updateLeaveEnd();},true);
  document.addEventListener('change',event=>{if(event.target?.id==='leaveStart')updateLeaveEnd();},true);
