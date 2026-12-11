@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
-        android:label="Vaccine Management System"
+        android:label="General Administration (GAD)"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
