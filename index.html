@@ -1773,8 +1773,20 @@ if('serviceWorker' in navigator){
   if(!(input instanceof HTMLInputElement) || input.type!=='date')return;
   if(input.id==='leaveStart'){
    const today=localToday();
-   input.min=today;
-   input.max=today;
+   input.setAttribute('min',today);
+   input.setAttribute('max',today);
+   input.onchange=()=>{
+    const currentToday=localToday();
+    input.setAttribute('min',currentToday);
+    input.setAttribute('max',currentToday);
+    if(input.value!==currentToday)input.value=currentToday;
+    updateLeaveCalculation();
+   };
+   input.oninput=()=>{
+    const currentToday=localToday();
+    if(input.value!==currentToday)input.value=currentToday;
+    updateLeaveCalculation();
+   };
   }else if(input.id==='leaveEnd'){
    const today=localToday();
    input.min=today;
