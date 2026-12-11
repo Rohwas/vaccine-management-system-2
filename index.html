@@ -1555,8 +1555,10 @@ function initLeaveForm(){
  opts('leaveHospital',allHospitals(),false);
  if(currentProfile?.role==='staff')document.getElementById('leaveHospital').value=currentProfile.cvd;
  fillLeaveStaff(currentProfile?.staff_name);
- const today=new Date().toISOString().slice(0,10);
+ const now=new Date();
+ const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
  document.getElementById('leaveStart').value=today;document.getElementById('leaveEnd').value=today;
+ updateLeaveEndDateLimit();
  document.getElementById('leaveReason').value='';document.getElementById('leaveOfficeName').value='';toggleLeaveOfficeName();
  updateLeaveCalculation();
 }
@@ -1770,18 +1772,21 @@ if('serviceWorker' in navigator){
  const restrict=input=>{
   if(!(input instanceof HTMLInputElement) || input.type!=='date')return;
   if(input.id==='leaveStart'){
-   input.removeAttribute('min');
-   input.removeAttribute('max');
+   input.min=localToday();
+   input.max='';
   }else if(input.id==='leaveEnd'){
-   const start=document.getElementById('leaveStart')?.value||'';
-   if(start)input.min=start;else input.removeAttribute('min');
-   input.removeAttribute('max');
+   const start=document.getElementById('leaveStart')?.value||localToday();
+   input.min=start;
+   const endLimit=new Date(start+'T12:00:00');
+   endLimit.setDate(endLimit.getDate()+30);
+   input.max=[endLimit.getFullYear(),String(endLimit.getMonth()+1).padStart(2,'0'),String(endLimit.getDate()).padStart(2,'0')].join('-');
   }else{
    input.max=localToday();
    input.removeAttribute('min');
   }
  };
  const updateLeaveEnd=()=>restrict(document.getElementById('leaveEnd'));
+ window.updateLeaveEndDateLimit=updateLeaveEnd;
  document.querySelectorAll('input[type="date"]').forEach(restrict);
  document.addEventListener('focusin',event=>restrict(event.target),true);
  document.addEventListener('input',event=>{if(event.target?.id==='leaveStart')updateLeaveEnd();},true);
