@@ -185,6 +185,7 @@ async function cloudSync(){
  await syncCloudKind('leave',leaveRecords);
  await syncCloudKind('diary',diaryRecords);
  await syncCloudKind('scheme',schemeRecords);
+ await syncCloudKind('medicine_stock',medicineStockRecords);
  if(currentProfile.role==='admin'){
   const clean=safeConfig(config),signature=JSON.stringify(clean);
   if(signature!==settingsSnapshot){
@@ -195,7 +196,7 @@ async function cloudSync(){
    settingsSnapshot=signature;
   }
  }
- localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
  setCloudStatus('All changes synced to shared database.');
 }
 
@@ -364,6 +365,7 @@ function goHome(){hideAll();document.getElementById(authSession?'home':'login').
 function openModule(which){
  if(!authSession||!currentProfile){hideAll();document.getElementById('login').classList.remove('hidden');return}
  hideAll();
+ if(which==='medicineStock'){document.getElementById('medicineStockPage').classList.remove('hidden');renderMedicineStock();return;}
  if(role==='admin'){
   activeTab=which==='schemes'?'schemes':which==='hospitals'?'hospitals':which==='leaves'?'leaves':which==='inspections'?'inspections':which==='diary'?'diary':'received';
   document.getElementById('admin').classList.remove('hidden');
@@ -446,7 +448,7 @@ document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefa
 const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
 function hasStaffModulePermission(module){if(role!=='staff')return true;const p=config.staffModulePermissions?.[currentProfile?.username]||{};return p[module]===true;}
 function setStaffModulePermission(username,module,enabled,checkbox){if(role!=='admin'||!['diary','inspections'].includes(module))return;config.staffModulePermissions=config.staffModulePermissions||{};config.staffModulePermissions[username]=config.staffModulePermissions[username]||{};config.staffModulePermissions[username][module]=enabled===true;if(checkbox){const status=checkbox.parentElement.querySelector('.permission-status');if(status)status.textContent=enabled?'Allowed':'Blocked';}save();}
-function staffHomeTiles(){return '<button class="tile" onclick="openModule(\'vaccination\')"><span>🐄</span>Vaccines</button>'+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Report</button>':'')+'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\'schemes\')"><span>📑</span>Schemes</button>'+(hasStaffModulePermission('inspections')?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
+function staffHomeTiles(){return '<button class="tile" onclick="openModule(\'vaccination\')"><span>🐄</span>Vaccines</button><button class="tile" onclick="openModule(\'medicineStock\')"><span>💊</span>Medicine Stock</button>'+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Report</button>':'')+'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button><button class="tile" onclick="openModule(\'schemes\')"><span>📑</span>Schemes</button>'+(hasStaffModulePermission('inspections')?'<button class="tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
 function showStaffArea(which){
  if((which==='diary'||which==='inspection')&&!hasStaffModulePermission(which==='diary'?'diary':'inspections')){alert('The administrator has not granted access to this module.');goHome();return;}
  if(which==='leave'){
