@@ -1018,10 +1018,11 @@ async function deleteMyScheme(id){
   await cloudSyncQueue;
   let dbId=r._dbId||((cloudSnapshots.scheme||[]).find(x=>String(x.id)===String(r.id))?._dbId)||null;
   if(!dbId){
-   const lookup='/rest/v1/vms_records?select=id&kind=eq.scheme&created_by=eq.'+encodeURIComponent(authSession.user.id)+'&data->>id=eq.'+encodeURIComponent(String(r.id));
+   const lookup='/rest/v1/vms_records?select=id,data&kind=eq.scheme&created_by=eq.'+encodeURIComponent(authSession.user.id);
    const matches=await cloudRequest(lookup);
-   if(matches.length>1)throw new Error('More than one shared row matches this submission. No records were deleted; please contact Admin.');
-   if(matches.length===1)dbId=matches[0].id;
+   const matchingRows=matches.filter(x=>String(x.data?.id||'')===String(r.id));
+   if(matchingRows.length>1)throw new Error('More than one shared row matches this submission. No records were deleted; please contact Admin.');
+   if(matchingRows.length===1)dbId=matchingRows[0].id;
   }
   if(!dbId)throw new Error('The shared database record could not be located. Refresh and try again.');
   const removed=await cloudRequest('/rest/v1/vms_records?id=eq.'+encodeURIComponent(dbId)+'&kind=eq.scheme&created_by=eq.'+encodeURIComponent(authSession.user.id),{method:'DELETE',headers:{'Prefer':'return=representation'}});
