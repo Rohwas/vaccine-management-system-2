@@ -420,6 +420,7 @@ function logout(){
  stopAccountIdleTimer();clearPersistedStaffSession();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
+function currentLocalVmsDate(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 function isCurrentOrPastVaccineDate(date){if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date||'')))return false;const d=new Date(date+'T12:00:00');if(Number.isNaN(d.getTime()))return false;const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');return date<=today;}
 document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();if(!isCurrentOrPastVaccineDate(val('entryDate'))){alert('Future dates are not allowed for vaccine entries. Please select today or an earlier date.');return;}let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}if(val('transaction')==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
 
@@ -478,7 +479,7 @@ function initAnimalVaccinationForm(){
  const h=currentProfile?.cvd||'',s=currentProfile?.staff_name||currentProfile?.display_name||loggedStaff;
  document.getElementById('animalVacHospital').value=h;
  document.getElementById('animalVacStaff').value=s;
- const date=document.getElementById('animalVacDate');if(!date.value)date.value=localVmsToday();date.max=localVmsToday();
+ const date=document.getElementById('animalVacDate');if(!date.value)date.value=currentLocalVmsDate();date.max=currentLocalVmsDate();
  updateAnimalVaccinationPeriod();
  const choices=document.getElementById('animalVacVaccineChoices');
  if(!choices.dataset.ready){
@@ -1769,7 +1770,6 @@ if('serviceWorker' in navigator){
   const d=new Date();
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  };
- const localVmsToday=localToday;
  const addDays=(dateString,days)=>{
   const d=new Date(dateString+'T12:00:00');
   if(!Number.isFinite(d.getTime()))return localToday();
