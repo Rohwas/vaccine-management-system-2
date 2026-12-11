@@ -1570,9 +1570,20 @@ function initLeaveForm(){
  const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
  const leaveStart=document.getElementById('leaveStart');
  leaveStart.min=today;leaveStart.max=today;leaveStart.value=today;
- document.getElementById('leaveEnd').value=today;
+ const leaveEnd=document.getElementById('leaveEnd');
+ leaveEnd.value=today;applyLeaveEndDateLimit();
  document.getElementById('leaveReason').value='';document.getElementById('leaveOfficeName').value='';toggleLeaveOfficeName();
  updateLeaveCalculation();
+}
+function applyLeaveEndDateLimit(){
+ const start=document.getElementById('leaveStart').value;
+ const endField=document.getElementById('leaveEnd');
+ if(!start){endField.removeAttribute('min');endField.removeAttribute('max');return}
+ const d=new Date(start+'T12:00:00');
+ d.setDate(d.getDate()+9);
+ const max=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ endField.min=start;endField.max=max;
+ if(!endField.value||endField.value<start||endField.value>max)endField.value=start;
 }
 function fillLeaveStaff(selected){
  const h=val('leaveHospital'),el=document.getElementById('leaveStaff');
@@ -1604,6 +1615,10 @@ document.addEventListener('change',e=>{
  if(e.target.id==='leaveStart'){
   const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   if(e.target.value!==today){e.target.value=today;alert('Only the current date can be selected for the leave start date.');}
+  applyLeaveEndDateLimit();
+ }
+ if(e.target.id==='leaveEnd'){
+  applyLeaveEndDateLimit();
  }
  if(['leaveStaff','leaveStart','leaveEnd'].includes(e.target.id))updateLeaveCalculation();
 });
@@ -1611,7 +1626,10 @@ document.getElementById('leaveForm').addEventListener('submit',e=>{
  e.preventDefault();
  const hospital=val('leaveHospital'),staff=val('leaveStaff'),start=val('leaveStart'),end=val('leaveEnd'),days=leaveDaysBetween(start,end),reasonType=val('leaveReason').trim(),officeName=val('leaveOfficeName').trim();
  const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
- if(start!==today){document.getElementById('leaveStart').value=today;alert('Only the current date is allowed for the leave start date.');return}
+ if(start!==today){document.getElementById('leaveStart').value=today;applyLeaveEndDateLimit();alert('Only the current date is allowed for the leave start date.');return}
+ const latestEnd=new Date(start+'T12:00:00');latestEnd.setDate(latestEnd.getDate()+9);
+ const latestEndText=latestEnd.getFullYear()+'-'+String(latestEnd.getMonth()+1).padStart(2,'0')+'-'+String(latestEnd.getDate()).padStart(2,'0');
+ if(end<start||end>latestEndText){applyLeaveEndDateLimit();alert('End Date must be between the Start Date and the following 9 days (10 dates total).');return}
  if(!staff||staff==='__manual'||!days||!reasonType||(reasonType==='Office Visit'&&!officeName)){alert('Please complete the reason, office name for an Office Visit, and check the date range.');return}
  const reason=reasonType==='Office Visit'?'Office Visit: '+officeName:reasonType;
  if(leaveUsed(staff)+days>25){alert('Insufficient leave balance. This application exceeds the remaining balance.');return}
