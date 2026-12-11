@@ -1555,10 +1555,8 @@ function initLeaveForm(){
  opts('leaveHospital',allHospitals(),false);
  if(currentProfile?.role==='staff')document.getElementById('leaveHospital').value=currentProfile.cvd;
  fillLeaveStaff(currentProfile?.staff_name);
- const now=new Date();
- const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+ const today=new Date().toISOString().slice(0,10);
  document.getElementById('leaveStart').value=today;document.getElementById('leaveEnd').value=today;
- updateLeaveEndDateLimit();
  document.getElementById('leaveReason').value='';document.getElementById('leaveOfficeName').value='';toggleLeaveOfficeName();
  updateLeaveCalculation();
 }
@@ -1763,47 +1761,31 @@ if('serviceWorker' in navigator){
 }
 </script>
 <script>
-/* Prevent future dates in every VMS date field except the Leave section. */
+/* Restrict future dates across VMS, with a 30-day end-date window for staff leave. */
 (function restrictFutureCalendarDates(){
  const localToday=()=>{
   const d=new Date();
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  };
+ const addDays=(dateString,days)=>{
+  const d=new Date(dateString+'T12:00:00');
+  if(!Number.isFinite(d.getTime()))return localToday();
+  d.setDate(d.getDate()+days);
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ };
  const restrict=input=>{
   if(!(input instanceof HTMLInputElement) || input.type!=='date')return;
-  if(input.id==='leaveStart'){
-   const today=localToday();
-   input.setAttribute('min',today);
-   input.setAttribute('max',today);
-   input.onchange=()=>{
-    const currentToday=localToday();
-    input.setAttribute('min',currentToday);
-    input.setAttribute('max',currentToday);
-    if(input.value!==currentToday)input.value=currentToday;
-    updateLeaveCalculation();
-   };
-   input.oninput=()=>{
-    const currentToday=localToday();
-    if(input.value!==currentToday)input.value=currentToday;
-    updateLeaveCalculation();
-   };
-  }else if(input.id==='leaveEnd'){
-   const startDate=document.getElementById('leaveStart')?.value||localToday();
-   input.min=startDate;
-   const endLimit=new Date(startDate+'T12:00:00');
-   endLimit.setDate(endLimit.getDate()+10);
-   input.max=[endLimit.getFullYear(),String(endLimit.getMonth()+1).padStart(2,'0'),String(endLimit.getDate()).padStart(2,'0')].join('-');
-   if(input.value && (input.value<startDate || input.value>input.max))input.value=startDate;
+  if(input.id==='leaveEnd'){
+   const start=document.getElementById('leaveStart')?.value||localToday();
+   input.min=start;
+   input.max=addDays(start,30);
   }else{
    input.max=localToday();
    input.removeAttribute('min');
   }
  };
  const updateLeaveEnd=()=>restrict(document.getElementById('leaveEnd'));
- window.updateLeaveEndDateLimit=updateLeaveEnd;
  document.querySelectorAll('input[type="date"]').forEach(restrict);
- document.addEventListener('pointerdown',event=>{if(event.target?.id==='leaveStart'||event.target?.id==='leaveEnd')restrict(event.target);},true);
- document.addEventListener('touchstart',event=>{if(event.target?.id==='leaveStart'||event.target?.id==='leaveEnd')restrict(event.target);},true);
  document.addEventListener('focusin',event=>restrict(event.target),true);
  document.addEventListener('input',event=>{if(event.target?.id==='leaveStart')updateLeaveEnd();},true);
  document.addEventListener('change',event=>{if(event.target?.id==='leaveStart')updateLeaveEnd();},true);
