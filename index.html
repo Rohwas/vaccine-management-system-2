@@ -221,6 +221,7 @@ let medicineStockRecords=loadJSON(MEDICINE_STOCK_KEY,[]);if(!Array.isArray(medic
 delete config.staffUser;delete config.staffPin;delete config.adminUser;delete config.adminPin;
 config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
 let role=null,loggedStaff='',activeTab='received';
+function updateNativeScreenshotPolicy(){try{if(window.VmsNativeSecurity&&typeof window.VmsNativeSecurity.setAdminMode==='function')window.VmsNativeSecurity.setAdminMode(role==='admin');}catch(e){console.warn('Could not update native screen security:',e);}}
 const ACCOUNT_IDLE_LIMIT=30*60*1000, ACCOUNT_LAST_ACTIVITY_KEY='vms_account_last_activity_v1';
 let accountIdleTimer=null;
 function stopAccountIdleTimer(){if(accountIdleTimer){clearInterval(accountIdleTimer);accountIdleTimer=null;}localStorage.removeItem(ACCOUNT_LAST_ACTIVITY_KEY)}
@@ -414,6 +415,7 @@ async function handleVmsLogin(){
   // cannot make a valid account appear to have failed its login.
   const result=await authRequest('login',{username:u,pin:p});
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
+  updateNativeScreenshotPolicy();
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
   startAccountIdleTimer();
   if(role==='staff')persistStaffSession();
@@ -463,6 +465,7 @@ async function bootstrapAdmin(){
 function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
 function logout(){
  stopAccountIdleTimer();clearPersistedStaffSession();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
+ updateNativeScreenshotPolicy();
  cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
 }
 function currentLocalVmsDate(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
@@ -1970,6 +1973,7 @@ async function initializeVmsSession(){
    clearPersistedStaffSession();localStorage.removeItem(ACCOUNT_LAST_ACTIVITY_KEY);showLogin();fill();return;
   }
   authSession=data.session;currentProfile=data.profile;role='staff';
+  updateNativeScreenshotPolicy();
   loggedStaff=currentProfile.staff_name||currentProfile.display_name||currentProfile.username;
   await refreshAuthSession();
   startAccountIdleTimer();
