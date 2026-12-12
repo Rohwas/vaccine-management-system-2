@@ -13,7 +13,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.JavascriptInterface;
-import android.provider.Settings;
 
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -76,17 +75,6 @@ public class MainActivity extends Activity {
     }
 
     public class VmsNativeSecurity {
-        @JavascriptInterface
-        public String getDeviceId() {
-            String id = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
-            return id == null ? "" : id;
-        }
-
-        @JavascriptInterface
-        public String getDeviceLabel() {
-            return Build.MANUFACTURER + " " + Build.MODEL;
-        }
-
         @JavascriptInterface
         public void setAdminMode(boolean isAdmin) {
             runOnUiThread(() -> {
