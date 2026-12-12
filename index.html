@@ -236,7 +236,7 @@ function combinedVaccineTransactions(){
  const keyOf=r=>JSON.stringify([
   String(r.date||'').trim(),
   String(r.hospital||r.cvd||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''),
-  String(r.staff||r.staffName||'').trim().toUpperCase().replace(/\\s+/g,' '),
+  String(r.staff||r.staffName||'').trim().toUpperCase().replace(/\s+/g,' '),
   String(r.vaccine||r.vaccineType||'').trim().toUpperCase(),
   String(r.type||r.transaction||'').trim().toLowerCase()==='receive'?'received':String(r.type||r.transaction||'').trim().toLowerCase()
  ]);
