@@ -17,19 +17,6 @@ function setCloudStatus(message,isError=false){
  const el=document.getElementById('cloudStatus');
  if(el){el.textContent=message;el.style.color=isError?'#b00020':'#5b5256';}
 }
-function getVmsDeviceIdentity(){
- let deviceId='',deviceLabel='Web browser';
- try{deviceId=window.VmsNativeSecurity?.getDeviceId?.()||'';deviceLabel=window.VmsNativeSecurity?.getDeviceLabel?.()||deviceLabel;}catch(e){}
- if(!deviceId){
-  deviceId=localStorage.getItem('vms_device_id_v1')||'';
-  if(!deviceId){
-   deviceId=(crypto?.randomUUID?crypto.randomUUID():'vms-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
-   localStorage.setItem('vms_device_id_v1',deviceId);
-  }
-  deviceLabel='Web browser';
- }
- return {device_id:deviceId,device_label:deviceLabel};
-}
 async function authRequest(action,payload={},bootstrapSecret='',retry=true){
  const headers={'Content-Type':'application/json','apikey':SUPABASE_KEY};
  if(authSession?.access_token)headers.Authorization='Bearer '+authSession.access_token;
@@ -426,7 +413,7 @@ async function handleVmsLogin(){
  try{
   // Keep authentication separate from data loading so a database/RLS error
   // cannot make a valid account appear to have failed its login.
-  const result=await authRequest('login',{username:u,pin:p,...getVmsDeviceIdentity()});
+  const result=await authRequest('login',{username:u,pin:p});
   authSession=result.session;currentProfile=result.profile;role=result.profile.role;
   updateNativeScreenshotPolicy();
   loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
@@ -1321,36 +1308,10 @@ function renderSettings(c){
  <div><label>Four-digit PIN</label><input id="staffAccountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div></div>
  <div class="actions"><button type="submit" class="settings-create-staff-button">Create Staff Account</button></div></form></div>
  <div class="panel settings-staff-accounts"><h3>Staff Accounts</h3><div id="staffAccountsList">Loading accounts…</div></div>
- <div class="panel settings-device-management"><h3>Registered Devices</h3><p class="muted">Each staff account can have one approved mobile at a time. New and replacement mobiles remain blocked until you approve them here. Approving a replacement automatically blocks the previous mobile.</p><div id="registeredDevicesList">Loading registered devices…</div></div>
  <div class="panel settings-change-admin-pin"><h3>Change Admin PIN</h3><div class="grid"><div><label>New four-digit PIN</label><input id="newAdminPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></div></div><button class="settings-update-admin-pin" onclick="changeOwnAdminPin()">Update Admin PIN</button></div>
  <div class="notice">Forgotten staff PINs can be reset here. Do not share PINs in chat. Keep your Supabase project owner account secure.</div>
  `;
  loadStaffAccounts();
- loadRegisteredDevices();
-}
-async function loadRegisteredDevices(){
- const root=document.getElementById('registeredDevicesList');if(!root)return;
- try{
-  const result=await authRequest('list_devices');
-  const devices=result.devices||[];
-  root.innerHTML=devices.length?'<div class="tablewrap"><table class="settings-staff-table"><tr><th>Staff</th><th>Username</th><th>CVD</th><th>Mobile</th><th>Status</th><th>Registered</th><th>Last used</th><th>Action</th></tr>'+devices.map(d=>{
-   const p=d.profile||{},status=String(d.status||'').toLowerCase();
-   const action=status==='approved'
-    ? '<button class="danger" onclick="revokeStaffDevice(\''+esc(d.id)+'\')">Block</button>'
-    : '<button class="settings-create-staff-button" onclick="approveStaffDevice(\''+esc(d.id)+'\')">Approve</button>';
-   return '<tr><td>'+esc(p.staff_name||p.display_name||'')+'</td><td>'+esc(displayUsername(p.username||''))+'</td><td>'+esc(p.cvd||'')+'</td><td>'+esc(d.device_label||'Android device')+'</td><td>'+esc(status.charAt(0).toUpperCase()+status.slice(1))+'</td><td>'+esc(d.created_at?new Date(d.created_at).toLocaleString():'—')+'</td><td>'+esc(d.last_seen_at?new Date(d.last_seen_at).toLocaleString():'Never')+'</td><td>'+action+'</td></tr>';
-  }).join('')+'</table></div>':'<p class="muted">No mobile devices have requested access yet. A staff mobile will appear here after its first login attempt.</p>';
- }catch(err){root.textContent=err.message||'Could not load registered devices.';}
-}
-async function approveStaffDevice(id){
- if(!confirm('Approve this mobile for the staff account? Any previously approved mobile for this account will be blocked.'))return;
- try{const r=await authRequest('approve_device',{device_record_id:id});alert(r.message||'Device approved.');await loadRegisteredDevices();}
- catch(err){alert(err.message||'Could not approve this device.');}
-}
-async function revokeStaffDevice(id){
- if(!confirm('Block this mobile now? It will no longer be able to access shared VMS records.'))return;
- try{const r=await authRequest('revoke_device',{device_record_id:id});alert(r.message||'Device blocked.');await loadRegisteredDevices();}
- catch(err){alert(err.message||'Could not block this device.');}
 }
 async function loadStaffAccounts(){
  const root=document.getElementById('staffAccountsList');if(!root)return;
@@ -2002,11 +1963,6 @@ function saveLeaveData(){save();alert('Leave data saved to the shared VMS databa
 
 
 async function initializeVmsSession(){
- // Force existing staff sessions through the new device-approval login once.
- if(localStorage.getItem('vms_device_enrollment_v1')!=='1'){
-  clearPersistedStaffSession();
-  localStorage.setItem('vms_device_enrollment_v1','1');
- }
  const saved=localStorage.getItem(STAFF_SESSION_KEY);
  if(!saved){showLogin();fill();return;}
  try{
