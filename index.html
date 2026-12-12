@@ -2002,6 +2002,11 @@ function saveLeaveData(){save();alert('Leave data saved to the shared VMS databa
 
 
 async function initializeVmsSession(){
+ // Force existing staff sessions through the new device-approval login once.
+ if(localStorage.getItem('vms_device_enrollment_v1')!=='1'){
+  clearPersistedStaffSession();
+  localStorage.setItem('vms_device_enrollment_v1','1');
+ }
  const saved=localStorage.getItem(STAFF_SESSION_KEY);
  if(!saved){showLogin();fill();return;}
  try{
