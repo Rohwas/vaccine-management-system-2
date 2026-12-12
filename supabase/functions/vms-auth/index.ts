@@ -98,6 +98,16 @@ Deno.serve(async (req: Request) => {
         ]);
         return reply({ error: "Incorrect username or PIN, or account is inactive." }, 401);
       }
+      const email = await syntheticEmail(username);
+      const password = await authPassword(username, pin, pepper);
+      const { data: signedIn, error: signInError } = await admin.auth.signInWithPassword({ email, password });
+      if (signInError || !signedIn.session) {
+        await Promise.all([
+          admin.rpc("vms_auth_record_failure", { p_attempt_key: attemptKey }),
+          admin.rpc("vms_auth_record_account_failure", { p_attempt_key: accountAttemptKey }),
+        ]);
+        return reply({ error: "Incorrect username or PIN." }, 401);
+      }
       let approvedDevice: { id: string; device_label: string } | null = null;
       if (profile.role === "staff") {
         const deviceId = String(body.device_id || "").trim();
@@ -127,16 +137,6 @@ Deno.serve(async (req: Request) => {
         approvedDevice = { id: existingDevice.id, device_label: deviceLabel };
       }
 
-      const email = await syntheticEmail(username);
-      const password = await authPassword(username, pin, pepper);
-      const { data: signedIn, error: signInError } = await admin.auth.signInWithPassword({ email, password });
-      if (signInError || !signedIn.session) {
-        await Promise.all([
-          admin.rpc("vms_auth_record_failure", { p_attempt_key: attemptKey }),
-          admin.rpc("vms_auth_record_account_failure", { p_attempt_key: accountAttemptKey }),
-        ]);
-        return reply({ error: "Incorrect username or PIN." }, 401);
-      }
       await Promise.all([
         admin.rpc("vms_auth_clear_failures", { p_attempt_key: attemptKey }),
         admin.rpc("vms_auth_clear_failures", { p_attempt_key: accountAttemptKey }),
