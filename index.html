@@ -1830,9 +1830,7 @@ document.getElementById('leaveForm').addEventListener('submit',e=>{
  const leaveEntry={id:Date.now()+Math.random(),hospital,staff,start,end,days,reason,reasonType,officeName:reasonType==='Office Visit'?officeName:'',status:'Pending',adminInstruction:'',createdBy:loggedStaff,createdAt:new Date().toISOString()};
  leaveRecords.push(leaveEntry);
  save();renderMyLeaves();updateLeaveCalculation();e.target.reset();initLeaveForm();
- const whatsappMessage=['New Leave Application','Staff: '+staff,'CVD / Hospital: '+hospital,'Reason: '+reason,'Start Date: '+start,'End Date: '+end,'Number of Days: '+days,'Status: Pending Admin Approval'].join('\n');
- window.open('https://wa.me/923314190171?text='+encodeURIComponent(whatsappMessage),'_blank');
- alert('Leave application submitted. WhatsApp is opening with the message for Admin. Please tap Send in WhatsApp.');
+ alert('Leave application submitted successfully.');
 });
 function staffCanDeleteLeave(r){const created=Date.parse(r.createdAt||'');return Number.isFinite(created)&&Date.now()-created<=60*60*1000}
 function deleteMyLeave(id){
