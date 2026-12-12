@@ -228,16 +228,35 @@ function startAccountIdleTimer(){stopAccountIdleTimer();touchAccountActivity();a
 document.addEventListener('visibilitychange',()=>{if(authSession&&!document.hidden)checkAccountIdle()});
 let vaccineTotalsCache=null;
 function invalidateVaccineTotals(){vaccineTotalsCache=null;}
+function combinedVaccineTransactions(){
+ // The current Vaccination module is the source of truth when an entry also
+ // exists in the older Vaccine Received/Used register. Keep legacy-only rows
+ // (including usage transactions), but do not count the same submission twice.
+ const result=[],seen=new Set();
+ const keyOf=r=>JSON.stringify([
+  String(r.date||'').trim(),
+  String(r.hospital||r.cvd||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''),
+  String(r.staff||r.staffName||'').trim().toUpperCase().replace(/\\s+/g,' '),
+  String(r.vaccine||r.vaccineType||'').trim().toUpperCase(),
+  String(r.type||r.transaction||'').trim().toLowerCase()==='receive'?'received':String(r.type||r.transaction||'').trim().toLowerCase()
+ ]);
+ for(const r of animalVaccinationRecords){
+  const key=keyOf(r);if(!r.staff||!r.vaccine||!Number(r.doses))continue;
+  result.push(r);seen.add(key);
+ }
+ for(const r of records){
+  const key=keyOf(r);if(!r.staff||!r.vaccine||!Number(r.doses)||seen.has(key))continue;
+  result.push(r);seen.add(key);
+ }
+ return result;
+}
 function getVaccineTotals(){
  if(vaccineTotalsCache)return vaccineTotalsCache;
- // Combine both vaccine-entry systems: the original Vaccine Received/Used
- // register and the newer Field Staff Vaccination module.
- const totals=new Map();
- const add=(key,doses)=>totals.set(key,(totals.get(key)||0)+doses);
- for(const r of [...records,...animalVaccinationRecords]){
-  const staff=r.staff||'',vaccine=r.vaccine||'',rawType=String(r.type||'').toLowerCase(),
+ const totals=new Map(),add=(key,doses)=>totals.set(key,(totals.get(key)||0)+doses);
+ for(const r of combinedVaccineTransactions()){
+  const staff=r.staff||'',vaccine=r.vaccine||'',rawType=String(r.type||r.transaction||'').toLowerCase(),
         type=(rawType==='receive'?'received':rawType),month=r.month||monthFromDate(r.date)||'',
-        hospital=r.hospital||'',doses=Number(r.doses)||0;
+        hospital=r.hospital||r.cvd||'',doses=Number(r.doses||r.numberOfDoses)||0;
   if(!staff||!vaccine||!['received','used'].includes(type)||!doses)continue;
   add(JSON.stringify([staff,vaccine,type]),doses);
   add(JSON.stringify([staff,vaccine,type,month]),doses);
@@ -871,16 +890,16 @@ function renderStaffBalance(preferredStaff){
   // Aggregate this staff member's financial-year transactions in one pass.
   // The previous version filtered the full records array once per vaccine.
   const fyTotals=new Map();
-  for(const record of records){
+  for(const record of combinedVaccineTransactions()){
     if(record.staff!==s)continue;
     const recordYear=Number(record.date?.slice(0,4));
     const recordMonth=Number(record.date?.slice(5,7));
     if(!recordYear||!recordMonth)continue;
     if(recordYear-(recordMonth<7?1:0)!==fy)continue;
-    const vaccine=record.vaccine||'';
+    const vaccine=record.vaccine||record.vaccineType||'';
     let totals=fyTotals.get(vaccine);
     if(!totals){totals={rec:0,used:0};fyTotals.set(vaccine,totals);}
-    const type=String(record.type||'').toLowerCase(),doses=Number(record.doses)||0;
+    const type=String(record.type||record.transaction||'').toLowerCase(),doses=Number(record.doses||record.numberOfDoses)||0;
     if(type==='received'||type==='receive')totals.rec+=doses;
     else if(type==='used')totals.used+=doses;
   }
@@ -1164,7 +1183,7 @@ function hospitalReportFinancialYear(record){const d=record?.date?new Date(recor
 function hospitalPerformanceRows(hospital,fy){
  const norm=v=>String(v??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
  const recordHospital=r=>r.hospital||r.cvd||'';
- const inHospital=animalVaccinationRecords.filter(r=>norm(recordHospital(r))===norm(hospital));
+ const inHospital=combinedVaccineTransactions().filter(r=>norm(recordHospital(r))===norm(hospital));
  const months=MONTHS,staff=[...new Set([...staffForHospital(hospital),...inHospital.map(r=>r.staff||r.staffName||r.createdBy).filter(Boolean)])],vaccines=[...new Set([...VACCINES,...inHospital.map(r=>r.vaccine||r.vaccineType).filter(Boolean)])],rows=[];
  for(const vaccine of vaccines)for(const member of staff){
   const matches=r=>norm(r.staff||r.staffName||r.createdBy)===norm(member)&&norm(r.vaccine||r.vaccineType)===norm(vaccine);
