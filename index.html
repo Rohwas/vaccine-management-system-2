@@ -206,7 +206,7 @@ const HOSPITAL_STAFF={'CVD 135SB':['M Zakir'],'CVD 131NB':['M Iqbal','Mushtaq Ah
 const VACCINES=['HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'];
 const MONTHS=['July','August','September','October','November','December','January','February','March','April','May','June'];
 const SCHEMES_KEY='vms_schemes_v1';
-const KEY='vms_records_v1',CFG='vms_config_v1',LEAVE_KEY='vms_leave_records_v1',INSPECTION_KEY='vms_inspection_records_v1',DIARY_KEY='vms_monthly_diary_v1',ANIMAL_VACCINATION_KEY='vms_animal_vaccinations_v1';
+const KEY='vms_records_v1',CFG='vms_config_v1',LEAVE_KEY='vms_leave_records_v1',INSPECTION_KEY='vms_inspection_records_v1',DIARY_KEY='vms_monthly_diary_v1',ANIMAL_VACCINATION_KEY='vms_animal_vaccinations_v1',MEDICINE_STOCK_KEY='vms_medicine_stock_v1';
 function loadJSON(k,fallback){try{let v=JSON.parse(localStorage.getItem(k)||'null');return v!==null?v:fallback}catch(e){return fallback}}
 let records=loadJSON(KEY,[]);if(!Array.isArray(records))records=[];
 let config=loadJSON(CFG,{});if(!config||typeof config!=='object')config={};
@@ -215,6 +215,7 @@ let inspectionRecords=loadJSON(INSPECTION_KEY,[]);if(!Array.isArray(inspectionRe
 let diaryRecords=loadJSON(DIARY_KEY,[]);if(!Array.isArray(diaryRecords))diaryRecords=[];
 let animalVaccinationRecords=loadJSON(ANIMAL_VACCINATION_KEY,[]);if(!Array.isArray(animalVaccinationRecords))animalVaccinationRecords=[];
 let schemeRecords=loadJSON(SCHEMES_KEY,[]);if(!Array.isArray(schemeRecords))schemeRecords=[];
+let medicineStockRecords=loadJSON(MEDICINE_STOCK_KEY,[]);if(!Array.isArray(medicineStockRecords))medicineStockRecords=[];
 delete config.staffUser;delete config.staffPin;delete config.adminUser;delete config.adminPin;
 config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
 let role=null,loggedStaff='',activeTab='received';
