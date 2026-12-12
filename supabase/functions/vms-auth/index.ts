@@ -108,51 +108,10 @@ Deno.serve(async (req: Request) => {
         ]);
         return reply({ error: "Incorrect username or PIN." }, 401);
       }
-      let approvedDevice: { id: string; device_label: string } | null = null;
-      if (profile.role === "staff") {
-        const deviceId = String(body.device_id || "").trim();
-        if (deviceId.length < 16 || deviceId.length > 256) {
-          return reply({ error: "This device could not be identified. Update the VMS app and try again." }, 400);
-        }
-        const deviceHash = await sha256("vms-device-v1:" + deviceId);
-        const deviceLabel = String(body.device_label || "Android device").trim().slice(0, 100) || "Android device";
-        const { data: existingDevice, error: deviceLookupError } = await admin.from("vms_staff_devices")
-          .select("id, status, device_label")
-          .eq("user_id", profile.id).eq("device_hash", deviceHash).maybeSingle();
-        if (deviceLookupError) throw deviceLookupError;
-        if (!existingDevice) {
-          const { error: insertDeviceError } = await admin.from("vms_staff_devices").insert({
-            user_id: profile.id, device_hash: deviceHash, device_label: deviceLabel, status: "pending",
-          });
-          if (insertDeviceError) throw insertDeviceError;
-          return reply({ error: "Device approval required. Ask the administrator to approve this mobile in Admin Settings → Registered Devices." }, 403);
-        }
-        if (existingDevice.status !== "approved") {
-          return reply({
-            error: existingDevice.status === "pending"
-              ? "Device approval is still pending. Ask the administrator to approve this mobile."
-              : "This mobile is not approved. Ask the administrator to approve it in Registered Devices.",
-          }, 403);
-        }
-        approvedDevice = { id: existingDevice.id, device_label: deviceLabel };
-      }
-
       await Promise.all([
         admin.rpc("vms_auth_clear_failures", { p_attempt_key: attemptKey }),
         admin.rpc("vms_auth_clear_failures", { p_attempt_key: accountAttemptKey }),
       ]);
-      if (approvedDevice && signedIn.session?.access_token) {
-        const jwtPayload = signedIn.session.access_token.split(".")[1];
-        const normalisedPayload = jwtPayload.replace(/-/g, "+").replace(/_/g, "/");
-        const claims = JSON.parse(atob(normalisedPayload + "=".repeat((4 - normalisedPayload.length % 4) % 4)));
-        const sessionId = String(claims.session_id || "");
-        if (!sessionId) throw new Error("The authenticated session could not be device-bound.");
-        const { error: bindError } = await admin.from("vms_staff_devices").update({
-          active_session_id: sessionId, last_seen_at: new Date().toISOString(),
-          device_label: approvedDevice.device_label,
-        }).eq("id", approvedDevice.id).eq("status", "approved");
-        if (bindError) throw bindError;
-      }
       return reply({ ok: true, session: signedIn.session, profile });
     }
 
@@ -171,48 +130,6 @@ Deno.serve(async (req: Request) => {
         .order("created_at", { ascending: true });
       if (error) throw error;
       return reply({ ok: true, accounts: data || [] });
-    }
-    if (action === "list_devices") {
-      const { data: devices, error } = await admin.from("vms_staff_devices")
-        .select("id, user_id, device_label, status, created_at, approved_at, last_seen_at")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      const userIds = [...new Set((devices || []).map((d: { user_id: string }) => d.user_id))];
-      const { data: profiles, error: profilesError } = userIds.length
-        ? await admin.from("profiles").select("id, username, staff_name, display_name, cvd").in("id", userIds)
-        : { data: [], error: null };
-      if (profilesError) throw profilesError;
-      const byId = new Map((profiles || []).map((p: { id: string }) => [p.id, p]));
-      return reply({ ok: true, devices: (devices || []).map((d: { user_id: string }) => ({ ...d, profile: byId.get(d.user_id) || null })) });
-    }
-    if (action === "approve_device") {
-      const deviceId = String(body.device_record_id || "");
-      if (!/^[0-9a-f-]{36}$/i.test(deviceId)) return reply({ error: "Select a valid device." }, 400);
-      const { data: target, error: targetError } = await admin.from("vms_staff_devices")
-        .select("id, user_id").eq("id", deviceId).maybeSingle();
-      if (targetError) throw targetError;
-      if (!target) return reply({ error: "Device request not found." }, 404);
-      const { data: staffProfile, error: staffError } = await admin.from("profiles")
-        .select("role").eq("id", target.user_id).maybeSingle();
-      if (staffError) throw staffError;
-      if (!staffProfile || staffProfile.role !== "staff") return reply({ error: "This device is not linked to a staff account." }, 400);
-      const { error: revokeError } = await admin.from("vms_staff_devices")
-        .update({ status: "revoked", active_session_id: null })
-        .eq("user_id", target.user_id);
-      if (revokeError) throw revokeError;
-      const { error: approveError } = await admin.from("vms_staff_devices")
-        .update({ status: "approved", approved_at: new Date().toISOString(), active_session_id: null })
-        .eq("id", deviceId);
-      if (approveError) throw approveError;
-      return reply({ ok: true, message: "Device approved. The staff member can now sign in on this mobile. Any previous mobile has been blocked." });
-    }
-    if (action === "revoke_device") {
-      const deviceId = String(body.device_record_id || "");
-      if (!/^[0-9a-f-]{36}$/i.test(deviceId)) return reply({ error: "Select a valid device." }, 400);
-      const { error } = await admin.from("vms_staff_devices")
-        .update({ status: "revoked", active_session_id: null }).eq("id", deviceId);
-      if (error) throw error;
-      return reply({ ok: true, message: "Device access revoked." });
     }
     if (action === "create_staff") {
       const displayName = String(body.display_name || "").trim();
