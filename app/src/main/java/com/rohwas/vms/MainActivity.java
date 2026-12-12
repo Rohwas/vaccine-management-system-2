@@ -12,6 +12,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
 
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -25,6 +26,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // Protect every screen by default. Only a server-authenticated admin session may disable this.
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setStatusBarColor(Color.rgb(96, 12, 38));
         getWindow().setNavigationBarColor(Color.BLACK);
 
@@ -32,6 +35,8 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.rgb(96, 12, 38));
         setContentView(webView);
         applySystemBarInsets();
+
+        webView.addJavascriptInterface(new VmsNativeSecurity(), "VmsNativeSecurity");
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -66,6 +71,19 @@ public class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback
             );
+        }
+    }
+
+    public class VmsNativeSecurity {
+        @JavascriptInterface
+        public void setAdminMode(boolean isAdmin) {
+            runOnUiThread(() -> {
+                if (isAdmin) {
+                    getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                } else {
+                    getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                }
+            });
         }
     }
 
