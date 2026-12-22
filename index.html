@@ -1463,12 +1463,21 @@ function initDiaryForm(){
 }
 let diaryHospitalVaccineRecords=[];
 let diaryHospitalVaccinationRecords=[];
+let diaryVaccineRefreshToken=0;
 async function refreshDiaryVaccineValues(){
+ const requestToken=++diaryVaccineRefreshToken;
  const hospital=val('diaryHospital'),fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),month=val('diaryMonth');
  if(!hospital)return;
  // FY 2025–2026 is a manual-entry year on the Field Staff Monthly Diary.
- // Do not overwrite manually entered vaccine figures for this financial year.
- if(fy===2025)return;
+ // Clear any automatically calculated figures left behind when switching
+ // from FY 2026–2027, so values from another financial year are never shown.
+ if(fy===2025){
+  DIARY_FIELDS.slice(10).forEach((field,offset)=>{
+   const input=document.getElementById('diary_entry_'+(10+offset));
+   if(input)input.value='0';
+  });
+  return;
+ }
  const selectedHospital=hospital;
  const norm=value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  // Every staff login reads the shared vaccination register for the selected
@@ -1489,7 +1498,7 @@ async function refreshDiaryVaccineValues(){
    setCloudStatus('Could not load all staff vaccine entries. Check shared database permissions.',true);
   }
  }
- if(val('diaryHospital')!==selectedHospital)return;
+ if(requestToken!==diaryVaccineRefreshToken||Number(val('diaryStaffYear'))!==fy||val('diaryMonth')!==month||val('diaryHospital')!==selectedHospital)return;
  diaryHospitalVaccinationRecords=sourceRecords;
  DIARY_FIELDS.slice(10).forEach((field,offset)=>{
   const input=document.getElementById('diary_entry_'+(10+offset));if(!input)return;
