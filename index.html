@@ -1645,10 +1645,12 @@ async function renderAdminDiaryReport(){
     cloudRequest('/rest/v1/vms_records?select=id,data,cvd,created_by,created_at&kind=eq.diary&limit=5000')
    ]);
    const sharedVaccinations=vaccineRows.map(row=>({...row.data,hospital:row.data?.hospital||row.data?.cvd||row.cvd,_dbId:row.id,_createdById:row.created_by,_createdAt:row.created_at}));
-   const vaccinationById=new Map();
-   [...animalVaccinationRecords,...sharedVaccinations].forEach(r=>vaccinationById.set(String(r._dbId||r.id||JSON.stringify([r.hospital||r.cvd,r.staff,r.date,r.vaccine,r.type,r.doses])),r));
-   animalVaccinationRecords=[...vaccinationById.values()];
-   diaryHospitalVaccinationRecords=animalVaccinationRecords;
+   // The shared database is authoritative for vaccine entries. Do not merge
+   // a stale browser cache back into the report: that resurrects records an
+   // administrator has already deleted and leaves old doses in month totals.
+   animalVaccinationRecords=sharedVaccinations;
+   diaryHospitalVaccinationRecords=sharedVaccinations;
+   localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(sharedVaccinations));
    const sharedDiary=diaryRows.map(row=>({...row.data,hospital:row.data?.hospital||row.data?.cvd||row.cvd,_dbId:row.id,_createdById:row.created_by,_createdAt:row.created_at}));
    const diaryById=new Map();
    [...diaryRecords,...sharedDiary].forEach(r=>diaryById.set(String(r.id??r._dbId),r));
