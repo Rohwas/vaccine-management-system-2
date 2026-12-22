@@ -1770,7 +1770,7 @@ async function deleteDiaryAdmin(id){
   alert('The Monthly Diary entry was not deleted: '+(error?.message||'Please try again.'));
  }
 }
-async function deleteDiaryVaccineEntry(id){
+async async function deleteDiaryVaccineEntry(id){
  const target=animalVaccinationRecords.find(r=>String(r.id)===String(id));
  if(!target)return;
  if(!confirm('Permanently delete this vaccine entry from the shared database and Monthly Diary totals?'))return;
