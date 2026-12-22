@@ -103,9 +103,12 @@ async function cloudLoadData(){
  const localUnmigrated=hadLocal&&['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords','schemeRecords','medicineStockRecords'].some(k=>local[k].some(r=>!r._dbId));
  let importedLocal=false;
  if(currentProfile.role==='admin'&&localUnmigrated){
-  const importLocal=confirm('This browser contains older records saved only on this device. Import those records into the shared database as well? Choose Cancel to use the shared records only.');
+  const importLocal=confirm('This browser contains older non-vaccine records saved only on this device. Import those records into the shared database as well? Vaccine records deleted by the administrator will not be restored from this device. Choose Cancel to use the shared records only.');
   if(importLocal){importedLocal=true;
-   for(const k of ['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords','schemeRecords','medicineStockRecords']){
+   // Vaccine entries are intentionally managed in the shared database.
+   // Never re-import device-only vaccine snapshots: doing so can resurrect
+   // entries that an administrator has already deleted from the shared register.
+   for(const k of ['inspectionRecords','leaveRecords','diaryRecords','schemeRecords','medicineStockRecords']){
     const old=local[k].filter(r=>!r._dbId);
     const known=new Set(remote[k].map(r=>String(r.id)));
     remote[k]=remote[k].concat(old.filter(r=>!known.has(String(r.id))));
@@ -114,7 +117,9 @@ async function cloudLoadData(){
  }else if(currentProfile.role==='staff'&&localUnmigrated){
   // Preserve this staff member's unsynced device entries instead of replacing
   // them with the server response during login/refresh.
-  for(const k of ['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords','schemeRecords']){
+  // Do not resurrect locally cached vaccine records after an administrator
+  // has cleared/deleted them from the shared register.
+  for(const k of ['inspectionRecords','leaveRecords','diaryRecords','schemeRecords']){
    const ownLocal=local[k].filter(r=>!r._dbId&&
     (r.createdBy===loggedStaff||r.staff===currentProfile.staff_name||r.staffName===currentProfile.staff_name)&&
     (!((r.hospital||r.cvd)&&currentProfile.cvd)||((r.hospital||r.cvd)===currentProfile.cvd)));
