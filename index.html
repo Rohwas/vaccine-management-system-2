@@ -1645,12 +1645,10 @@ async function renderAdminDiaryReport(){
     cloudRequest('/rest/v1/vms_records?select=id,data,cvd,created_by,created_at&kind=eq.diary&limit=5000')
    ]);
    const sharedVaccinations=vaccineRows.map(row=>({...row.data,hospital:row.data?.hospital||row.data?.cvd||row.cvd,_dbId:row.id,_createdById:row.created_by,_createdAt:row.created_at}));
-   // The shared database is authoritative for vaccine entries. Do not merge
-   // a stale browser cache back into the report: that resurrects records an
-   // administrator has already deleted and leaves old doses in month totals.
-   animalVaccinationRecords=sharedVaccinations;
-   diaryHospitalVaccinationRecords=sharedVaccinations;
-   localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(sharedVaccinations));
+   const vaccinationById=new Map();
+   [...animalVaccinationRecords,...sharedVaccinations].forEach(r=>vaccinationById.set(String(r._dbId||r.id||JSON.stringify([r.hospital||r.cvd,r.staff,r.date,r.vaccine,r.type,r.doses])),r));
+   animalVaccinationRecords=[...vaccinationById.values()];
+   diaryHospitalVaccinationRecords=animalVaccinationRecords;
    const sharedDiary=diaryRows.map(row=>({...row.data,hospital:row.data?.hospital||row.data?.cvd||row.cvd,_dbId:row.id,_createdById:row.created_by,_createdAt:row.created_at}));
    const diaryById=new Map();
    [...diaryRecords,...sharedDiary].forEach(r=>diaryById.set(String(r.id??r._dbId),r));
@@ -1693,8 +1691,7 @@ async function renderAdminDiaryReport(){
   });
  }
  const all=diaryRecords.filter(r=>r.hospital===selectedHospital&&recordFinancialYear(r)===fy).sort((a,b)=>String(b.submittedAt).localeCompare(String(a.submittedAt)));
- const vaccineEntries=animalVaccinationRecords.filter(r=>r.hospital===selectedHospital&&Number(r.year)===fy).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
- list.innerHTML=`<h3>Submitted Monthly Diary Records — Edit / Delete</h3><div class="tablewrap admin-diary-records"><table><tr><th>Hospital</th><th>Financial Year</th><th>Year</th><th>Month</th><th>Submitted By</th><th>Case Category / Values</th><th>Actions</th></tr>${all.length?all.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${esc(r.createdBy||'')}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(diaryCategoryDisplayLabel(k))}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiaryAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiaryAdmin('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No diary submissions for this CVD.</td></tr>'}</table></div><h3>Vaccine Entries Included in Monthly Diary Totals — Edit / Delete</h3><div class="tablewrap admin-diary-records"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Action</th></tr>${vaccineEntries.length?vaccineEntries.map(r=>`<tr><td>${esc(r.date||'')}</td><td>${esc(r.hospital||'')}</td><td>${esc(r.staff||'')}</td><td>${esc(r.month||'')}</td><td>${esc(r.vaccine||'')}</td><td>${esc(r.type||'')}</td><td>${Number(r.doses)||0}</td><td><button class="danger" onclick="deleteDiaryVaccineEntry('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="8" class="muted">No vaccine entries for this CVD in the selected financial year.</td></tr>'}</table></div>`;
+ list.innerHTML=`<div class="tablewrap admin-diary-records"><table><tr><th>Hospital</th><th>Financial Year</th><th>Year</th><th>Month</th><th>Submitted By</th><th>Case Category / Values</th><th>Actions</th></tr>${all.length?all.map(r=>`<tr><td>${esc(r.hospital)}</td><td>${recordFinancialYear(r)}–${recordFinancialYear(r)+1}</td><td>${r.year}</td><td>${esc(r.month)}</td><td>${esc(r.createdBy||'')}</td><td>${Object.entries(r.values||{}).map(([k,v])=>`${esc(diaryCategoryDisplayLabel(k))}: ${Number(v)||0}`).join('<br>')}</td><td><button onclick="editDiaryAdmin('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteDiaryAdmin('${esc(r.id)}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">No diary submissions for this CVD.</td></tr>'}</table></div>`;
 }
 function exportDiaryExcel(){
  const fy=Number(val('diaryAdminYear'))||currentFinancialYearStart(),prevFY=fy-1;
@@ -1751,49 +1748,20 @@ async function deleteDiaryAdmin(id){
  const target=diaryRecords.find(r=>String(r.id)===String(id));
  if(!target){alert('This Monthly Diary entry could not be found. Refresh the admin page and try again.');return;}
  const previous=diaryRecords.slice();
+ diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(id));
  try{
-  // Delete the exact shared row and require Supabase to confirm it. A normal
-  // cloudSync only compares its last snapshot; refreshing the report can
-  // replace that snapshot before deletion and leave the database row behind.
-  await adminWriteSharedRecord('diary',target,'delete');
-  diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(target.id)&&
-   (!target._dbId||String(r._dbId)!==String(target._dbId)));
-  cloudSnapshots.diary=(cloudSnapshots.diary||[]).filter(r=>
-   String(r.id)!==String(target.id)&&(!target._dbId||String(r._dbId)!==String(target._dbId)));
-  localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
+  await cloudSyncQueue;
+  await cloudSync();
   renderAdminDiaryReport();
   setCloudStatus('Monthly Diary submission deleted from the shared database.');
   alert('Monthly Diary submission deleted successfully.');
  }catch(error){
-  diaryRecords=previous;localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));renderAdminDiaryReport();
+  diaryRecords=previous;save();renderAdminDiaryReport();
   setCloudStatus(error?.message||'Could not delete the Monthly Diary submission.',true);
   alert('The Monthly Diary entry was not deleted: '+(error?.message||'Please try again.'));
  }
 }
-async async function deleteDiaryVaccineEntry(id){
- const target=animalVaccinationRecords.find(r=>String(r.id)===String(id));
- if(!target)return;
- if(!confirm('Permanently delete this vaccine entry from the shared database and Monthly Diary totals?'))return;
- const previous=animalVaccinationRecords.slice();
- try{
-  await adminWriteSharedRecord('vaccination',target,'delete');
-  animalVaccinationRecords=animalVaccinationRecords.filter(r=>String(r.id)!==String(target.id)&&(!target._dbId||String(r._dbId)!==String(target._dbId)));
-  cloudSnapshots.vaccination=(cloudSnapshots.vaccination||[]).filter(r=>String(r.id)!==String(target.id)&&(!target._dbId||String(r._dbId)!==String(target._dbId)));
-  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
-  invalidateVaccineTotals();
-  await renderAdminDiaryReport();
-  setCloudStatus('Vaccine entry deleted from the shared database and Monthly Diary totals.');
-  alert('Vaccine entry deleted successfully.');
- }catch(error){
-  animalVaccinationRecords=previous;
-  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
-  await renderAdminDiaryReport();
-  setCloudStatus(error?.message||'Could not delete the vaccine entry.',true);
-  alert('The vaccine entry was not deleted: '+(error?.message||'Please try again.'));
- }
-}
-window.deleteDiaryVaccineEntry=deleteDiaryVaccineEntry;
-function saveDiaryData(){save();alert('Monthly Diary data saved on this device.');}
+async function saveDiaryData(){save();alert('Monthly Diary data saved on this device.');}
 
 // Leave management
 function initLeaveForm(){
