@@ -1526,7 +1526,9 @@ async function submitDiary(e){
 }
 function diaryTotal(rows,category){return rows.reduce((n,r)=>n+Number((r.values||{})[category]||0),0)}
 function adminDiaryCategoryTotal(hospital,rows,category,fy,month){
- if(allVaccines().includes(category)&&Number(fy)!==2025)return hospitalVaccineUsedTotal(hospital,category,fy,month);
+ // The admin Monthly Diary report must reflect the submitted records shown
+ // in "Submitted Records for Selected CVD". Deleting a submission therefore
+ // removes its values from the matching month and year totals as well.
  return diaryTotal(rows.filter(r=>recordFinancialYear(r)===Number(fy)&&r.month===month),category);
 }
 function hospitalVaccineUsedTotal(hospital,vaccine,fy,month){
@@ -1752,9 +1754,11 @@ async function deleteDiaryAdmin(id){
  try{
   await cloudSyncQueue;
   await cloudSync();
+  // Rebuild both the report table and submitted-record list from the updated
+  // in-memory submissions so the deleted row cannot remain in monthly totals.
   renderAdminDiaryReport();
-  setCloudStatus('Monthly Diary submission deleted from the shared database.');
-  alert('Monthly Diary submission deleted successfully.');
+  setCloudStatus('Monthly Diary submission deleted; report totals updated.');
+  alert('Monthly Diary submission deleted successfully. Monthly Diary Report has been updated.');
  }catch(error){
   diaryRecords=previous;save();renderAdminDiaryReport();
   setCloudStatus(error?.message||'Could not delete the Monthly Diary submission.',true);
