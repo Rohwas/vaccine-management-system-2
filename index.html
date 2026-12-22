@@ -1732,15 +1732,19 @@ async function editDiaryAdmin(id){
  const vals={...(r.values||{})};
  for(const k of Object.keys(vals)){const n=prompt('Count for '+k+':',vals[k]);if(n===null)return;const v=Number(n);if(!Number.isFinite(v)||v<0){alert('Invalid count.');return;}vals[k]=v;}
  Object.assign(r,{hospital:hospital.trim()||r.hospital,values:vals});
- save();renderAdminDiaryReport();setCloudStatus('Monthly Diary edit will auto-save in 5 seconds.');
- await new Promise(resolve=>setTimeout(resolve,5000));
+ save();
+ setCloudStatus('Saving edited Monthly Diary entry to the shared database…');
  try{
-  await cloudSyncQueue;await cloudSync();
-  renderAdminDiaryReport();
-  setCloudStatus('Edited Monthly Diary entry saved to the shared database.');
-  alert('Edited entry saved successfully.');
+  // Wait for the queued sync started by save() before refreshing from Supabase.
+  await cloudSyncQueue;
+  await cloudSync();
+  await renderAdminDiaryReport();
+  setCloudStatus('Edited Monthly Diary entry and report totals saved to the shared database.');
+  alert('Edited entry saved successfully. Monthly Diary Report has been updated.');
  }catch(error){
-  Object.assign(r,previous);save();renderAdminDiaryReport();
+  Object.assign(r,previous);save();
+  await cloudSyncQueue.catch(()=>{});
+  await renderAdminDiaryReport();
   setCloudStatus(error?.message||'Could not save the edited diary entry.',true);
   alert('The edit could not be saved to the shared database: '+(error?.message||'Please try again.'));
  }
