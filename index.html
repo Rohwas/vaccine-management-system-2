@@ -1748,15 +1748,21 @@ async function deleteDiaryAdmin(id){
  const target=diaryRecords.find(r=>String(r.id)===String(id));
  if(!target){alert('This Monthly Diary entry could not be found. Refresh the admin page and try again.');return;}
  const previous=diaryRecords.slice();
- diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(id));
  try{
-  await cloudSyncQueue;
-  await cloudSync();
+  // Delete the exact shared row and require Supabase to confirm it. A normal
+  // cloudSync only compares its last snapshot; refreshing the report can
+  // replace that snapshot before deletion and leave the database row behind.
+  await adminWriteSharedRecord('diary',target,'delete');
+  diaryRecords=diaryRecords.filter(r=>String(r.id)!==String(target.id)&&
+   (!target._dbId||String(r._dbId)!==String(target._dbId)));
+  cloudSnapshots.diary=(cloudSnapshots.diary||[]).filter(r=>
+   String(r.id)!==String(target.id)&&(!target._dbId||String(r._dbId)!==String(target._dbId)));
+  localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));
   renderAdminDiaryReport();
   setCloudStatus('Monthly Diary submission deleted from the shared database.');
   alert('Monthly Diary submission deleted successfully.');
  }catch(error){
-  diaryRecords=previous;save();renderAdminDiaryReport();
+  diaryRecords=previous;localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));renderAdminDiaryReport();
   setCloudStatus(error?.message||'Could not delete the Monthly Diary submission.',true);
   alert('The Monthly Diary entry was not deleted: '+(error?.message||'Please try again.'));
  }
