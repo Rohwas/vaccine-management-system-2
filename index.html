@@ -1513,7 +1513,7 @@ async function refreshDiaryVaccineValues(){
  });
 }
 async function submitDiary(e){
- e.preventDefault();await refreshDiaryVaccineValues();const hospital=val('diaryHospital');
+ e.preventDefault();const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart();if(fy!==2025)await refreshDiaryVaccineValues();const hospital=val('diaryHospital');
  if(!hospital||hospital==='__manual'){alert('Please select a hospital.');return;}
  const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),month=val('diaryMonth');
  const info={year:diaryActualYear(fy,month),financialYear:fy,month,period:'current'};
