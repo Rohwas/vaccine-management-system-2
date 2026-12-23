@@ -1512,7 +1512,7 @@ async function refreshDiaryVaccineValues(){
   input.value=String(total);
  });
 }
-async function submitDiary(e){
+async async function submitDiary(e){
  e.preventDefault();const selectedFYForRefresh=Number(val('diaryStaffYear'))||currentFinancialYearStart();if(selectedFYForRefresh!==2025)await refreshDiaryVaccineValues();const hospital=val('diaryHospital');
  if(!hospital||hospital==='__manual'){alert('Please select a hospital.');return;}
  const fy=Number(val('diaryStaffYear'))||currentFinancialYearStart(),month=val('diaryMonth');
