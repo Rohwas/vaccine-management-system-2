@@ -1308,7 +1308,7 @@ function renderHospitalPerformance(){
    const current=Number(categoryButton.dataset.current||0),previous=Number(categoryButton.dataset.previous||0),max=Math.max(1,current,previous);
    card.querySelectorAll('.gad-new-pie-category').forEach(button=>button.classList.toggle('is-active',button===categoryButton));
    const bar=(label,value,color)=>'<div class="gad-new-category-bar-row"><span>'+label+'</span><div class="gad-new-category-bar-track"><div class="gad-new-category-bar-fill" style="width:'+Math.max(value>0?2:0,value/max*100)+'%;background:'+color+'"></div></div><b>'+value.toLocaleString()+'</b></div>';
-   detail.innerHTML='<h5>'+categoryButton.dataset.diaryCategory+'</h5><div class="gad-new-category-bars">'+bar('2026–2027',current,'#f13db3')+bar('2025–2026',previous,'#32c9e8')+'</div>';
+   detail.innerHTML='<h5>'+categoryButton.dataset.diaryCategory+'</h5><div class="gad-new-category-bars">'+bar(comparisonFY+'–'+(comparisonFY+1),current,'#f13db3')+bar((comparisonFY-1)+'–'+comparisonFY,previous,'#32c9e8')+'</div>';
   });
   root.dataset.diaryPieActionsBound='1';
  }
