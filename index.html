@@ -1227,8 +1227,7 @@ function hospitalAnalyticsMarkup(hospital,fy,monthTotals,rows){
  const diaryCount=diaryRecords.filter(r=>sameHospital(r)&&recordFinancialYear(r)===fy).length;
  const comparisonFY=currentFinancialYearStart(),comparisonRows=diaryRecords.filter(r=>sameHospital(r)&&(recordFinancialYear(r)===comparisonFY||recordFinancialYear(r)===comparisonFY-1));
  const vaccineCategorySet=new Set([...allVaccines(),'HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'].map(norm));
- const excludedDiaryCategory=n=>{const key=norm(n);return key.includes('SCHOOLFOCUSPROGRAM')||key.includes('FARMERDAY')||key.includes('PARTICIPANT');};
- const comparisonCategories=[...new Set(comparisonRows.flatMap(r=>Object.keys(r.values||{})))].filter(category=>!vaccineCategorySet.has(norm(category))&&!excludedDiaryCategory(category)).sort((a,b)=>a.localeCompare(b));
+ const comparisonCategories=[...new Set(comparisonRows.flatMap(r=>Object.keys(r.values||{})))].filter(category=>!vaccineCategorySet.has(norm(category))).sort((a,b)=>a.localeCompare(b));
  const comparisonTotals=comparisonCategories.map(category=>({name:category,current:diaryTotal(comparisonRows.filter(r=>recordFinancialYear(r)===comparisonFY),category),previous:diaryTotal(comparisonRows.filter(r=>recordFinancialYear(r)===comparisonFY-1),category)})).filter(x=>x.current||x.previous).sort((a,b)=>(b.current+b.previous)-(a.current+a.previous));
  const comparisonMetricTotal=(year,matcher)=>comparisonRows.filter(r=>recordFinancialYear(r)===year).reduce((total,r)=>total+Object.entries(r.values||{}).reduce((sum,[name,value])=>sum+(matcher(norm(name))?(Number(value)||0):0),0),0);
  const activityComparison=[
