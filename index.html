@@ -1903,14 +1903,18 @@ function renderLeaveAdmin(c){
  const hospitals=[...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...leaveRecords.map(r=>r.hospital),...records.map(r=>r.hospital),...animalVaccinationRecords.map(r=>r.hospital)].filter(Boolean))];
  const rows=[];
  hospitals.forEach(hospital=>{
-  const assigned=new Set([
+  const assigned=[...new Set([
    ...staffForHospital(hospital),
    ...leaveRecords.filter(r=>r.hospital===hospital).map(r=>r.staff),
    ...records.filter(r=>r.hospital===hospital).map(r=>r.staff),
    ...animalVaccinationRecords.filter(r=>r.hospital===hospital).map(r=>r.staff)
-  ].filter(Boolean));
-  [...assigned].sort((a,b)=>a.localeCompare(b)).forEach(st=>{
-   const used=leaveUsed(st);
+  ].filter(Boolean))];
+  // Consolidate the legacy short label "M Aftab" under the full staff name
+  // in CVD 129NB so the same staff member is not listed twice in Leave Balance.
+  const hasMuhammadAftab=hospital==='CVD 129NB'&&assigned.some(st=>String(st).trim().toLowerCase()==='muhammad aftab');
+  const visibleStaff=assigned.filter(st=>!(hasMuhammadAftab&&String(st).trim().toLowerCase()==='m aftab'));
+  visibleStaff.sort((a,b)=>a.localeCompare(b)).forEach(st=>{
+   const used=leaveUsed(st)+(hasMuhammadAftab&&String(st).trim().toLowerCase()==='muhammad aftab'?leaveUsed('M Aftab'):0);
    rows.push({st,used,remaining:25-used,hospital});
   });
  });
