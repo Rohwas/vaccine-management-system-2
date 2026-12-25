@@ -1,7 +1,7 @@
 {
   "name": "General Administration (GAD)",
-  "short_name": "General Administration (GAD)",
-  "description": "General Administration (GAD)",
+  "short_name": "GAD",
+  "description": "General Administration (GAD) field staff and administration system.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -20,5 +20,6 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "prefer_related_applications": false
 }
