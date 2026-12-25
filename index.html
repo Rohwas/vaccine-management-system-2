@@ -1238,19 +1238,20 @@ function hospitalAnalyticsMarkup(hospital,fy,monthTotals,rows){
 
  const activityMetricDefs=[
   {name:'School Focus Program',match:key=>key.includes('SCHOOLFOCUSPROGRAM')&&!key.includes('PARTICIPANT')},
+  {name:'Participants (School Focus Program)',match:key=>key.includes('PARTICIPANT')&&key.includes('SCHOOLFOCUSPROGRAM')},
   {name:'Farmer Days',match:key=>key.includes('FARMERDAY')&&!key.includes('PARTICIPANT')},
-  {name:'No. of Participants',match:key=>key.includes('PARTICIPANT')&&!key.includes('SCHOOLFOCUSPROGRAM')&&!key.includes('FARMERDAY')}
+  {name:'Participants (Farmer Days)',match:key=>key.includes('PARTICIPANT')&&key.includes('FARMERDAY')}
  ];
  const activityMetricTotal=(rows,metric)=>rows.reduce((sum,r)=>sum+Object.entries(r.values||{}).reduce((n,[key,value])=>n+(metric.match(norm(key))?(Number(value)||0):0),0),0);
  const activityComparisonTotals=activityMetricDefs.map(metric=>({name:metric.name,current:activityMetricTotal(comparisonRows.filter(r=>recordFinancialYear(r)===comparisonFY),metric),previous:activityMetricTotal(comparisonRows.filter(r=>recordFinancialYear(r)===comparisonFY-1),metric)}));
  const activityPieForFY=(key,label)=>{
-  const parts=activityComparisonTotals.map((x,i)=>({...x,value:x[key],color:['#f13db3','#32c9e8','#f5b942'][i]})).filter(x=>x.value>0);
+  const parts=activityComparisonTotals.map((x,i)=>({...x,value:x[key],color:['#f13db3','#32c9e8','#f5b942','#8b6cf6'][i]})).filter(x=>x.value>0);
   const total=parts.reduce((sum,x)=>sum+x.value,0);
   let cursor=-90;
   const slices=parts.map(x=>{const start=cursor,end=cursor+x.value/total*360;cursor=end;const point=a=>({x:90+78*Math.cos(a*Math.PI/180),y:90+78*Math.sin(a*Math.PI/180)});const attrs=' data-diary-category="'+esc(x.name)+'" data-current="'+x.current+'" data-previous="'+x.previous+'" data-current-year="'+comparisonFY+'" data-previous-year="'+(comparisonFY-1)+'" style="cursor:pointer"';if(parts.length===1)return '<circle cx="90" cy="90" r="78" fill="'+x.color+'" stroke="#171d2b" stroke-width="1.5"'+attrs+'><title>'+esc(x.name)+': '+x.value+'</title></circle>';const a=point(start),b=point(end),large=end-start>180?1:0;return '<path d="M90 90 L'+a.x.toFixed(2)+' '+a.y.toFixed(2)+' A78 78 0 '+large+' 1 '+b.x.toFixed(2)+' '+b.y.toFixed(2)+' Z" fill="'+x.color+'" stroke="#171d2b" stroke-width="1.5"'+attrs+'><title>'+esc(x.name)+': '+x.value+'</title></path>';}).join('');
   return '<div class="gad-new-pie-group"><strong>'+label+'</strong>'+(parts.length?'<svg class="gad-new-pie-svg" viewBox="0 0 180 180" role="group" aria-label="'+label+' activity comparison pie chart">'+slices+'</svg>':'<p class="gad-analytics-empty">No activity figures submitted.</p>')+'</div>';
  };
- const activityComparisonMarkup='<article class="gad-new-card gad-new-activity-compare"><h4>School Focus Program, Farmer Days &amp; Participants — Financial Year Comparison</h4><div class="gad-new-pie-pair">'+activityPieForFY('current','Present financial year')+activityPieForFY('previous','Previous financial year')+'</div><div class="gad-new-category-detail" aria-live="polite"><p class="gad-analytics-empty">Tap a category slice to compare its figures for both financial years.</p></div></article>';
+ const activityComparisonMarkup='<article class="gad-new-card gad-new-activity-compare"><h4>School Focus Program, Farmer Days &amp; Their Participants — Financial Year Comparison</h4><div class="gad-new-pie-pair">'+activityPieForFY('current','Present financial year')+activityPieForFY('previous','Previous financial year')+'</div><div class="gad-new-category-detail" aria-live="polite"><p class="gad-analytics-empty">Tap a category slice to compare its figures for both financial years.</p></div></article>';
  const leaveCount=leaveRecords.filter(r=>sameHospital(r)&&inFY(r.start||r.createdAt)).length;
  const inspectionCount=inspectionRecords.filter(r=>sameHospital(r)&&inFY(r.date||r.createdAt)).length;
  const schemeCount=schemeRecords.filter(r=>sameHospital(r)&&inFY(r.createdAt||r.date)).length;
