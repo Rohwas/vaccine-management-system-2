@@ -1492,8 +1492,45 @@ function printAppreciationCertificate(id){
  if(role==='staff'&&(!config.allowStaffCertificateDownload||!certificateMatchesCurrentStaff(cert))){alert('Admin permission is required to download this certificate.');return;}
  if(role!=='admin'&&role!=='staff'){alert('Please sign in to continue.');return;}
  const w=window.open('','_blank');if(!w){alert('Please allow pop-ups to download or print the certificate.');return;}
- const escHtml=v=>esc(String(v||'')).replace(/\n/g,'<br>');
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escHtml(cert.title)+'</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Georgia,serif;background:#fff;color:#28202a;margin:0}.certificate{border:10px double #6b2448;padding:42px 54px;text-align:center;min-height:175mm;display:flex;flex-direction:column;justify-content:center}.brand{font:bold 17px Arial,sans-serif;letter-spacing:3px;color:#6b2448}.heading{font-size:42px;color:#6b2448;margin:22px 0 8px}.sub{font:16px Arial,sans-serif;letter-spacing:2px}.name{font-size:34px;font-weight:bold;margin:22px 0;border-bottom:1px solid #a78a9a;padding-bottom:10px}.reason{font:18px/1.6 Arial,sans-serif;max-width:850px;margin:12px auto}.date{font:15px Arial,sans-serif;margin-top:26px}.signature{margin:36px auto 0;border-top:1px solid #6b2448;padding-top:8px;width:230px;font:14px Arial,sans-serif}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><div class="certificate"><div class="brand">GENERAL ADMINISTRATION (GAD)</div><div class="heading">'+escHtml(cert.title||'Certificate of Appreciation')+'</div><div class="sub">THIS CERTIFICATE IS PROUDLY PRESENTED TO</div><div class="name">'+escHtml(cert.staff)+'</div><div class="reason">'+escHtml(cert.reason)+'</div><div class="sub">'+escHtml(cert.hospital)+'</div><div class="date">Date of Issue: '+escHtml(cert.issuedDate)+'</div><div class="signature">Authorized Signature</div></div><script>window.onload=function(){window.print();};<\/script></body></html>');
+ const safe=v=>esc(String(v||'')).replace(/\n/g,'<br>');
+ const downloadDate=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+ w.document.open();
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(cert.title||'Certificate of Appreciation')}</title><style>
+ @page{size:A4 landscape;margin:0}
+ *{box-sizing:border-box}
+ html,body{width:297mm;height:210mm;margin:0}
+ body{font-family:Georgia,'Times New Roman',serif;background:#fff;color:#161616;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .sheet{position:relative;width:297mm;height:210mm;overflow:hidden;background:#fff;padding:12mm 17mm}
+ .frame{position:absolute;inset:8mm;border:2px solid #c5a33b;pointer-events:none}
+ .frame:before{content:"";position:absolute;inset:2mm;border:1px solid #e2ca77}
+ .corner{position:absolute;right:-2mm;top:-2mm;width:78mm;height:78mm;background:linear-gradient(135deg,transparent 0 34%,#9e1028 34% 52%,#f4e6bd 52% 60%,#9e1028 60% 100%);clip-path:polygon(24% 0,100% 0,100% 100%,72% 100%,100% 54%,58% 0)}
+ .cornerBottom{position:absolute;right:-2mm;bottom:-2mm;width:78mm;height:78mm;background:linear-gradient(135deg,#9e1028 0 38%,#f4e6bd 38% 47%,#9e1028 47% 100%);clip-path:polygon(100% 0,100% 100%,0 100%,45% 76%,100% 0)}
+ .content{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8mm 12mm 4mm}
+ .dept{font:bold 10pt Arial,sans-serif;letter-spacing:.5px;color:#16734c;margin-bottom:2mm}
+ .heading{font:bold 24pt Georgia,serif;margin:4mm 0 9mm;text-transform:uppercase}
+ .present{font:bold 11pt Georgia,serif;letter-spacing:.4px}
+ .name{font:bold italic 29pt 'Brush Script MT','Segoe Script',cursive;margin:2mm 0 1mm;border-bottom:2px solid #171717;width:85%;padding-bottom:2mm}
+ .designation{font:bold italic 16pt Arial,sans-serif;color:#087d91;margin:1mm 0 4mm}
+ .reason{font:11pt/1.45 Georgia,serif;max-width:220mm;margin:0 auto}
+ .hospital{font:bold 11pt Georgia,serif;margin-top:3mm}
+ .downloadDate{font:10pt Arial,sans-serif;margin-top:4mm}
+ .signatures{display:flex;justify-content:space-between;align-items:flex-end;width:88%;margin-top:auto;padding:0 3mm 4mm}
+ .sign{width:42%;font:bold italic 11pt Georgia,serif;line-height:1.35}
+ .sign .person{font-weight:bold}
+ .sign .role{font-style:italic}
+ .sign.right{color:#087d91}
+ @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+ </style></head><body><main class="sheet"><div class="frame"></div><div class="corner"></div><div class="cornerBottom"></div><section class="content">
+ <div class="dept">LIVESTOCK &amp; DAIRY DEVELOPMENT DEPARTMENT<br>GOVERNMENT OF THE PUNJAB</div>
+ <h1 class="heading">${safe(cert.title||'Certificate of Appreciation')}</h1>
+ <div class="present">THIS CERTIFICATE OF APPRECIATION IS PROUDLY PRESENTED TO</div>
+ <div class="name">${safe(cert.staff)}</div>
+ <div class="designation">Field Staff</div>
+ <div class="reason">${safe(cert.reason)}</div>
+ <div class="hospital">${safe(cert.hospital)}</div>
+ <div class="downloadDate">Date of Download: ${safe(downloadDate)}</div>
+ <div class="signatures"><div class="sign"><div class="person">Dr. F. Ehsan Ullah</div><div class="role">Deputy Director Livestock<br>Tehsil Sillanwali</div></div><div class="sign right"><div class="person">Dr. Muhammad Wasim Shahzad</div><div class="role">Veterinary Officer</div></div></div>
+ </section></main><script>window.onload=function(){window.print();};<\/script></body></html>`);
  w.document.close();
 }
 async function deleteAppreciationCertificate(id){
