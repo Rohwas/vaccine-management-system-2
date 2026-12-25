@@ -10,7 +10,1341 @@
 .settings-dose-permissions .settings-dose-permission label{font-size:12px;line-height:1.3;gap:6px!important;align-items:flex-start!important}
 .settings-dose-permissions .settings-dose-permission input{flex:0 0 auto}
 @media(max-width:420px){.settings-dose-permissions{gap:7px}.settings-dose-permissions .settings-dose-permission{padding:9px 7px}.settings-dose-permissions .settings-dose-permission h3{font-size:13px}.settings-dose-permissions .settings-dose-permission .muted,.settings-dose-permissions .settings-dose-permission label{font-size:11px}}
-</style></head><body><header><h1>General Administration (GAD)</h1><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header><main><section id="home" class="panel hidden"><button id="homeNoAccessLogout" type="button" class="admin-dashboard-logout main-page-logout hidden" onclick="logout()">Logout</button><div class="topbar"><h2 style="text-align:center;margin:0">General Administration (GAD)</h2></div><div id="homeTiles" class="home"><button class="tile" onclick="openModule('vaccination')"><span>🐄</span>Vaccines</button><button class="tile" onclick="openModule('diary')"><span>📔</span>Monthly Report</button><button class="tile" onclick="openModule('leaves')"><span>🗓️</span>Leave Count</button><button class="tile inspection-home-tile" onclick="openModule('inspections')"><span>📋</span>Inspections</button></div><p class="muted" style="text-align:center;margin-top:12px">Select a module to continue. Your account permissions determine what you can view and manage.</p></section><section id="login" class="panel"><div class="topbar"><h2 id="loginTitle">Sign in</h2></div><form id="loginForm"><div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username" oninput="capitaliseUsername(this)" required></div><div><label>PIN / Password</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div></div><div class="actions"><button type="submit" id="loginButton">Login</button><button type="button" class="admin-setup-button" onclick="bootstrapAdmin()">Admin Setup</button></div></form><p class="muted">No email is required. Staff accounts are created by the administrator. If a staff PIN is forgotten, ask the administrator to reset it.</p><p id="loginMsg" class="err"></p></section><section id="staff" class="panel hidden"><div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div><div id="staffVaccineArea"><form id="entryForm"><div class="grid"><div><label>Hospital / CVD</label><select id="hospital"></select></div><div><label>Staff Name</label><select id="staffName"></select></div><div><label>Month (automatically selected from date)</label><input id="month" type="text" readonly aria-readonly="true"></div><div><label>Date</label><input id="entryDate" type="date" required max="" oninput="updateMonth()" onchange="updateMonth()"></div><div class="wide"><label>Vaccine Type — select one</label><div id="vaccineChoices" class="choice-grid" role="group" aria-label="Vaccine type"></div><input id="vaccine" type="hidden" required></div><div class="wide"><label>Transaction Type — select one</label><div id="transactionChoices" class="choice-grid two" role="group" aria-label="Transaction type"><button type="button" class="choice transaction-choice" data-value="received">＋ Doses Received</button><button type="button" class="choice transaction-choice" data-value="used">− Doses Used</button></div><input id="transaction" type="hidden" value="received" required></div><div><label>Number of Doses</label><input id="doses" type="number" min="1" step="1" required></div></div><div class="actions"><button type="submit">Submit Record</button><button type="reset" class="secondary">Clear</button></div></form><div class="notice">Your entries appear in the Admin summary. Records are synchronized with the shared VMS database after you sign in.</div><div class="topbar" style="margin-top:14px"><h3 style="margin:0">Vaccine Balance</h3><div style="min-width:200px"><label for="balanceStaff">Staff</label><select id="balanceStaff" onchange="renderStaffBalance(this.value)"></select></div></div><div class="tablewrap" style="margin:10px 0 18px"><table id="staffBalance"></table></div><div id="monthlyDiaryVaccineReport" style="margin:10px 0 18px"></div><h3>My submitted records</h3><div class="tablewrap"><table id="myRecords"></table></div></div><div id="staffVaccinationArea" class="hidden vaccination-simple"><h3>Vaccination</h3><div id="animalVacTotalsPie" class="animal-vac-pie-card" aria-live="polite"></div><form id="animalVaccinationForm" class="vaccination-entry-card"><div class="vaccination-hidden-context" aria-hidden="true"><input id="animalVacHospital" readonly><input id="animalVacStaff" readonly><input id="animalVacYear" readonly><input id="animalVacMonth" readonly></div><div class="grid"><div><label>Date</label><input id="animalVacDate" type="date" required max="" oninput="updateAnimalVaccinationPeriod()" onchange="updateAnimalVaccinationPeriod()"></div><div class="wide"><label>What are you recording?</label><div class="choice-grid two" role="group" aria-label="Transaction type"><button type="button" class="choice transaction-choice selected" data-value="received" onclick="selectAnimalVaccinationTransaction('received',this)">＋ Received</button><button type="button" class="choice transaction-choice" data-value="used" onclick="selectAnimalVaccinationTransaction('used',this)">− Used</button></div><input id="animalVacTransaction" type="hidden" value="received" required></div><div class="wide"><label>Choose Vaccine</label><div id="animalVacVaccineChoices" class="choice-grid" role="group" aria-label="Vaccine type"></div><input id="animalVacVaccine" type="hidden" required></div><div><label>Number of Doses</label><input id="animalVacDoses" type="number" min="1" step="1" placeholder="Enter quantity" required></div></div><div class="actions"><button type="submit">Save Record</button><button type="reset" class="secondary">Clear</button></div></form><details class="vaccination-section"><summary>Vaccine Summary</summary><div class="grid" style="max-width:320px;margin-top:12px"><div><label for="myAnimalVacSummaryYear">Financial Year</label><select id="myAnimalVacSummaryYear" onchange="renderMyAnimalVaccinationSummary()"></select></div></div><div class="tablewrap diary-scroll-wrap"><table id="myAnimalVaccinationSummary" class="diary-freeze-first"></table></div></details><details class="vaccination-section"><summary>Monthly Vaccine Diary</summary><div id="myVaccinationDiaryPanel"><p class="muted" id="myVaccinationDiaryPeriodNote">Vaccine doses used from the 21st of the previous month through the 20th of the selected month.</p><div class="grid" style="max-width:640px"><div><label>Financial Year</label><div id="myAnimalVacDiaryYearLabel" class="pill"></div><select id="myAnimalVacDiaryYear" class="hidden" aria-hidden="true"></select></div><div><label for="myAnimalVacDiaryMonth">Month</label><select id="myAnimalVacDiaryMonth" onchange="renderMyAnimalVaccinationDiary()"></select></div></div><div class="tablewrap diary-scroll-wrap"><table id="myAnimalVaccinationDiary" class="diary-freeze-first"></table></div></div></details><details class="vaccination-section"><summary>My Saved Records</summary><div class="tablewrap"><table id="myAnimalVaccinations"></table></div></details></div><div id="staffInspectionArea" class="hidden"><h3>Inspection Entry</h3><form id="inspectionForm"><div class="grid"><div><label>CVD / Hospital</label><select id="inspectionHospital" required></select></div><div><label>Staff Name</label><select id="inspectionStaff" required></select></div><div><label>Date of Inspection</label><input id="inspectionDate" type="date" required></div><div class="wide"><label>Cleanliness</label><div id="cleanlinessChoices" class="choice-grid" role="group" aria-label="Cleanliness rating"></div><input id="inspectionCleanliness" type="hidden" required></div><div class="wide"><label>Refrigerator Operational</label><div id="refrigeratorChoices" class="choice-grid two" role="group" aria-label="Refrigerator operational"></div><input id="inspectionRefrigerator" type="hidden" required></div><div class="hidden"><div id="furnitureChoices"></div><input id="inspectionFurniture" type="hidden" value="Serviceable"></div><div class="wide"><h3>Registers Status</h3><p style="font-weight:700;color:#4f46e5">The Registers are complete</p></div><div class="wide"><label>Register Type</label><div id="inspectionRegisters" class="grid"></div></div><input id="inspectionInstructions" type="hidden" value=""></div><div class="actions"><button type="submit">Submit Inspection</button><button type="reset" class="secondary">Clear</button></div></form><h3>My Submitted Inspections</h3><div class="tablewrap"><table id="myInspections"></table></div></div><div id="staffDiaryArea" class="hidden"><h3>📔 Monthly Diary Entry</h3><div class="grid"><div><label>Financial Year</label><select id="diaryStaffYear"></select></div><div><label>Month (July to June)</label><select id="diaryMonth"></select></div><div><label>Hospital / CVD</label><select id="diaryHospital"></select></div></div><div id="diaryForms"></div><h3 style="margin-top:20px">My Submitted Monthly Diary</h3><div id="myDiaryRecords"></div></div><div id="staffSchemesArea" class="hidden"><h3>📑 Schemes</h3><form id="staffSchemesForm" onsubmit="submitStaffScheme(event)"><div class="grid scheme-fields"><div><label>Scheme Name</label><select id="schemeName" required onchange="toggleManualSchemeName()"><option value="">Select scheme</option><option>Livestock Card</option><option value="__manual">Add Manual</option></select></div><div id="schemeManualWrap" class="hidden"><label>Manual Scheme Name</label><input id="schemeManualName" placeholder="Enter scheme name"></div><div><label>Beneficiary Name</label><input id="schemeBeneficiary" required></div><div><label>Village Name</label><input id="schemeAddress" type="text" maxlength="80" placeholder="Enter village name only" required></div><div><label>CNIC No.</label><input id="schemeCnic" inputmode="numeric" placeholder="Enter CNIC number" required></div><div><label>Cell Number</label><input id="schemeCell" type="tel" inputmode="tel" placeholder="Enter cell number" required></div><div><label>Status</label><select id="schemeStatus" required><option value="">Select status</option><option>Complete</option><option>Incomplete</option></select></div></div><div class="actions"><button type="submit">Submit Scheme Entry</button><button type="reset" class="secondary">Clear</button></div></form><h3 style="margin-top:20px">My Submitted Schemes</h3><div class="tablewrap"><table id="mySchemesTable"></table></div></div></section><section id="leave" class="panel hidden"><div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div><form id="leaveForm"><div class="grid"><div><label>Hospital / CVD</label><select id="leaveHospital" required></select></div><div><label>Staff</label><select id="leaveStaff" required></select></div><div><label>Start Date</label><input id="leaveStart" type="date" required></div><div><label>End Date</label><input id="leaveEnd" type="date" required></div><div><label>Days</label><input id="leaveDays" type="number" readonly></div><div><label>Leave Balance</label><input id="leaveRemaining" readonly></div><div class="wide"><label>Reason</label><select id="leaveReason" required><option value="">Select reason</option><option>Illness</option><option>Piece of work</option><option>Marriage Ceremony</option><option>Office Visit</option></select></div><div class="wide hidden" id="leaveOfficeNameWrap"><label>Office Name (manual entry)</label><input id="leaveOfficeName" placeholder="Enter office name"></div><div class="hidden"><input id="leaveEntitlement" value="25"></div></div><div class="actions"><button type="submit">Submit Application</button><button type="reset" class="secondary">Clear</button></div></form><h3>My Applications</h3><div class="tablewrap"><table id="myLeaveTable"></table></div></section><section id="admin" class="panel hidden"><div class="topbar"><div><h2>Admin Dashboard</h2><span class="pill">Administrator</span></div><div><button class="admin-dashboard-logout main-page-logout" onclick="logout()">Logout</button></div></div><div class="tabs"><button data-tab="hospitals" onclick="tab('hospitals',this)">Hospital</button><button data-tab="diary" onclick="tab('diary',this)">📔 Monthly Diary</button><button data-tab="schemes" onclick="tab('schemes',this)">📑 Schemes</button><button data-tab="leaves" onclick="tab('leaves',this)">🗓️ Leave Count</button><button data-tab="inspections" onclick="tab('inspections',this)">📋 Inspections</button><button data-tab="settings" onclick="tab('settings',this)">Settings</button></div><div id="adminContent"></div></section>';
+</style></head><body><header><h1>General Administration (GAD)</h1><p id="cloudStatus" style="font-size:12px;margin:6px 0 0;color:#f3dfe5">Sign in to connect to the shared database.</p></header><main><section id="home" class="panel hidden"><button id="homeNoAccessLogout" type="button" class="admin-dashboard-logout main-page-logout hidden" onclick="logout()">Logout</button><div class="topbar"><h2 style="text-align:center;margin:0">General Administration (GAD)</h2></div><div id="homeTiles" class="home"><button class="tile" onclick="openModule('vaccination')"><span>🐄</span>Vaccines</button><button class="tile" onclick="openModule('diary')"><span>📔</span>Monthly Report</button><button class="tile" onclick="openModule('leaves')"><span>🗓️</span>Leave Count</button><button class="tile inspection-home-tile" onclick="openModule('inspections')"><span>📋</span>Inspections</button></div><p class="muted" style="text-align:center;margin-top:12px">Select a module to continue. Your account permissions determine what you can view and manage.</p></section><section id="login" class="panel"><div class="topbar"><h2 id="loginTitle">Sign in</h2></div><form id="loginForm"><div class="grid"><div><label>Username</label><input id="loginUser" autocomplete="username" oninput="capitaliseUsername(this)" required></div><div><label>PIN / Password</label><input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div></div><div class="actions"><button type="submit" id="loginButton">Login</button><button type="button" class="admin-setup-button" onclick="bootstrapAdmin()">Admin Setup</button></div></form><p class="muted">No email is required. Staff accounts are created by the administrator. If a staff PIN is forgotten, ask the administrator to reset it.</p><p id="loginMsg" class="err"></p></section><section id="staff" class="panel hidden"><div class="topbar"><h2>Field Staff Entry</h2><div><span id="staffBadge" class="pill"></span><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div><div id="staffVaccineArea"><form id="entryForm"><div class="grid"><div><label>Hospital / CVD</label><select id="hospital"></select></div><div><label>Staff Name</label><select id="staffName"></select></div><div><label>Month (automatically selected from date)</label><input id="month" type="text" readonly aria-readonly="true"></div><div><label>Date</label><input id="entryDate" type="date" required max="" oninput="updateMonth()" onchange="updateMonth()"></div><div class="wide"><label>Vaccine Type — select one</label><div id="vaccineChoices" class="choice-grid" role="group" aria-label="Vaccine type"></div><input id="vaccine" type="hidden" required></div><div class="wide"><label>Transaction Type — select one</label><div id="transactionChoices" class="choice-grid two" role="group" aria-label="Transaction type"><button type="button" class="choice transaction-choice" data-value="received">＋ Doses Received</button><button type="button" class="choice transaction-choice" data-value="used">− Doses Used</button></div><input id="transaction" type="hidden" value="received" required></div><div><label>Number of Doses</label><input id="doses" type="number" min="1" step="1" required></div></div><div class="actions"><button type="submit">Submit Record</button><button type="reset" class="secondary">Clear</button></div></form><div class="notice">Your entries appear in the Admin summary. Records are synchronized with the shared VMS database after you sign in.</div><div class="topbar" style="margin-top:14px"><h3 style="margin:0">Vaccine Balance</h3><div style="min-width:200px"><label for="balanceStaff">Staff</label><select id="balanceStaff" onchange="renderStaffBalance(this.value)"></select></div></div><div class="tablewrap" style="margin:10px 0 18px"><table id="staffBalance"></table></div><div id="monthlyDiaryVaccineReport" style="margin:10px 0 18px"></div><h3>My submitted records</h3><div class="tablewrap"><table id="myRecords"></table></div></div><div id="staffVaccinationArea" class="hidden vaccination-simple"><h3>Vaccination</h3><div id="animalVacTotalsPie" class="animal-vac-pie-card" aria-live="polite"></div><form id="animalVaccinationForm" class="vaccination-entry-card"><div class="vaccination-hidden-context" aria-hidden="true"><input id="animalVacHospital" readonly><input id="animalVacStaff" readonly><input id="animalVacYear" readonly><input id="animalVacMonth" readonly></div><div class="grid"><div><label>Date</label><input id="animalVacDate" type="date" required max="" oninput="updateAnimalVaccinationPeriod()" onchange="updateAnimalVaccinationPeriod()"></div><div class="wide"><label>What are you recording?</label><div class="choice-grid two" role="group" aria-label="Transaction type"><button type="button" class="choice transaction-choice selected" data-value="received" onclick="selectAnimalVaccinationTransaction('received',this)">＋ Received</button><button type="button" class="choice transaction-choice" data-value="used" onclick="selectAnimalVaccinationTransaction('used',this)">− Used</button></div><input id="animalVacTransaction" type="hidden" value="received" required></div><div class="wide"><label>Choose Vaccine</label><div id="animalVacVaccineChoices" class="choice-grid" role="group" aria-label="Vaccine type"></div><input id="animalVacVaccine" type="hidden" required></div><div><label>Number of Doses</label><input id="animalVacDoses" type="number" min="1" step="1" placeholder="Enter quantity" required></div></div><div class="actions"><button type="submit">Save Record</button><button type="reset" class="secondary">Clear</button></div></form><details class="vaccination-section"><summary>Vaccine Summary</summary><div class="grid" style="max-width:320px;margin-top:12px"><div><label for="myAnimalVacSummaryYear">Financial Year</label><select id="myAnimalVacSummaryYear" onchange="renderMyAnimalVaccinationSummary()"></select></div></div><div class="tablewrap diary-scroll-wrap"><table id="myAnimalVaccinationSummary" class="diary-freeze-first"></table></div></details><details class="vaccination-section"><summary>Monthly Vaccine Diary</summary><div id="myVaccinationDiaryPanel"><p class="muted" id="myVaccinationDiaryPeriodNote">Vaccine doses used from the 21st of the previous month through the 20th of the selected month.</p><div class="grid" style="max-width:640px"><div><label>Financial Year</label><div id="myAnimalVacDiaryYearLabel" class="pill"></div><select id="myAnimalVacDiaryYear" class="hidden" aria-hidden="true"></select></div><div><label for="myAnimalVacDiaryMonth">Month</label><select id="myAnimalVacDiaryMonth" onchange="renderMyAnimalVaccinationDiary()"></select></div></div><div class="tablewrap diary-scroll-wrap"><table id="myAnimalVaccinationDiary" class="diary-freeze-first"></table></div></div></details><details class="vaccination-section"><summary>My Saved Records</summary><div class="tablewrap"><table id="myAnimalVaccinations"></table></div></details></div><div id="staffInspectionArea" class="hidden"><h3>Inspection Entry</h3><form id="inspectionForm"><div class="grid"><div><label>CVD / Hospital</label><select id="inspectionHospital" required></select></div><div><label>Staff Name</label><select id="inspectionStaff" required></select></div><div><label>Date of Inspection</label><input id="inspectionDate" type="date" required></div><div class="wide"><label>Cleanliness</label><div id="cleanlinessChoices" class="choice-grid" role="group" aria-label="Cleanliness rating"></div><input id="inspectionCleanliness" type="hidden" required></div><div class="wide"><label>Refrigerator Operational</label><div id="refrigeratorChoices" class="choice-grid two" role="group" aria-label="Refrigerator operational"></div><input id="inspectionRefrigerator" type="hidden" required></div><div class="hidden"><div id="furnitureChoices"></div><input id="inspectionFurniture" type="hidden" value="Serviceable"></div><div class="wide"><h3>Registers Status</h3><p style="font-weight:700;color:#4f46e5">The Registers are complete</p></div><div class="wide"><label>Register Type</label><div id="inspectionRegisters" class="grid"></div></div><input id="inspectionInstructions" type="hidden" value=""></div><div class="actions"><button type="submit">Submit Inspection</button><button type="reset" class="secondary">Clear</button></div></form><h3>My Submitted Inspections</h3><div class="tablewrap"><table id="myInspections"></table></div></div><div id="staffDiaryArea" class="hidden"><h3>📔 Monthly Diary Entry</h3><div class="grid"><div><label>Financial Year</label><select id="diaryStaffYear"></select></div><div><label>Month (July to June)</label><select id="diaryMonth"></select></div><div><label>Hospital / CVD</label><select id="diaryHospital"></select></div></div><div id="diaryForms"></div><h3 style="margin-top:20px">My Submitted Monthly Diary</h3><div id="myDiaryRecords"></div></div><div id="staffSchemesArea" class="hidden"><h3>📑 Schemes</h3><form id="staffSchemesForm" onsubmit="submitStaffScheme(event)"><div class="grid scheme-fields"><div><label>Scheme Name</label><select id="schemeName" required onchange="toggleManualSchemeName()"><option value="">Select scheme</option><option>Livestock Card</option><option value="__manual">Add Manual</option></select></div><div id="schemeManualWrap" class="hidden"><label>Manual Scheme Name</label><input id="schemeManualName" placeholder="Enter scheme name"></div><div><label>Beneficiary Name</label><input id="schemeBeneficiary" required></div><div><label>Village Name</label><input id="schemeAddress" type="text" maxlength="80" placeholder="Enter village name only" required></div><div><label>CNIC No.</label><input id="schemeCnic" inputmode="numeric" placeholder="Enter CNIC number" required></div><div><label>Cell Number</label><input id="schemeCell" type="tel" inputmode="tel" placeholder="Enter cell number" required></div><div><label>Status</label><select id="schemeStatus" required><option value="">Select status</option><option>Complete</option><option>Incomplete</option></select></div></div><div class="actions"><button type="submit">Submit Scheme Entry</button><button type="reset" class="secondary">Clear</button></div></form><h3 style="margin-top:20px">My Submitted Schemes</h3><div class="tablewrap"><table id="mySchemesTable"></table></div></div></section><section id="leave" class="panel hidden"><div class="topbar"><h2>Staff Leave Application</h2><div><span id="leaveBadge" class="pill"></span><button class="secondary" onclick="goHome()">Back to Profile</button><button class="secondary" onclick="logout()">Logout</button></div></div><form id="leaveForm"><div class="grid"><div><label>Hospital / CVD</label><select id="leaveHospital" required></select></div><div><label>Staff</label><select id="leaveStaff" required></select></div><div><label>Start Date</label><input id="leaveStart" type="date" required></div><div><label>End Date</label><input id="leaveEnd" type="date" required></div><div><label>Days</label><input id="leaveDays" type="number" readonly></div><div><label>Leave Balance</label><input id="leaveRemaining" readonly></div><div class="wide"><label>Reason</label><select id="leaveReason" required><option value="">Select reason</option><option>Illness</option><option>Piece of work</option><option>Marriage Ceremony</option><option>Office Visit</option></select></div><div class="wide hidden" id="leaveOfficeNameWrap"><label>Office Name (manual entry)</label><input id="leaveOfficeName" placeholder="Enter office name"></div><div class="hidden"><input id="leaveEntitlement" value="25"></div></div><div class="actions"><button type="submit">Submit Application</button><button type="reset" class="secondary">Clear</button></div></form><h3>My Applications</h3><div class="tablewrap"><table id="myLeaveTable"></table></div></section><section id="admin" class="panel hidden"><div class="topbar"><div><h2>Admin Dashboard</h2><span class="pill">Administrator</span></div><div><button class="admin-dashboard-logout main-page-logout" onclick="logout()">Logout</button></div></div><div class="tabs"><button data-tab="hospitals" onclick="tab('hospitals',this)">Hospital</button><button data-tab="diary" onclick="tab('diary',this)">📔 Monthly Diary</button><button data-tab="schemes" onclick="tab('schemes',this)">📑 Schemes</button><button data-tab="leaves" onclick="tab('leaves',this)">🗓️ Leave Count</button><button data-tab="inspections" onclick="tab('inspections',this)">📋 Inspections</button><button data-tab="settings" onclick="tab('settings',this)">Settings</button></div><div id="adminContent"></div></section><section id="certificates" class="panel hidden"><div class="topbar"><h2>Appreciation CertifBASE_KEY='sb_publishable_2-87PspwaeYmULZEpE8HqQ_qKrjrZra';
+const AUTH_ENDPOINT=SUPABASE_URL+'/functions/v1/vms-auth';
+let authSession=null,currentProfile=null,requestedArea='direct';
+let leaveUpdateTimer=null;
+let cloudSnapshots={vaccine:[],vaccination:[],inspection:[],leave:[],diary:[],scheme:[]},settingsSnapshot=null;
+let cloudSyncQueue=Promise.resolve();
+
+function setCloudStatus(message,isError=false){
+ const el=document.getElementById('cloudStatus');
+ if(el){el.textContent=message;el.style.color=isError?'#b00020':'#5b5256';}
+}
+async function authRequest(action,payload={},bootstrapSecret='',retry=true){
+ const headers={'Content-Type':'application/json','apikey':SUPABASE_KEY};
+ if(authSession?.access_token)headers.Authorization='Bearer '+authSession.access_token;
+ if(bootstrapSecret)headers['x-vms-bootstrap']=bootstrapSecret;
+ const response=await fetch(AUTH_ENDPOINT,{method:'POST',headers,body:JSON.stringify({action,...payload})});
+ const data=await response.json().catch(()=>({error:'Unexpected server response.'}));
+ if(response.status===401&&retry&&authSession?.refresh_token){await refreshAuthSession();return authRequest(action,payload,bootstrapSecret,false);}
+ if(!response.ok)throw new Error(data.error||'Authentication request failed.');
+ return data;
+}
+const STAFF_SESSION_KEY='vms_staff_session_v1';
+function persistStaffSession(){if(role==='staff'&&authSession&&currentProfile){localStorage.setItem(STAFF_SESSION_KEY,JSON.stringify({session:authSession,profile:currentProfile}));}}
+function clearPersistedStaffSession(){localStorage.removeItem(STAFF_SESSION_KEY);}
+async function refreshAuthSession(){
+ if(!authSession?.refresh_token)throw new Error('Your session has expired. Please sign in again.');
+ const response=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{
+  method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},
+  body:JSON.stringify({refresh_token:authSession.refresh_token})
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.access_token)throw new Error('Your session has expired. Please sign in again.');
+ authSession=data;
+ persistStaffSession();
+ return data;
+}
+async function cloudRequest(path,options={},retry=true){
+ if(!authSession?.access_token)throw new Error('Please sign in again.');
+ const headers={apikey:SUPABASE_KEY,Authorization:'Bearer '+authSession.access_token,...(options.headers||{})};
+ const response=await fetch(SUPABASE_URL+path,{...options,headers});
+ if(response.status===401&&retry){
+  await refreshAuthSession();
+  return cloudRequest(path,options,false);
+ }
+ const raw=await response.text();
+ if(!response.ok)throw new Error('Shared database error ('+response.status+'): '+raw.slice(0,240));
+ return raw?JSON.parse(raw):null;
+}
+function safeConfig(source){
+ const c=source&&typeof source==='object'?source:{};
+ return {opening:c.opening&&typeof c.opening==='object'?c.opening:{},
+  receivedToDate:c.receivedToDate&&typeof c.receivedToDate==='object'?c.receivedToDate:{},
+  hospitalStaff:c.hospitalStaff&&typeof c.hospitalStaff==='object'?c.hospitalStaff:{},
+  staffModulePermissions:c.staffModulePermissions&&typeof c.staffModulePermissions==='object'?c.staffModulePermissions:{},
+  allowDosesUsedOutsideWindow:c.allowDosesUsedOutsideWindow===true,
+  allowDosesReceived:c.allowDosesReceived===true,
+  balanceOpeningLabel:typeof c.balanceOpeningLabel==='string'?c.balanceOpeningLabel:'Balance on {date}',
+  balanceReceivedLabel:typeof c.balanceReceivedLabel==='string'?c.balanceReceivedLabel:'Received till {date}',
+  balanceClosingLabel:typeof c.balanceClosingLabel==='string'?c.balanceClosingLabel:'Balance on {date}',
+  allowStaffCertificateDownload:c.allowStaffCertificateDownload===true
+};
+}
+function cleanCloudRecord(record){
+ const out={...record};delete out._dbId;delete out._createdById;delete out._createdAt;return out;
+}
+function cloudRecordSignature(record){return JSON.stringify(cleanCloudRecord(record));}
+function localHasRecords(){
+ return records.length+animalVaccinationRecords.length+inspectionRecords.length+leaveRecords.length+diaryRecords.length+schemeRecords.length>0;
+}
+function rowsToRecords(rows,kind){
+ const out=[];
+ for(const r of rows){if(r.kind===kind){const data={...r.data};if(!data.hospital&&!data.cvd&&r.cvd)data.hospital=r.cvd;out.push({...data,_dbId:r.id,_createdById:r.created_by,_createdAt:r.created_at});}}
+ return out;
+}
+async function cloudLoadData(){
+ setCloudStatus('Connecting to shared database…');
+ const local={records:records.slice(),animalVaccinationRecords:animalVaccinationRecords.slice(),inspectionRecords:inspectionRecords.slice(),leaveRecords:leaveRecords.slice(),diaryRecords:diaryRecords.slice(),schemeRecords:schemeRecords.slice(),medicineStockRecords:medicineStockRecords.slice(),config:safeConfig(config)};
+ const hadLocal=local.records.length+local.animalVaccinationRecords.length+local.inspectionRecords.length+local.leaveRecords.length+local.diaryRecords.length+local.schemeRecords.length+local.medicineStockRecords.length>0;
+ // Field staff only need their own submissions. Admins still load the complete
+ // shared register; limiting staff queries reduces transfer and render time.
+ const recordsQuery='/rest/v1/vms_records?select=id,kind,cvd,data,created_by,created_at'+
+  (currentProfile.role==='staff'?'&or=(created_by.eq.'+encodeURIComponent(authSession.user.id)+',and(kind.eq.medicine_stock,cvd.eq.'+encodeURIComponent(currentProfile.cvd)+'),)':'');
+ const [rows,settings]=await Promise.all([
+  cloudRequest(recordsQuery),
+  cloudRequest('/rest/v1/vms_settings?select=key,value&key=eq.app')
+ ]);
+ const remote={
+  records:rowsToRecords(rows,'vaccine'),
+  animalVaccinationRecords:rowsToRecords(rows,'vaccination'),
+  inspectionRecords:rowsToRecords(rows,'inspection'),
+  leaveRecords:rowsToRecords(rows,'leave'),
+  diaryRecords:rowsToRecords(rows,'diary'),
+  schemeRecords:rowsToRecords(rows,'scheme'),medicineStockRecords:rowsToRecords(rows,'medicine_stock')
+ };
+ const remoteCount=remote.records.length+remote.animalVaccinationRecords.length+remote.inspectionRecords.length+remote.leaveRecords.length+remote.diaryRecords.length+remote.schemeRecords.length+remote.medicineStockRecords.length;
+ const localUnmigrated=hadLocal&&['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords','schemeRecords','medicineStockRecords'].some(k=>local[k].some(r=>!r._dbId));
+ let importedLocal=false;
+ if(currentProfile.role==='admin'&&localUnmigrated){
+  const importLocal=confirm('This browser contains older non-vaccine records saved only on this device. Import those records into the shared database as well? Vaccine records deleted by the administrator will not be restored from this device. Choose Cancel to use the shared records only.');
+  if(importLocal){importedLocal=true;
+   // Vaccine entries are intentionally managed in the shared database.
+   // Never re-import device-only vaccine snapshots: doing so can resurrect
+   // entries that an administrator has already deleted from the shared register.
+   for(const k of ['inspectionRecords','leaveRecords','diaryRecords','schemeRecords','medicineStockRecords']){
+    const old=local[k].filter(r=>!r._dbId);
+    const known=new Set(remote[k].map(r=>String(r.id)));
+    remote[k]=remote[k].concat(old.filter(r=>!known.has(String(r.id))));
+   }
+  }
+ }else if(currentProfile.role==='staff'&&localUnmigrated){
+  // Preserve this staff member's unsynced device entries instead of replacing
+  // them with the server response during login/refresh.
+  // Do not resurrect locally cached vaccine records after an administrator
+  // has cleared/deleted them from the shared register.
+  for(const k of ['inspectionRecords','leaveRecords','diaryRecords','schemeRecords']){
+   const ownLocal=local[k].filter(r=>!r._dbId&&
+    (r.createdBy===loggedStaff||r.staff===currentProfile.staff_name||r.staffName===currentProfile.staff_name)&&
+    (!((r.hospital||r.cvd)&&currentProfile.cvd)||((r.hospital||r.cvd)===currentProfile.cvd)));
+   const known=new Set(remote[k].map(r=>String(r.id)));
+   const missing=ownLocal.filter(r=>!known.has(String(r.id)));
+   if(missing.length){remote[k]=remote[k].concat(missing);importedLocal=true;}
+  }
+ }
+ records=remote.records;animalVaccinationRecords=remote.animalVaccinationRecords;inspectionRecords=remote.inspectionRecords;leaveRecords=remote.leaveRecords;diaryRecords=remote.diaryRecords;schemeRecords=remote.schemeRecords;medicineStockRecords=remote.medicineStockRecords;
+ invalidateVaccineTotals();
+ if(settings.length)config=safeConfig(settings[0].value);
+ else config=currentProfile.role==='admin'?local.config:safeConfig({});
+ config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
+ cloudSnapshots.vaccine=remote.records.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.vaccination=remote.animalVaccinationRecords.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.inspection=remote.inspectionRecords.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.leave=remote.leaveRecords.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.diary=remote.diaryRecords.filter(r=>r._dbId).map(r=>({...r}));
+ cloudSnapshots.scheme=remote.schemeRecords.filter(r=>r._dbId).map(r=>({...r}));cloudSnapshots.medicine_stock=remote.medicineStockRecords.filter(r=>r._dbId).map(r=>({...r}));
+ settingsSnapshot=settings.length?JSON.stringify(safeConfig(settings[0].value)):null;
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));
+ localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));
+ localStorage.setItem(CFG,JSON.stringify(config));
+ // Avoid a full record-by-record sync on every login. Sync only for an actual
+ // local-data import or when the shared settings row has not been created yet.
+ let localSyncIssue='';
+ if(importedLocal||(currentProfile.role==='admin'&&!settings.length)){
+  try{await cloudSync();}
+  catch(syncError){console.error(syncError);localSyncIssue=syncError.message||'database error';}
+ }
+ if(localSyncIssue)setCloudStatus('Device records are preserved here but some are still waiting to sync: '+localSyncIssue,true);
+ else setCloudStatus(importedLocal?'Connected · recovered device records and synced.':'Connected · shared records loaded ('+remoteCount+' records).');
+}
+async function syncCloudKind(kind,array){
+ const previous=cloudSnapshots[kind]||[];
+ const previousById=new Map(previous.map(r=>[String(r.id),r]));
+ const currentIds=new Set(array.map(r=>String(r.id)));
+ for(const old of previous){
+  if(!currentIds.has(String(old.id))&&old._dbId){
+   await cloudRequest('/rest/v1/vms_records?id=eq.'+encodeURIComponent(old._dbId),{method:'DELETE'});
+  }
+ }
+ for(const item of array){
+  const old=previousById.get(String(item.id));
+  if(old&&old._dbId&&cloudRecordSignature(old)===cloudRecordSignature(item))continue;
+  if(!item._dbId)item._dbId=crypto.randomUUID();
+  if(!item._createdById)item._createdById=authSession.user.id;
+  const payload={kind,cvd:item.hospital||item.cvd||currentProfile.cvd||'Unknown',data:cleanCloudRecord(item)};
+  if(old&&old._dbId){
+   // Update existing rows with PATCH. POST+upsert invokes the INSERT RLS check
+   // on conflict, which correctly rejects rows originally created by another user.
+   await cloudRequest('/rest/v1/vms_records?id=eq.'+encodeURIComponent(old._dbId),{
+    method:'PATCH',headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+    body:JSON.stringify(payload)
+   });
+  }else{
+   await cloudRequest('/rest/v1/vms_records',{
+    method:'POST',headers:{'Content-Type':'application/json','Prefer':'return=minimal'},
+    body:JSON.stringify({...payload,id:item._dbId,created_by:item._createdById})
+   });
+  }
+ }
+ cloudSnapshots[kind]=array.map(r=>({...r}));
+}
+async function cloudSync(){
+ if(!authSession||!currentProfile)return;
+ await syncCloudKind('vaccine',records);
+ await syncCloudKind('vaccination',animalVaccinationRecords);
+ await syncCloudKind('inspection',inspectionRecords);
+ await syncCloudKind('leave',leaveRecords);
+ await syncCloudKind('diary',diaryRecords);
+ await syncCloudKind('scheme',schemeRecords);
+ await syncCloudKind('medicine_stock',medicineStockRecords);
+ await syncCloudKind('certificate',certificateRecords);
+ if(currentProfile.role==='admin'){
+  const clean=safeConfig(config),signature=JSON.stringify(clean);
+  if(signature!==settingsSnapshot){
+   await cloudRequest('/rest/v1/vms_settings?on_conflict=key',{
+    method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},
+    body:JSON.stringify({key:'app',value:clean,updated_by:authSession.user.id,updated_at:new Date().toISOString()})
+   });
+   settingsSnapshot=signature;
+  }
+ }
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));localStorage.setItem(CERTIFICATE_KEY,JSON.stringify(certificateRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
+ setCloudStatus('All changes synced to shared database.');
+}
+
+const HOSPITALS=['CVD 135SB','CVD 131NB','CVD 133NB','CVD 129NB','CVD 163NB','CVD 64SB'];
+const STAFF=['M Iqbal','Mushtaq Ahmad','M Ilyas','M Ashraf','Manzoor Hussain','Abdur Rehman','M Umair','M Amir','M Zakir','Shahid Imran'];
+const HOSPITAL_STAFF={'CVD 135SB':['M Zakir'],'CVD 131NB':['M Iqbal','Mushtaq Ahmad','M Ilyas'],'CVD 133NB':['M Ashraf','Manzoor Hussain'],'CVD 163NB':['M Umair','Abdur Rehman'],'CVD 129NB':['Shahid Imran'],'CVD 64SB':['M Amir']};
+const VACCINES=['HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'];
+const MONTHS=['July','August','September','October','November','December','January','February','March','April','May','June'];
+const SCHEMES_KEY='vms_schemes_v1';
+ localStorage.removeItem('vms_appreciation_certificates_v1');
+const KEY='vms_records_v1',CFG='vms_config_v1',LEAVE_KEY='vms_leave_records_v1',INSPECTION_KEY='vms_inspection_records_v1',DIARY_KEY='vms_monthly_diary_v1',ANIMAL_VACCINATION_KEY='vms_animal_vaccinations_v1',MEDICINE_STOCK_KEY='vms_medicine_stock_v1';
+function loadJSON(k,fallback){try{let v=JSON.parse(localStorage.getItem(k)||'null');return v!==null?v:fallback}catch(e){return fallback}}
+let records=loadJSON(KEY,[]);if(!Array.isArray(records))records=[];
+let config=loadJSON(CFG,{});if(!config||typeof config!=='object')config={};
+let leaveRecords=loadJSON(LEAVE_KEY,[]);if(!Array.isArray(leaveRecords))leaveRecords=[];
+let inspectionRecords=loadJSON(INSPECTION_KEY,[]);if(!Array.isArray(inspectionRecords))inspectionRecords=[];
+let diaryRecords=loadJSON(DIARY_KEY,[]);if(!Array.isArray(diaryRecords))diaryRecords=[];
+let animalVaccinationRecords=loadJSON(ANIMAL_VACCINATION_KEY,[]);if(!Array.isArray(animalVaccinationRecords))animalVaccinationRecords=[];
+let schemeRecords=loadJSON(SCHEMES_KEY,[]);if(!Array.isArray(schemeRecords))schemeRecords=[];
+let medicineStockRecords=loadJSON(MEDICINE_STOCK_KEY,[]);if(!Array.isArray(medicineStockRecords))medicineStockRecords=[];
+let certificateRecords=loadJSON(CERTIFICATE_KEY,[]);if(!Array.isArray(certificateRecords))certificateRecords=[];
+delete config.staffUser;delete config.staffPin;delete config.adminUser;delete config.adminPin;
+config.opening=config.opening||{};config.receivedToDate=config.receivedToDate||{};config.hospitalStaff=config.hospitalStaff||{};
+let role=null,loggedStaff='',activeTab='received';
+function updateNativeScreenshotPolicy(){try{if(window.VmsNativeSecurity&&typeof window.VmsNativeSecurity.setAdminMode==='function')window.VmsNativeSecurity.setAdminMode(role==='admin');}catch(e){console.warn('Could not update native screen security:',e);}}
+const ACCOUNT_IDLE_LIMIT=30*60*1000, ACCOUNT_LAST_ACTIVITY_KEY='vms_account_last_activity_v1';
+let accountIdleTimer=null;
+function stopAccountIdleTimer(){if(accountIdleTimer){clearInterval(accountIdleTimer);accountIdleTimer=null;}localStorage.removeItem(ACCOUNT_LAST_ACTIVITY_KEY)}
+function touchAccountActivity(){if(authSession&&currentProfile)localStorage.setItem(ACCOUNT_LAST_ACTIVITY_KEY,String(Date.now()))}
+function checkAccountIdle(){if(!authSession||!currentProfile)return;const last=Number(localStorage.getItem(ACCOUNT_LAST_ACTIVITY_KEY)||0);if(last&&Date.now()-last>=ACCOUNT_IDLE_LIMIT){stopAccountIdleTimer();clearPersistedStaffSession();authSession=null;currentProfile=null;role=null;loggedStaff='';if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}goHome();alert('Your account was logged out after 30 minutes of inactivity. Please log in again.')}}
+function startAccountIdleTimer(){stopAccountIdleTimer();touchAccountActivity();accountIdleTimer=setInterval(checkAccountIdle,15000)}
+['pointerdown','keydown','touchstart','scroll','input','change'].forEach(evt=>document.addEventListener(evt,()=>{if(authSession)touchAccountActivity()},{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(authSession&&!document.hidden)checkAccountIdle()});
+let vaccineTotalsCache=null;
+function invalidateVaccineTotals(){vaccineTotalsCache=null;}
+function combinedVaccineTransactions(){
+ // The current Vaccination module is the source of truth when an entry also
+ // exists in the older Vaccine Received/Used register. Keep legacy-only rows
+ // (including usage transactions), but do not count the same submission twice.
+ const result=[],seen=new Set();
+ const keyOf=r=>JSON.stringify([
+  String(r.date||'').trim(),
+  String(r.hospital||r.cvd||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''),
+  String(r.staff||r.staffName||'').trim().toUpperCase().replace(/\s+/g,' '),
+  String(r.vaccine||r.vaccineType||'').trim().toUpperCase(),
+  String(r.type||r.transaction||'').trim().toLowerCase()==='receive'?'received':String(r.type||r.transaction||'').trim().toLowerCase()
+ ]);
+ for(const r of animalVaccinationRecords){
+  const key=keyOf(r);if(!r.staff||!r.vaccine||!Number(r.doses))continue;
+  result.push(r);seen.add(key);
+ }
+ for(const r of records){
+  const key=keyOf(r);if(!r.staff||!r.vaccine||!Number(r.doses)||seen.has(key))continue;
+  result.push(r);seen.add(key);
+ }
+ return result;
+}
+function getVaccineTotals(){
+ if(vaccineTotalsCache)return vaccineTotalsCache;
+ const totals=new Map(),add=(key,doses)=>totals.set(key,(totals.get(key)||0)+doses);
+ for(const r of combinedVaccineTransactions()){
+  const staff=r.staff||'',vaccine=r.vaccine||'',rawType=String(r.type||r.transaction||'').toLowerCase(),
+        type=(rawType==='receive'?'received':rawType),month=r.month||monthFromDate(r.date)||'',
+        hospital=r.hospital||r.cvd||'',doses=Number(r.doses||r.numberOfDoses)||0;
+  if(!staff||!vaccine||!['received','used'].includes(type)||!doses)continue;
+  add(JSON.stringify([staff,vaccine,type]),doses);
+  add(JSON.stringify([staff,vaccine,type,month]),doses);
+  add(JSON.stringify([staff,vaccine,type,month,hospital]),doses);
+  if(hospital)add(JSON.stringify([staff,vaccine,type,'',hospital]),doses);
+ }
+ vaccineTotalsCache=totals;return totals;
+}
+function save(){
+ invalidateVaccineTotals();
+ localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
+ localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));localStorage.setItem(CERTIFICATE_KEY,JSON.stringify(certificateRecords));
+ if(authSession&&currentProfile){cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync()).catch(err=>{console.error(err);setCloudStatus(err.message||'Could not sync changes.',true);});}
+}
+function medicineStockVisibleRecords(){return role==='admin'?medicineStockRecords:medicineStockRecords.filter(r=>(r.hospital||r.cvd)===currentProfile?.cvd);}
+function renderMedicineStock(){
+ const c=document.getElementById('medicineStockContent');if(!c)return;
+ const hospitals=allHospitals();const selected=role==='admin'?(document.getElementById('medicineStockHospital')?.value||'All Hospitals'):currentProfile.cvd;
+ const rows=medicineStockVisibleRecords().filter(r=>selected==='All Hospitals'||(r.hospital||r.cvd)===selected).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ const totals={};rows.forEach(r=>{const n=String(r.medicine||'').trim();if(!n)return;totals[n]=totals[n]||{received:0,issued:0};totals[n][r.transaction==='received'?'received':'issued']+=Number(r.quantity)||0;});
+ const filter=role==='admin'?'<div><label>Hospital / CVD</label><select id="medicineStockHospital" onchange="renderMedicineStock()"><option>All Hospitals</option>'+hospitals.map(h=>'<option '+(selected===h?'selected':'')+'>'+esc(h)+'</option>').join('')+'</select></div>':'';
+ c.innerHTML='<p class="muted">Record medicine received and issued. Balance is calculated automatically: total received minus total issued.</p><form id="medicineStockForm" class="panel"><div class="grid">'+filter+'<div><label>Medicine Name</label><input id="medicineStockName" required maxlength="100"></div><div><label>Transaction</label><select id="medicineStockType"><option value="received">Medicine Received</option><option value="issued">Medicine Issued</option></select></div><div><label>Quantity</label><input id="medicineStockQty" type="number" min="1" step="1" required></div><div><label>Date</label><input id="medicineStockDate" type="date" value="'+currentLocalVmsDate()+'" max="'+currentLocalVmsDate()+'" required></div><div class="wide"><label>Remarks</label><input id="medicineStockRemarks" maxlength="250"></div></div><div class="actions"><button type="submit">Save Stock Entry</button></div></form><h3>Medicine Balance</h3><div class="tablewrap"><table><tr><th>Medicine</th><th>Received</th><th>Issued</th><th>Current Balance</th></tr>'+Object.keys(totals).map(n=>'<tr><td>'+esc(n)+'</td><td>'+totals[n].received+'</td><td>'+totals[n].issued+'</td><td class="'+(totals[n].received-totals[n].issued<0?'negative':'positive')+'">'+(totals[n].received-totals[n].issued)+'</td></tr>').join('')+(Object.keys(totals).length?'':'<tr><td colspan="4">No stock entries yet.</td></tr>')+'</table></div><h3>Transactions</h3><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Medicine</th><th>Type</th><th>Quantity</th><th>Remarks</th><th>Action</th></tr>'+rows.map(r=>'<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.medicine||'')+'</td><td>'+(r.transaction==='received'?'Received':'Issued')+'</td><td>'+Number(r.quantity||0)+'</td><td>'+esc(r.remarks||'')+'</td><td>'+(role==='admin'||r._createdById===authSession?.user?.id?'<button class="danger" onclick="deleteMedicineStock(\''+esc(r.id)+'\')">Delete</button>':'—')+'</td></tr>').join('')+(rows.length?'':'<tr><td colspan="8">No transactions found.</td></tr>')+'</table></div>';
+ document.getElementById('medicineStockForm').addEventListener('submit',submitMedicineStock);
+}
+async function submitMedicineStock(e){e.preventDefault();const medicine=document.getElementById('medicineStockName').value.trim(),transaction=document.getElementById('medicineStockType').value,quantity=Number(document.getElementById('medicineStockQty').value),date=document.getElementById('medicineStockDate').value,staff=currentProfile.staff_name||currentProfile.display_name||currentProfile.username,hospital=role==='staff'?currentProfile.cvd:(document.getElementById('medicineStockHospital')?.value||'All Hospitals');if(hospital==='All Hospitals'||!medicine||!Number.isInteger(quantity)||quantity<1||!date||date>currentLocalVmsDate()){alert('Select a hospital and enter a valid medicine, quantity and date.');return}const current=medicineStockVisibleRecords().filter(r=>(r.hospital||r.cvd)===hospital&&String(r.medicine||'').toLowerCase()===medicine.toLowerCase()).reduce((n,r)=>n+(r.transaction==='received'?1:-1)*(Number(r.quantity)||0),0);if(transaction==='issued'&&quantity>current){alert('Issued quantity cannot exceed available stock ('+current+').');return}medicineStockRecords.push({id:Date.now()+Math.random(),hospital,staff,medicine,transaction,quantity,date,remarks:document.getElementById('medicineStockRemarks').value.trim(),createdBy:staff,createdAt:new Date().toISOString()});save();try{await cloudSyncQueue;await cloudSync();renderMedicineStock();alert('Medicine stock entry saved to the shared database.');}catch(err){setCloudStatus(err.message||'Could not sync medicine stock.',true);alert('Entry saved on this device but shared sync failed: '+(err.message||'Please retry.'));}}
+function deleteMedicineStock(id){const r=medicineStockRecords.find(x=>String(x.id)===String(id));if(!r)return;if(role!=='admin'&&r._createdById!==authSession?.user?.id)return;if(!confirm('Delete this medicine stock entry?'))return;medicineStockRecords=medicineStockRecords.filter(x=>String(x.id)!==String(id));save();renderMedicineStock();}
+function opts(id,arr,manual=true){let el=document.getElementById(id);el.innerHTML=arr.map(x=>`<option>${esc(x)}</option>`).join('')+(manual?'<option value="__manual">Add Manual</option>':'');}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function staffForHospital(h){if(currentProfile?.role==='staff')return h===currentProfile.cvd&&currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...(HOSPITAL_STAFF[h]||[]),...(config.hospitalStaff[h]||[]),...records.filter(r=>r.hospital===h&&!((HOSPITAL_STAFF[h]||[]).includes(r.staff))).map(r=>r.staff)])]}
+function fillStaffOptions(selected){let h=val('hospital'),s=document.getElementById('staffName'),names=staffForHospital(h);s.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');if(selected&&names.includes(selected))s.value=selected;else if(names.length)s.selectedIndex=0}
+function vaccineDiaryPeriod(dateText){
+ if(!dateText)return null;
+ const d=new Date(dateText+'T12:00:00');
+ if(Number.isNaN(d.getTime()))return null;
+ // Diary month is named for the month containing the 20th:
+ // 21 Nov–20 Dec = December diary; 21 Dec–20 Jan = January diary.
+ // Therefore dates from the 21st onward belong to the following diary month.
+ if(d.getDate()>=21)d.setMonth(d.getMonth()+1);
+ const month=MONTHS[(d.getMonth()+6)%12];
+ const financialYear=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;
+ return {month,financialYear};
+}
+function monthFromDate(dateText){
+ const period=vaccineDiaryPeriod(dateText);
+ return period?period.month:'';
+}
+function updateMonth(){applyVaccineDateLimit();
+ const dateInput=document.getElementById('entryDate');
+ const monthInput=document.getElementById('month');
+ if(!dateInput||!monthInput)return;
+ monthInput.value=monthFromDate(dateInput.value);
+ renderMonthlyDiaryVaccineReport();
+}
+function bindEntryDateMonth(){
+ const dateInput=document.getElementById('entryDate');
+ if(!dateInput||dateInput.dataset.monthBinding==='1')return;
+ dateInput.dataset.monthBinding='1';
+ ['input','change','blur'].forEach(evt=>dateInput.addEventListener(evt,updateMonth));
+}
+function renderMonthlyDiaryVaccineReport(){
+ const table=document.getElementById('monthlyDiaryVaccineReport');
+ if(!table)return;
+ const hospital=val('hospital');
+ const period=vaccineDiaryPeriod(val('entryDate'))||vaccineDiaryPeriod(new Date().toISOString().slice(0,10));
+ const fy=period.financialYear,months=MONTHS;
+ const vaccines=allVaccines();
+ let grandByMonth=Array(12).fill(0),grandTotal=0;
+ const body=vaccines.map(v=>{
+  const values=months.map(m=>hospitalVaccineUsedTotal(hospital,v,fy,m));
+  const total=values.reduce((a,b)=>a+b,0);
+  values.forEach((n,i)=>grandByMonth[i]+=n);grandTotal+=total;
+  return `<tr><td><strong>${esc(v)}</strong></td>${values.map(n=>`<td>${n}</td>`).join('')}<td><b>${total}</b></td></tr>`;
+ }).join('');
+ table.innerHTML=`<h3>Monthly Diary Report</h3>
+ <p class="muted">Doses used at ${esc(hospital||'selected hospital')} · Financial year ${fy}–${fy+1}. Diary months run from the 21st to the 20th; dates before the 21st are counted in the preceding month. Totals include all staff assigned to this hospital.</p>
+ <div class="tablewrap"><table><tr><th>Vaccine</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr>
+ ${body||'<tr><td colspan="14" class="muted">No vaccine entries for this financial year.</td></tr>'}
+ <tr><th>GRAND TOTAL</th>${grandByMonth.map(n=>`<th>${n}</th>`).join('')}<th>${grandTotal}</th></tr></table></div>`;
+}
+function dosesUsedAllowedNow(){return config.allowDosesUsedOutsideWindow===true}
+function dosesReceivedAllowedNow(){return config.allowDosesReceived===true}
+function refreshDosesUsedAvailability(){
+ const usedAllowed=dosesUsedAllowedNow(),receivedAllowed=dosesReceivedAllowedNow();
+ document.querySelectorAll('#transactionChoices [data-value="used"],#staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="used"]').forEach(button=>{
+  button.disabled=!usedAllowed;button.title=usedAllowed?'Doses Used is available':'Doses Used is locked until the administrator grants permission';
+  button.setAttribute('aria-disabled',String(!usedAllowed));button.style.opacity=usedAllowed?'':'0.45';button.style.cursor=usedAllowed?'':'not-allowed';
+ });
+ document.querySelectorAll('#transactionChoices [data-value="received"],#staffVaccinationArea #animalVaccinationForm .transaction-choice[data-value="received"]').forEach(button=>{
+  button.disabled=!receivedAllowed;button.title=receivedAllowed?'Doses Received is available':'Doses Received is locked until the administrator grants permission';
+  button.setAttribute('aria-disabled',String(!receivedAllowed));button.style.opacity=receivedAllowed?'':'0.45';button.style.cursor=receivedAllowed?'':'not-allowed';
+ });
+ if(!usedAllowed&&val('transaction')==='used')document.getElementById('transaction').value='';
+ if(!receivedAllowed&&val('transaction')==='received')document.getElementById('transaction').value='';
+ if(!usedAllowed&&val('animalVacTransaction')==='used')document.getElementById('animalVacTransaction').value='';
+ if(!receivedAllowed&&val('animalVacTransaction')==='received')document.getElementById('animalVacTransaction').value='';
+ document.querySelectorAll('#transactionChoices .transaction-choice,#staffVaccinationArea #animalVaccinationForm .transaction-choice').forEach(b=>b.classList.toggle('selected',!b.disabled&&b.dataset.value===(b.closest('#transactionChoices')?val('transaction'):val('animalVacTransaction'))));
+}
+function selectChoice(group,value){
+ if(group==='transactionChoices'&&value==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}
+ if(group==='transactionChoices'&&value==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');return}
+ document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('selected',b.dataset.value===value));document.getElementById(group==='vaccineChoices'?'vaccine':'transaction').value=value;
+}
+function renderChoices(){document.getElementById('vaccineChoices').innerHTML=VACCINES.map(v=>`<button type="button" class="choice vaccine-choice" data-value="${esc(v)}">${esc(v)}</button>`).join('')+`<button type="button" class="choice vaccine-choice" id="addManualVaccine">＋ Add Manual Vaccine</button>`;document.querySelectorAll('#vaccineChoices .vaccine-choice').forEach(b=>b.addEventListener('click',()=>{if(b.id==='addManualVaccine'){addManualVaccine();return}selectChoice('vaccineChoices',b.dataset.value)}));document.querySelectorAll('#transactionChoices .choice').forEach(b=>b.addEventListener('click',()=>selectChoice('transactionChoices',b.dataset.value)));selectChoice('transactionChoices','received');refreshDosesUsedAvailability()}
+function saveBalanceLabels(){
+ if(role!=='admin'||currentProfile?.role!=='admin'){alert('Only the administrator can change these labels.');return;}
+ const opening=document.getElementById('balanceOpeningLabelSetting')?.value.trim();
+ const received=document.getElementById('balanceReceivedLabelSetting')?.value.trim();
+ const closing=document.getElementById('balanceClosingLabelSetting')?.value.trim();
+ if(!opening||!received||!closing){alert('Please complete all three labels.');return;}
+ config.balanceOpeningLabel=opening;config.balanceReceivedLabel=received;config.balanceClosingLabel=closing;
+ save();alert('Vaccine balance labels saved and shared with all staff accounts.');
+}
+function setDosesUsedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesUsedOutsideWindow=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Permission granted: staff can now select Doses Used.':'Permission revoked: Doses Used is locked for staff.');}
+function setDosesReceivedAdminPermission(checked){if(role!=='admin'||currentProfile?.role!=='admin')return;config.allowDosesReceived=!!checked;save();refreshDosesUsedAvailability();alert(checked?'Permission granted: staff can now select Doses Received.':'Permission revoked: Doses Received is locked for staff.');}
+function addManualVaccine(){const entered=prompt('Enter the vaccine name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a vaccine name.');return}const existing=[...document.querySelectorAll('#vaccineChoices .vaccine-choice')].find(b=>(b.dataset.value||'').toLowerCase()===name.toLowerCase());if(existing&&existing.id!=='addManualVaccine'){selectChoice('vaccineChoices',existing.dataset.value);return}const button=document.createElement('button');button.type='button';button.className='choice vaccine-choice';button.dataset.value=name;button.textContent=name;button.addEventListener('click',()=>selectChoice('vaccineChoices',name));document.getElementById('vaccineChoices').insertBefore(button,document.getElementById('addManualVaccine'));selectChoice('vaccineChoices',name)}
+function fill(){opts('hospital',allHospitals(),false);if(currentProfile?.role==='staff')document.getElementById('hospital').value=currentProfile.cvd;renderChoices();fillStaffOptions(currentProfile?.staff_name);bindEntryDateMonth();applyVaccineDateLimit();const now=new Date();if(!document.getElementById('entryDate').value)document.getElementById('entryDate').value=currentLocalVmsDate();updateMonth()}
+document.addEventListener('change',e=>{
+  if(e.target.id==='hospital'){fillStaffOptions();renderStaffBalance(val('staffName'));renderMonthlyDiaryVaccineReport()}
+  else if(e.target.id==='staffName'&&e.target.value!=='__manual'){renderStaffBalance(val('staffName'))}
+  else if(e.target.id==='entryDate'){updateMonth();refreshDosesUsedAvailability()}
+});
+['staffName','vaccine'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id&&e.target.value==='__manual'){let label=id==='staffName'?'staff name':'vaccine type',v=prompt('Enter '+label+':');if(v&&v.trim()){let o=document.createElement('option');o.value=v.trim();o.textContent=v.trim();e.target.insertBefore(o,e.target.lastElementChild);e.target.value=v.trim();if(id==='staffName'){let h=val('hospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),v.trim()];save();renderStaffBalance(v.trim())}}else e.target.selectedIndex=0}}));
+function hideAll(){['home','login','staff','leave','admin','certificates'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
+function goHome(){hideAll();document.getElementById(authSession?'home':'login').classList.remove('hidden')}
+function openModule(which){
+ if(which==='certificates'){if(!authSession||!currentProfile){showLogin('certificates');return;}if(currentProfile.role==='staff'&&!hasStaffModulePermission('certificates')){alert('Admin permission is required to access Appreciation Certificates.');return;}hideAll();document.getElementById('certificates').classList.remove('hidden');renderCertificates();return;}
+ if(!authSession||!currentProfile){hideAll();document.getElementById('login').classList.remove('hidden');return}
+ if(role==='staff'&&!hasStaffModulePermission(which==='inspections'?'inspections':which==='diary'?'diary':which==='leaves'?'leaves':which==='medicineStock'?'medicineStock':which==='vaccination'?'vaccination':which==='schemes'?'schemes':'')){alert('The administrator has not granted access to this module.');goHome();return;}
+ hideAll();
+ if(which==='medicineStock'){document.getElementById('medicineStockPage').classList.remove('hidden');renderMedicineStock();return;}
+ if(role==='admin'){
+  activeTab=which==='certificates'?'certificates':which==='schemes'?'schemes':which==='hospitals'?'hospitals':which==='leaves'?'leaves':which==='inspections'?'inspections':which==='diary'?'diary':'received';
+  document.getElementById('admin').classList.remove('hidden');
+  renderAdmin();
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
+ }else{
+  if((which==='diary'||which==='inspections')&&!hasStaffModulePermission(which)){alert('The administrator has not granted access to this module.');goHome();return;}
+  document.getElementById('staff').classList.remove('hidden');
+  showStaffArea(which==='leaves'?'leave':which==='inspections'?'inspection':which);
+ }
+}
+function showLogin(r){requestedArea=r||'direct';role=null;hideAll();document.getElementById('login').classList.remove('hidden');document.getElementById('loginTitle').textContent='Sign in';document.getElementById('loginUser').value='';document.getElementById('loginPin').value='';document.getElementById('loginMsg').textContent='';const loginButton=document.getElementById('loginButton');if(loginButton)loginButton.disabled=false;document.getElementById('loginUser').focus()}
+window.handleVmsLogin=handleVmsLogin;
+const vmsLoginForm=document.getElementById('loginForm');
+if(vmsLoginForm&&!vmsLoginForm.dataset.vmsBound){vmsLoginForm.addEventListener('submit',event=>{event.preventDefault();handleVmsLogin();});vmsLoginForm.dataset.vmsBound='1';}
+async function handleVmsLogin(){
+ const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPin').value;
+ const msg=document.getElementById('loginMsg');
+ if(!u||!p){msg.textContent='Enter your username and four-digit PIN.';return}
+ const btn=document.getElementById('loginButton');btn.disabled=true;msg.textContent='Signing in…';
+ try{
+  // Keep authentication separate from data loading so a database/RLS error
+  // cannot make a valid account appear to have failed its login.
+  const result=await authRequest('login',{username:u,pin:p});
+  authSession=result.session;currentProfile=result.profile;role=result.profile.role;
+  updateNativeScreenshotPolicy();
+  loggedStaff=result.profile.staff_name||result.profile.display_name||result.profile.username;
+  startAccountIdleTimer();
+  if(role==='staff')persistStaffSession();
+ }catch(err){
+  authSession=null;currentProfile=null;role=null;clearPersistedStaffSession();
+  msg.textContent=err.message||'Unable to sign in. Check your username and PIN.';
+  btn.disabled=false;return;
+ }
+ hideAll();
+ if(role==='admin'){
+  document.getElementById('admin').classList.remove('hidden');
+  activeTab='hospitals';
+ }else{
+  document.getElementById('home').classList.remove('hidden');
+  document.getElementById('homeTiles').innerHTML=staffHomeTiles();
+  updateHomeNoAccessLogout();
+ }
+ msg.textContent='';
+ try{
+  await cloudLoadData();
+ }catch(err){
+  setCloudStatus('Signed in, but shared data could not be loaded: '+(err.message||'Unknown database error'),true);
+ }
+ if(role==='staff')document.getElementById('homeTiles').innerHTML=staffHomeTiles();
+  updateHomeNoAccessLogout();
+ try{
+  if(role==='staff'&&!leaveUpdateTimer)leaveUpdateTimer=setInterval(refreshStaffLeaveUpdates,20000);
+  if(role==='admin'){
+   activeTab='hospitals';renderAdmin();
+   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===activeTab));
+  }else{
+   document.getElementById('staffBadge').textContent=loggedStaff;
+   fill();renderMine();renderStaffBalance(val('staffName'));initInspectionForm();renderMyInspections();initDiaryForm();renderMyDiary();
+  }
+ }catch(err){
+  setCloudStatus('Signed in, but the page could not finish loading: '+(err.message||'Unknown error'),true);
+ }
+ btn.disabled=false;
+}
+async function bootstrapAdmin(){
+ const secret=prompt('Enter the one-time setup secret saved in Supabase Edge Function Secrets:');if(!secret)return;
+ const pin=prompt('Create a four-digit PIN for admin username Rohan:');if(!/^[0-9]{4}$/.test(pin||'')){alert('PIN must contain exactly four digits.');return}
+ const confirmPin=prompt('Enter the same four-digit PIN again:');if(pin!==confirmPin){alert('The PINs do not match.');return}
+ try{await authRequest('bootstrap_admin',{username:'Rohan',pin},secret);alert('Admin account created. Log in using username Rohan and your new PIN.');document.getElementById('loginUser').value='Rohan';document.getElementById('loginPin').value='';}
+ catch(err){alert(err.message||'Admin setup failed.');}
+}
+function forgot(){alert('Email and public password recovery are disabled. The administrator can reset staff PINs from Admin → Settings. If the admin PIN is lost, use the secure account recovery procedure in the Supabase project.');}
+function logout(){
+ stopAccountIdleTimer();clearPersistedStaffSession();if(leaveUpdateTimer){clearInterval(leaveUpdateTimer);leaveUpdateTimer=null;}authSession=null;currentProfile=null;role=null;loggedStaff='';
+ updateNativeScreenshotPolicy();
+ cloudSnapshots={vaccine:[],inspection:[],leave:[],diary:[]};settingsSnapshot=null;goHome();
+}
+function currentLocalVmsDate(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+function applyVaccineDateLimit(){const max=currentLocalVmsDate();['entryDate','animalVacDate'].forEach(id=>{const input=document.getElementById(id);if(input){input.max=max;if(input.value&&!isCurrentOrPastVaccineDate(input.value))input.value=max;}});}
+function isCurrentOrPastVaccineDate(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||'')))return false;const d=new Date(date+'T12:00:00');if(Number.isNaN(d.getTime()))return false;return date<=currentLocalVmsDate();}
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();if(!val('entryDate')){document.getElementById('entryDate').value=currentLocalVmsDate();updateMonth();}if(!isCurrentOrPastVaccineDate(val('entryDate'))){alert('Future dates are not allowed for vaccine entries. Please select today or an earlier date.');return;}let submittedStaff=val('staffName');if(val('transaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');return}if(val('transaction')==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');return}if(!val('vaccine')){alert('Please select a vaccine type.');return}if(!val('transaction')){alert('Please select Doses Received or Doses Used.');return}let r={id:Date.now()+Math.random(),hospital:val('hospital'),staff:submittedStaff,month:monthFromDate(val('entryDate')),date:val('entryDate'),vaccine:val('vaccine'),type:val('transaction'),doses:Number(val('doses')),createdBy:loggedStaff};r._createdAt=new Date().toISOString();records.push(r);save();renderMine();e.target.reset();fill();renderStaffBalance(submittedStaff);renderMonthlyDiaryVaccineReport();alert('Vaccine record saved.')});
+
+const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Daily Expenditure','Sera and Vaccine','Vaccine Inoculation','Ledger Book','Tree Plantation','Daily Diary','Punjab Livestock Card','Farmer Day','School Focus Program'];
+function hasStaffModulePermission(module){if(role!=='staff')return true;const p=config.staffModulePermissions?.[currentProfile?.username]||{};return p[module]===true;}
+function setStaffModulePermission(username,module,enabled,checkbox){const allowed=['vaccination','medicineStock','diary','leaves','schemes','inspections'];if(role!=='admin'||!allowed.includes(module))return;config.staffModulePermissions=config.staffModulePermissions||{};config.staffModulePermissions[username]=config.staffModulePermissions[username]||{};config.staffModulePermissions[username][module]=enabled===true;if(checkbox){const status=checkbox.parentElement.querySelector('.permission-status');if(status)status.textContent=enabled?'Allowed':'Blocked';}save();}
+function updateHomeNoAccessLogout(){const button=document.getElementById('homeNoAccessLogout');if(!button)return;const noAccess=role==='staff'&&!staffHomeTiles().trim();button.classList.toggle('hidden',!noAccess);}
+function staffHomeTiles(){return (hasStaffModulePermission('vaccination')?'<button class="tile" onclick="openModule(\'vaccination\')"><span>🐄</span>Vaccines</button>':'')+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Report</button>':'')+(hasStaffModulePermission('leaves')?'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>':'')+(hasStaffModulePermission('schemes')?'<button class="tile" onclick="openModule(\'schemes\')"><span>📑</span>Schemes</button>':'')+(hasStaffModulePermission('inspections')?'<button class="tile inspection-home-tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
+function showStaffArea(which){
+ const moduleKey=which==='inspection'?'inspections':which==='diary'?'diary':which==='leave'?'leaves':which==='vaccine'||which==='vaccination'?'vaccination':which==='schemes'?'schemes':null;
+ if(moduleKey&&!hasStaffModulePermission(moduleKey)){alert('The administrator has not granted access to this module.');goHome();return;}
+ if(which==='leave'){
+  document.getElementById('staff').classList.add('hidden');
+  document.getElementById('leave').classList.remove('hidden');
+  document.getElementById('leaveBadge').textContent=loggedStaff;
+  initLeaveForm();renderMyLeaves();return;
+ }
+ document.getElementById('leave').classList.add('hidden');
+ document.getElementById('staff').classList.remove('hidden');
+ document.getElementById('staffVaccineArea').classList.toggle('hidden',which!=='vaccine');
+ document.getElementById('staffInspectionArea').classList.toggle('hidden',which!=='inspection');
+ document.getElementById('staffVaccinationArea').classList.toggle('hidden',which!=='vaccination');
+ document.getElementById('staffDiaryArea').classList.toggle('hidden',which!=='diary');
+ document.getElementById('staffSchemesArea').classList.toggle('hidden',which!=='schemes');
+ if(which==='schemes'){initStaffSchemesForm();renderMySchemes();}
+ if(which==='vaccine'){fill();renderMine();renderStaffBalance(val('staffName'));renderMonthlyDiaryVaccineReport();}
+ if(which==='vaccination'){initAnimalVaccinationForm();renderMyAnimalVaccinations();}
+ if(which==='inspection'){initInspectionForm();renderMyInspections();}
+ if(which==='diary'){initDiaryForm();renderMyDiary();const form=document.getElementById('diaryEntryForm');if(form&&!form.dataset.submitBound){form.addEventListener('submit',submitDiary);form.dataset.submitBound='1';}}
+}
+function animalVaccinationFinancialYear(date){
+ const startYear=(date.getMonth()>5||(date.getMonth()===5&&date.getDate()>=21))?date.getFullYear():date.getFullYear()-1;
+ return startYear;
+}
+function updateAnimalVaccinationPeriod(){
+ const raw=val('animalVacDate'),date=raw?new Date(raw+'T12:00:00'):new Date();
+ if(Number.isNaN(date.getTime()))return;
+ const startYear=animalVaccinationFinancialYear(date);
+ document.getElementById('animalVacYear').value='21 June '+startYear+' – 20 June '+(startYear+1);
+ document.getElementById('animalVacMonth').value=date.toLocaleString('en',{month:'long'});if(document.getElementById('myAnimalVaccinationSummary'))renderMyAnimalVaccinationSummary();
+}
+function selectAnimalVaccinationTransaction(type,button){
+ if(type==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
+ if(type==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
+ document.getElementById('animalVacTransaction').value=type;
+ document.querySelectorAll('#staffVaccinationArea .transaction-choice').forEach(b=>b.classList.toggle('selected',b===button));
+}
+function selectAnimalVaccinationType(type,button){
+ if(type==='__manual'){
+  const manual=prompt('Enter vaccine type:');if(!manual||!manual.trim())return;
+  type=manual.trim();
+  const choices=document.getElementById('animalVacVaccineChoices');
+  const b=document.createElement('button');b.type='button';b.className='choice vaccine-choice selected';b.textContent=type;b.onclick=()=>selectAnimalVaccinationType(type,b);
+  choices.insertBefore(b,choices.lastElementChild);
+ }
+ document.getElementById('animalVacVaccine').value=type;
+ document.querySelectorAll('#animalVacVaccineChoices .choice').forEach(b=>b.classList.toggle('selected',b===button||b.textContent===type));
+}
+function initAnimalVaccinationForm(){
+ const h=currentProfile?.cvd||'',s=currentProfile?.staff_name||currentProfile?.display_name||loggedStaff;
+ document.getElementById('animalVacHospital').value=h;
+ document.getElementById('animalVacStaff').value=s;
+ applyVaccineDateLimit();const date=document.getElementById('animalVacDate');if(!date.value)date.value=currentLocalVmsDate();date.max=currentLocalVmsDate();
+ updateAnimalVaccinationPeriod();
+ const choices=document.getElementById('animalVacVaccineChoices');
+ if(!choices.dataset.ready){
+  const types=['HS','FM','LSD','BQ','ET','CCP','PPR','ND'];
+  choices.innerHTML=types.map(v=>'<button type="button" class="choice vaccine-choice" onclick="selectAnimalVaccinationType(\''+v+'\',this)">'+v+'</button>').join('')+'<button type="button" class="choice" onclick="selectAnimalVaccinationType(\'__manual\',this)">Add Manual</button>';
+  choices.dataset.ready='1';
+ }
+ refreshDosesUsedAvailability();
+ const form=document.getElementById('animalVaccinationForm');
+ if(!form.dataset.bound){form.addEventListener('submit',submitAnimalVaccination);form.addEventListener('reset',()=>setTimeout(()=>{document.getElementById('animalVacTransaction').value='received';document.querySelectorAll('#staffVaccinationArea .transaction-choice').forEach((b,i)=>b.classList.toggle('selected',i===0));document.getElementById('animalVacVaccine').value='';document.querySelectorAll('#animalVacVaccineChoices .choice').forEach(b=>b.classList.remove('selected'));updateAnimalVaccinationPeriod();},0));form.dataset.bound='1';}
+}
+function submitAnimalVaccination(e){
+ e.preventDefault();
+ if(!val('animalVacDate')){document.getElementById('animalVacDate').value=currentLocalVmsDate();updateAnimalVaccinationPeriod();}
+ if(!isCurrentOrPastVaccineDate(val('animalVacDate'))){alert('Future dates are not allowed for vaccine entries. Please select today or an earlier date.');return;}
+ if(val('animalVacTransaction')==='used'&&!dosesUsedAllowedNow()){alert('Doses Used is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
+ if(val('animalVacTransaction')==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
+ const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),year:animalVaccinationFinancialYear(new Date(val('animalVacDate')+'T12:00:00')),month:val('animalVacMonth'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),type:val('animalVacTransaction'),vaccine:val('animalVacVaccine'),doses:Number(val('animalVacDoses')),createdBy:loggedStaff,createdByUsername:currentProfile?.username||loggedStaff};
+ if(!entry.date||!entry.hospital||!entry.staff||!['received','used'].includes(entry.type)||!entry.vaccine||!Number.isInteger(entry.doses)||entry.doses<1){alert('Please select the transaction type and vaccine, and enter a valid number of doses.');return;}
+ entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();renderMyAnimalVaccinationMonthlyBars();if(val('diaryHospital')===entry.hospital)refreshDiaryVaccineValues();
+ e.target.reset();initAnimalVaccinationForm();alert('Vaccine '+(entry.type==='received'?'receipt':'expenditure')+' submitted successfully.');
+}
+function renderMyAnimalVaccinationSummary(){
+ const table=document.getElementById('myAnimalVaccinationSummary');if(!table)return;
+ const hospital=val('animalVacHospital'),staff=val('animalVacStaff');
+ const ownRecords=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&r.hospital===hospital&&r.staff===staff);
+ const yearSelect=document.getElementById('myAnimalVacSummaryYear');
+ const currentYear=animalVaccinationFinancialYear(new Date());
+ const years=[...new Set([currentYear,...ownRecords.map(r=>{const d=r.date?new Date(r.date+'T12:00:00'):null;return d&&!Number.isNaN(d.getTime())?animalVaccinationFinancialYear(d):Number(r.year);}).filter(y=>Number.isFinite(y)&&y>0)])].sort((a,b)=>b-a);
+ const previous=Number(yearSelect?.value);
+ if(yearSelect){yearSelect.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'-'+(y+1)+'</option>').join('');yearSelect.value=years.includes(previous)?String(previous):String(years[0]);}
+ const year=Number(yearSelect?.value)||currentYear;
+ const diaryYearSelect=document.getElementById('myAnimalVacDiaryYear');
+ if(diaryYearSelect){diaryYearSelect.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'-'+(y+1)+'</option>').join('');diaryYearSelect.value=String(year);const fyLabel=document.getElementById('myAnimalVacDiaryYearLabel');if(fyLabel)fyLabel.textContent=year+'-'+(year+1);}
+ const start=new Date(year,5,21,0,0,0),end=new Date(year+1,5,21,0,0,0),julyStart=new Date(year,6,1,0,0,0);
+ const dated=ownRecords.map(r=>({...r,_date:r.date?new Date(r.date+'T12:00:00'):null})).filter(r=>r._date&&!Number.isNaN(r._date.getTime()));
+ const before=dated.filter(r=>r._date<start);
+ const selected=dated.filter(r=>r._date>=start&&r._date<end);
+ const vaccines=[...new Set([...['HS','FM','LSD','BQ','ET','CCP','PPR','ND'],...ownRecords.map(r=>r.vaccine).filter(Boolean)])];
+ const sum=(records,v,type)=>records.filter(r=>r.vaccine===v&&r.type===type).reduce((n,r)=>n+Number(r.doses||0),0);
+ const rows=vaccines.map(v=>{
+  const opening=sum(before,v,'received')-sum(before,v,'used');
+  const juneReceipts=sum(selected.filter(r=>r._date<julyStart),v,'received');
+  const yearReceipts=sum(selected.filter(r=>r._date>=julyStart),v,'received');
+  const used=sum(selected,v,'used');
+  const total=opening+juneReceipts+yearReceipts;
+  return {v,opening,juneReceipts,yearReceipts,total,used,balance:total-used};
+ });
+ const totals=rows.reduce((a,r)=>({opening:a.opening+r.opening,juneReceipts:a.juneReceipts+r.juneReceipts,yearReceipts:a.yearReceipts+r.yearReceipts,total:a.total+r.total,used:a.used+r.used,balance:a.balance+r.balance}),{opening:0,juneReceipts:0,yearReceipts:0,total:0,used:0,balance:0});
+ const grapeCell='background-color:#800080!important;color:#ffffff!important;font-weight:900!important;';
+ const greenCell='background-color:#d0ff00!important;color:#173b20!important;font-weight:900!important;';
+ table.innerHTML='<thead><tr class="vaccine-summary-header"><th style="'+grapeCell+'">Vaccine</th><th style="'+grapeCell+'">Opening Balance</th><th style="'+grapeCell+'">Received 21–30 June</th><th style="'+grapeCell+'">Received During Year</th><th style="'+grapeCell+'">Total Available</th><th style="'+grapeCell+'">Total Doses Used</th><th style="'+grapeCell+'">Remaining Balance</th></tr></thead><tbody>'+
+ (rows.length?rows.map(r=>'<tr><td><strong>'+esc(r.v)+'</strong></td><td>'+r.opening+'</td><td>'+r.juneReceipts+'</td><td>'+r.yearReceipts+'</td><td>'+r.total+'</td><td>'+r.used+'</td><td class="'+(r.balance<0?'negative':'positive')+'" style="background-color:#e6e6fa!important;color:#302b46!important;font-weight:700!important">'+r.balance+'</td></tr>').join(''):'<tr><td colspan="7" class="muted" style="text-align:center">No transactions for this financial year.</td></tr>')+
+ '</tbody><tfoot><tr class="vaccine-summary-grand"><th style="'+greenCell+'">Grand Total</th><th style="'+greenCell+'">'+totals.opening+'</th><th style="'+greenCell+'">'+totals.juneReceipts+'</th><th style="'+greenCell+'">'+totals.yearReceipts+'</th><th style="'+greenCell+'">'+totals.total+'</th><th style="'+greenCell+'">'+totals.used+'</th><th style="'+greenCell+'">'+totals.balance+'</th></tr></tfoot>';
+ renderMyAnimalVaccinationDiary();
+}
+
+function toggleMyVaccinationDiary(){
+ const panel=document.getElementById('myVaccinationDiaryPanel');if(!panel)return;
+ panel.classList.toggle('hidden');
+ if(!panel.classList.contains('hidden'))renderMyAnimalVaccinationDiary();
+}
+function renderMyAnimalVaccinationDiary(){
+ const table=document.getElementById('myAnimalVaccinationDiary');if(!table)return;
+ const hospital=val('animalVacHospital'),staff=val('animalVacStaff');
+ const own=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&r.hospital===hospital&&r.staff===staff);
+ const fySelect=document.getElementById('myAnimalVacDiaryYear'),monthSelect=document.getElementById('myAnimalVacDiaryMonth');
+ if(!fySelect||!monthSelect)return;
+ const years=[...new Set([animalVaccinationFinancialYear(new Date()),...own.map(r=>{const d=r.date?new Date(r.date+'T12:00:00'):null;return d&&!Number.isNaN(d.getTime())?animalVaccinationFinancialYear(d):0;}).filter(Boolean)])].sort((a,b)=>b-a);
+ const oldFY=Number(document.getElementById('myAnimalVacSummaryYear')?.value)||animalVaccinationFinancialYear(new Date()),oldMonth=monthSelect.value;
+ fySelect.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'-'+(y+1)+'</option>').join('');
+ fySelect.value=years.includes(oldFY)?String(oldFY):String(years[0]);const fyLabel=document.getElementById('myAnimalVacDiaryYearLabel');if(fyLabel)fyLabel.textContent=fySelect.value+'-'+(Number(fySelect.value)+1);
+ const months=['July','August','September','October','November','December','January','February','March','April','May','June'];
+ monthSelect.innerHTML=months.map(m=>'<option value="'+m+'">'+m+'</option>').join('');
+ monthSelect.value=months.includes(oldMonth)?oldMonth:months[(new Date().getMonth()+6)%12];
+ const fy=Number(fySelect.value),month=monthSelect.value;
+ const monthIndex=months.indexOf(month),monthYear=monthIndex<6?fy:fy+1;
+ const end=new Date(monthYear,monthIndex<6?monthIndex+6:monthIndex-6,20,23,59,59);
+ const start=new Date(end);start.setMonth(start.getMonth()-1);start.setDate(21);start.setHours(0,0,0,0);
+ const records=own.filter(r=>r.type==='used'&&r.date).filter(r=>{const d=new Date(r.date+'T12:00:00');return !Number.isNaN(d.getTime())&&d>=start&&d<=end;});
+ const vaccines=[...new Set([...['HS','FM','LSD','BQ','ET','CCP','PPR','ND'],...records.map(r=>r.vaccine).filter(Boolean)])];
+ const rows=vaccines.map(v=>({v,total:records.filter(r=>r.vaccine===v).reduce((n,r)=>n+Number(r.doses||0),0)}));
+ const grand=rows.reduce((n,r)=>n+r.total,0);
+ const fmt=d=>d.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
+ table.innerHTML='<thead><tr><th>Vaccine</th><th>'+month+' '+monthYear+' (21st to 20th)</th></tr></thead><tbody>'+
+ (rows.length?rows.map(r=>'<tr><td><strong>'+esc(r.v)+'</strong></td><td>'+r.total+'</td></tr>').join(''):'<tr><td colspan="2" class="muted" style="text-align:center">No vaccine expenditure for this diary month.</td></tr>')+
+ '</tbody><tfoot><tr class="vaccine-summary-grand"><th>Grand Total</th><th>'+grand+'</th></tr></tfoot>';
+ const note=document.getElementById('myVaccinationDiaryPeriodNote');
+ if(note)note.textContent='Period: '+fmt(start)+' to '+fmt(end);
+}
+function renderMyAnimalVaccinationMonthlyBars(){
+ const panel=document.getElementById('animalVacTotalsPie');if(!panel)return;
+ const hospital=val('animalVacHospital'),staff=val('animalVacStaff');
+ const own=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&r.hospital===hospital&&r.staff===staff);
+ const monthOrder=['July','August','September','October','November','December','January','February','March','April','May','June'];
+ const monthly=new Map(monthOrder.map(month=>[month,{received:0,used:0}]));
+ own.forEach(r=>{
+  const date=r.date?new Date(r.date+'T12:00:00'):null;
+  const month=date&&!Number.isNaN(date.getTime())?date.toLocaleString('en',{month:'long'}):String(r.month||'');
+  const item=monthly.get(month);if(!item)return;
+  const doses=Math.max(0,Number(r.doses)||0);
+  if(r.type==='received')item.received+=doses;
+  else if(r.type==='used')item.used+=doses;
+ });
+ const values=monthOrder.map(month=>({month,...monthly.get(month)}));
+ const receipts=values.reduce((sum,x)=>sum+x.received,0),utilized=values.reduce((sum,x)=>sum+x.used,0);
+ const maxValue=Math.max(1,...values.flatMap(x=>[x.received,x.used]));
+ const chartTop=24,chartBottom=202,chartHeight=chartBottom-chartTop;
+ const roundedMax=Math.ceil(maxValue/5)*5||5;
+ const step=Math.max(1,Math.ceil(roundedMax/4));
+ const axisMax=Math.ceil(roundedMax/step)*step;
+ const y=value=>chartBottom-(value/axisMax)*chartHeight;
+ const grid=Array.from({length:5},(_,i)=>{
+  const value=axisMax-(axisMax/4)*i,yy=y(value);
+  return '<line x1="42" y1="'+yy.toFixed(1)+'" x2="704" y2="'+yy.toFixed(1)+'" stroke="#34466a" stroke-width="1"/><text x="35" y="'+(yy+3).toFixed(1)+'" fill="#9fb1d1" font-size="9" text-anchor="end">'+Math.round(value).toLocaleString()+'</text>';
+ }).join('');
+ const bars=values.map((x,i)=>{
+  const center=68+i*54.5,bw=15,rx=center-17,ux=center+2;
+  const rh=chartBottom-y(x.received),uh=chartBottom-y(x.used);
+  return '<rect x="'+rx+'" y="'+y(x.received).toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,rh).toFixed(1)+'" rx="3" fill="#ec4899"><title>'+x.month+' — Received: '+x.received.toLocaleString()+' doses (all vaccines)</title></rect><rect x="'+ux+'" y="'+y(x.used).toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,uh).toFixed(1)+'" rx="3" fill="#22d3ee"><title>'+x.month+' — Used: '+x.used.toLocaleString()+' doses (all vaccines)</title></rect><text x="'+center+'" y="220" fill="#b8c8e7" font-size="9" text-anchor="middle">'+x.month.slice(0,3)+'</text>';
+ }).join('');
+ const legend='<div style="display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 4px;color:#b8c8e7;font-size:11px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#ec4899;margin-right:5px"></i>Doses Received</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#22d3ee;margin-right:5px"></i>Doses Used</span></div>';
+ panel.innerHTML='<h4>Month-wise vaccine doses — all vaccines</h4><div class="animal-vac-pie-summary"><span><small>Received</small><strong>'+receipts.toLocaleString()+'</strong></span><span><small>Used</small><strong>'+utilized.toLocaleString()+'</strong></span><span><small>Balance</small><strong>'+(receipts-utilized).toLocaleString()+'</strong></span></div>'+legend+'<svg viewBox="0 0 720 236" role="img" aria-label="Monthly bar chart comparing all vaccine doses received and used, July through June" style="width:100%;height:auto;display:block">'+grid+bars+'</svg>';
+}
+function renderMyAnimalVaccinations(){
+ const table=document.getElementById('myAnimalVaccinations');if(!table)return;
+ const mine=animalVaccinationRecords.filter(r=>r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff));
+ // Limit only the staff-facing list. Keep the complete array intact so cloud sync,
+ // admin reports, balances and historical summaries retain every saved record.
+ const latestFive=mine.slice().sort((a,b)=>{
+  const aSaved=Date.parse(a._createdAt||'')||0,bSaved=Date.parse(b._createdAt||'')||0;
+  if(aSaved!==bSaved)return bSaved-aSaved;
+  const byDate=String(b.date||'').localeCompare(String(a.date||''));
+  return byDate||Number(b.id||0)-Number(a.id||0);
+ }).slice(0,5);
+ table.innerHTML='<tr><th>Date</th><th>Year</th><th>Month</th><th>Hospital / CVD</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>No of Doses</th><th>Actions</th></tr>'+
+ (latestFive.length?latestFive.map(r=>{const canDelete=staffRecordDeleteAllowed(r);return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.year||'')+'</td><td>'+esc(r.month||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.type==='received'?'Doses Received':'Doses Used')+'</td><td><strong>'+esc(r.vaccine||'')+'</strong></td><td>'+esc(r.doses||0)+'</td><td>'+(canDelete?'<button type="button" class="danger" data-record-id="'+esc(String(r.id))+'" onclick="deleteMyAnimalVaccination(this.dataset.recordId)">Delete</button>':'<span class="muted">Admin only</span>')+'</td></tr>'}).join(''):'<tr><td colspan="9" style="text-align:center" class="muted">No vaccine receipt or expenditure records submitted yet.</td></tr>');
+ renderMyAnimalVaccinationSummary();renderMyAnimalVaccinationMonthlyBars();
+}
+async function deleteMyAnimalVaccination(id){
+ const recordId=String(id);
+ const rec=animalVaccinationRecords.find(r=>String(r.id)===recordId&&(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff)));
+ if(!rec){alert('Record not found under your account. Refresh the page and try again.');return;}
+ if(!staffRecordDeleteAllowed(rec)){alert('The 60-minute correction period has expired. Please contact the administrator.');return;}
+ if(!confirm('Are you sure to delete?'))return;
+ const previous=animalVaccinationRecords;
+ animalVaccinationRecords=previous.filter(r=>String(r.id)!==recordId);
+ localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+ renderMyAnimalVaccinations();renderMyAnimalVaccinationDiary();
+ try{
+  await cloudSync();
+  renderMyAnimalVaccinationSummary();
+  alert('Vaccination record deleted successfully.');
+ }catch(error){
+  animalVaccinationRecords=previous;
+  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+  renderMyAnimalVaccinations();renderMyAnimalVaccinationDiary();
+  alert('The record could not be deleted from the shared database: '+(error?.message||'Please try again or contact the administrator.'));
+ }
+}
+function renderAdminAnimalVaccinations(container){
+ const rows=animalVaccinationRecords.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ container.innerHTML='<h3>Vaccination Records — Admin Control</h3><p class="muted">Administrator can edit, save or delete any vaccination entry at any time.</p><div class="tablewrap"><table><thead><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>Doses</th><th>Actions</th></tr></thead><tbody>'+
+ (rows.length?rows.map(r=>{const id=String(r.id);return '<tr><td><input type="date" id="av_date_'+esc(id)+'" value="'+esc(r.date||'')+'"></td><td><input id="av_hospital_'+esc(id)+'" value="'+esc(r.hospital||'')+'"></td><td><input id="av_staff_'+esc(id)+'" value="'+esc(r.staff||'')+'"></td><td><select id="av_type_'+esc(id)+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input id="av_vaccine_'+esc(id)+'" value="'+esc(r.vaccine||'')+'"></td><td><input type="number" min="1" step="1" id="av_doses_'+esc(id)+'" value="'+Number(r.doses||0)+'"></td><td><button type="button" class="staff-vaccine-submission-save" onclick="saveAdminAnimalVaccination('+JSON.stringify(id)+')">Save</button><button type="button" class="danger" onclick="deleteAdminAnimalVaccination('+JSON.stringify(id)+')">Delete</button></td></tr>'}).join(''):'<tr><td colspan="7">No vaccination entries found.</td></tr>')+'</tbody></table></div>';
+}
+async function adminWriteSharedRecord(kind,record,operation='update'){
+ if(currentProfile?.role!=='admin'||!authSession?.user?.id)throw new Error('Only the signed-in administrator can change submitted records. Please sign in again as Admin.');
+ await cloudSyncQueue;
+ if(!record)throw new Error('The selected submission could not be found. Refresh the Admin page and try again.');
+ // Recover the database row ID from the last synced snapshot or the shared
+ // database itself. Older/local copies may not carry _dbId even when online.
+ let dbId=record._dbId||(cloudSnapshots[kind]||[]).find(x=>String(x.id)===String(record.id))?._dbId;
+ if(!dbId){
+  const lookup='/rest/v1/vms_records?select=id,kind,data&kind=eq.'+encodeURIComponent(kind)+'&data->>id=eq.'+encodeURIComponent(String(record.id));
+  const matches=await cloudRequest(lookup);
+  if(Array.isArray(matches)&&matches.length===1)dbId=matches[0].id;
+  else if(Array.isArray(matches)&&matches.length>1)throw new Error('More than one shared entry matches this submission. No changes were made.');
+ }
+ if(!dbId)throw new Error('This submission could not be matched to a shared database row. Refresh the Admin page and try again.');
+ record._dbId=dbId;
+ const endpoint='/rest/v1/vms_records?id=eq.'+encodeURIComponent(dbId);
+ if(operation==='delete'){
+  const removed=await cloudRequest(endpoint,{method:'DELETE',headers:{'Prefer':'return=representation'}});
+  if(!Array.isArray(removed)||!removed.some(x=>String(x.id)===String(dbId)))throw new Error('The shared database did not confirm deletion. Check administrator permissions and try again.');
+  cloudSnapshots[kind]=(cloudSnapshots[kind]||[]).filter(x=>String(x._dbId)!==String(dbId));
+ }else{
+  const payload={kind,cvd:record.hospital||record.cvd||currentProfile.cvd||'Unknown',data:cleanCloudRecord(record)};
+  const updated=await cloudRequest(endpoint,{method:'PATCH',headers:{'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(payload)});
+  if(!Array.isArray(updated)||!updated.some(x=>String(x.id)===String(dbId)))throw new Error('The shared database did not confirm the edit. Check administrator permissions and try again.');
+  cloudSnapshots[kind]=(cloudSnapshots[kind]||[]).filter(x=>String(x._dbId)!==String(dbId)).concat({...record,_dbId:dbId});
+ }
+ invalidateVaccineTotals();
+ localStorage.setItem(KEY,JSON.stringify(records));
+ localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+}
+async function saveAdminAnimalVaccination(id){
+ const r=animalVaccinationRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const previous={...r},date=val('av_date_'+id),hospitalInput=document.getElementById('av_hospital_'+id),hospital=(hospitalInput?.value||document.getElementById('hospitalReportSelect')?.value||document.getElementById('profileHospital')?.value||r.hospital||'').trim(),staff=val('av_staff_'+id).trim(),type=val('av_type_'+id),vaccine=val('av_vaccine_'+id).trim(),doses=Number(val('av_doses_'+id));
+ if(!date||!hospital||!staff||!['received','used'].includes(type)||!vaccine||!Number.isInteger(doses)||doses<1){alert('Enter a valid date, hospital, staff, transaction, vaccine and positive dose count.');return;}
+ Object.assign(r,{date,year:animalVaccinationFinancialYear(new Date(date+'T12:00:00')),month:new Date(date+'T12:00:00').toLocaleString('en',{month:'long'}),hospital,staff,type,vaccine,doses});
+ try{
+  await adminWriteSharedRecord('vaccination',r,'update');
+  if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+  setCloudStatus('Admin correction saved to the shared database.');
+  alert('Vaccination record updated successfully.');
+ }catch(error){
+  Object.assign(r,previous);
+  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+  if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+  setCloudStatus(error?.message||'Could not save the vaccination correction.',true);
+  alert('The correction was not saved: '+(error?.message||'Please try again.'));
+ }
+}
+async function deleteAdminAnimalVaccination(id){
+ if(!confirm('Permanently delete this vaccination entry?'))return;
+ const target=animalVaccinationRecords.find(r=>String(r.id)===String(id));if(!target)return;
+ const previous=animalVaccinationRecords.slice();
+ try{
+  await adminWriteSharedRecord('vaccination',target,'delete');
+  animalVaccinationRecords=animalVaccinationRecords.filter(r=>String(r.id)!==String(id));
+  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+  if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+  setCloudStatus('Vaccination entry deleted from the shared database.');
+  alert('Vaccination record deleted successfully.');
+ }catch(error){
+  animalVaccinationRecords=previous;
+  localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+  if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
+  setCloudStatus(error?.message||'Could not delete the vaccination entry.',true);
+  alert('The entry could not be deleted: '+(error?.message||'Please try again.'));
+ }
+}
+window.saveAdminAnimalVaccination=saveAdminAnimalVaccination;
+window.deleteAdminAnimalVaccination=deleteAdminAnimalVaccination;
+function fillInspectionStaff(selected){
+ const h=val('inspectionHospital'),el=document.getElementById('inspectionStaff');
+ if(!el)return;
+ const names=staffForHospital(h);
+ el.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+(currentProfile?.role==='staff'?'':'<option value="__manual">Add Manual</option>');
+ if(selected&&names.includes(selected))el.value=selected;else if(names.length)el.selectedIndex=0;
+}
+function initInspectionForm(){
+ const h=document.getElementById('inspectionHospital');if(!h)return;
+ h.innerHTML=allHospitals().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+ fillInspectionStaff();
+ const date=document.getElementById('inspectionDate');if(!date.value)date.value=new Date().toISOString().slice(0,10);
+ const makeChoices=(id,hiddenId,values)=>{const wrap=document.getElementById(id);wrap.innerHTML=values.map(x=>'<button type="button" class="choice inspection-choice '+(x==='Yes'?'inspection-yes':x==='No'?'inspection-no':'')+'" data-value="'+x+'">'+x+'</button>').join('');wrap.querySelectorAll('button').forEach(b=>b.onclick=()=>{document.getElementById(hiddenId).value=b.dataset.value;wrap.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));});};
+ makeChoices('cleanlinessChoices','inspectionCleanliness',['Excellent','Good','Satisfactory','Poor']);
+ makeChoices('furnitureChoices','inspectionFurniture',['Serviceable','Repairable','Non Serviceable']);
+ makeChoices('refrigeratorChoices','inspectionRefrigerator',['Yes','No']);
+ document.getElementById('inspectionRegisters').innerHTML=INSPECTION_ITEMS.map((name,i)=>`<div class="panel" style="margin:0;padding:10px"><label>${name}</label><div class="choice-grid two"><button type="button" class="choice inspection-choice inspection-yes register-choice" data-item="${i}" data-value="Yes">Yes</button><button type="button" class="choice inspection-choice inspection-no register-choice" data-item="${i}" data-value="No">No</button></div></div>`).join('')+
+ `<div class="panel" style="margin:0;padding:10px"><label>Add Manual</label><input id="inspectionManualName" placeholder="Enter register type"><div class="choice-grid two"><button type="button" class="choice inspection-choice inspection-yes" id="manualYes" onclick="setManualInspection('Yes')">Yes</button><button type="button" class="choice inspection-choice inspection-no" id="manualNo" onclick="setManualInspection('No')">No</button></div><input id="inspectionManualValue" type="hidden"></div>`;
+ document.querySelectorAll('.register-choice').forEach(b=>b.onclick=()=>{document.querySelectorAll(`.register-choice[data-item="${b.dataset.item}"]`).forEach(x=>x.classList.toggle('selected',x===b));});
+}
+function setManualInspection(v){document.getElementById('inspectionManualValue').value=v;document.getElementById('manualYes').classList.toggle('selected',v==='Yes');document.getElementById('manualNo').classList.toggle('selected',v==='No');}
+document.addEventListener('change',e=>{
+ if(e.target.id==='inspectionHospital')fillInspectionStaff();
+ if(e.target.id==='inspectionStaff'&&e.target.value==='__manual'){let n=prompt('Enter staff name:');if(n&&n.trim()){let h=val('inspectionHospital');config.hospitalStaff[h]=[...(config.hospitalStaff[h]||[]),n.trim()];save();fillInspectionStaff(n.trim());}else fillInspectionStaff();}
+});
+document.getElementById('inspectionForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const cleanliness=val('inspectionCleanliness'),furnitureStatus='Serviceable',refrigeratorOperational=val('inspectionRefrigerator'),registers={};
+ INSPECTION_ITEMS.forEach((name,i)=>{const chosen=document.querySelector(`.register-choice[data-item="${i}"].selected`);registers[name]=chosen?chosen.dataset.value:'';});
+ const manualName=(document.getElementById('inspectionManualName').value||'').trim(),manualValue=val('inspectionManualValue');
+ if(manualName)registers[manualName]=manualValue||'';
+ if(!cleanliness||!refrigeratorOperational||INSPECTION_ITEMS.some(n=>!registers[n])||(manualName&&!manualValue)){alert('Please select cleanliness, refrigerator operational Yes/No, and Yes/No for each register type.');return;}
+ const inspectionEntry={id:Date.now()+Math.random(),hospital:val('inspectionHospital'),staff:val('inspectionStaff'),date:val('inspectionDate'),cleanliness,furnitureStatus,refrigeratorOperational,registers,instructions:val('inspectionInstructions'),createdBy:loggedStaff,submittedAt:new Date().toISOString()};
+ inspectionRecords.push(inspectionEntry);
+ save();renderMyInspections();
+ const hasNoSelection=String(refrigeratorOperational).toLowerCase()==='no'||Object.values(registers).some(v=>String(v).toLowerCase()==='no');
+ e.target.reset();initInspectionForm();
+ alert(hasNoSelection?'Inspection saved. A Word letter is awaiting administrator permission.':'Inspection saved.');
+});
+function downloadInspectionNotice(id){
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const isAdmin=currentProfile?.role==='admin';
+ const isOwner=currentProfile?.role==='staff'&&r.createdBy===loggedStaff;
+ if(!isAdmin&&!(isOwner&&inspectionLetterApprovalActive(r))){alert('Administrator approval is required. Letter download approval is valid for 5 minutes only.');return;}
+ const incomplete=Object.entries(r.registers||{}).filter(([,v])=>String(v).toLowerCase()==='no').map(([name])=>name);
+ if(String(r.refrigeratorOperational||'').toLowerCase()==='no')incomplete.unshift('Refrigerator Operational');
+ if(!incomplete.length){alert('There are no No selections in this inspection.');return;}
+ const submitter=r.createdBy||loggedStaff||'';
+ const hospitalName=String(r.hospital||'').includes('Sillanwali')?String(r.hospital):String(r.hospital||'')+' (Sillanwali)';
+ const escDoc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const rows=incomplete.map((name,i)=>'<tr><td style="border:1px solid #000;padding:8px;text-align:center;width:65px">'+(i+1)+'</td><td style="border:1px solid #000;padding:8px">'+escDoc(name)+'</td></tr>').join('');
+ const submittedDate=r.submittedAt?new Date(r.submittedAt):new Date(r.date+'T00:00:00');
+ const dateText=Number.isNaN(submittedDate.getTime())?String(r.date||''):submittedDate.toLocaleDateString('en-GB');
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Letter regarding Incomplete Record</title></head><body style="font-family:Arial,sans-serif;font-size:12pt;line-height:1.5;margin:1in">'+
+ '<p>To</p><p><b>'+escDoc(submitter)+'</b><br>'+escDoc(hospitalName)+'</p>'+
+ '<p><b>Subject: Letter regarding Incomplete Record</b></p>'+
+ '<p>With reference to Inspection submitted by you, following of your record is incomplete.</p>'+
+ '<table style="border-collapse:collapse;width:100%"><thead><tr><th style="border:1px solid #000;padding:8px">Sr No.</th><th style="border:1px solid #000;padding:8px">Name with No Selection</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ '<p>You are directed to justify such slackness within 3 days positively for onward submission.</p>'+
+ '<p>Date: '+escDoc(dateText)+'</p>'+
+ '<p style="text-align:center;margin-top:55px;line-height:1.45"><b>Dr. Muhammad Wasim Shahzad</b><br>Veterinary Officer<br>CVD 135SB (Sillanwali)</p>'+
+ '</body></html>';
+ const blob=new Blob(['\uFEFF',html],{type:'application/msword'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Incomplete_Record_Letter_'+String(r.date||'').replace(/[^0-9-]/g,'')+'.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function renderMyInspections(){
+ const t=document.getElementById('myInspections');if(!t)return;
+ const a=inspectionRecords.filter(r=>r.createdBy===loggedStaff);
+ t.innerHTML='<tr><th>Date</th><th>Hospital</th><th>Cleanliness</th><th>Register Status</th><th>Action</th></tr>'+
+ (a.length?a.map(r=>{const submitted=Date.parse(r.submittedAt||'');const canDelete=Number.isFinite(submitted)&&Date.now()-submitted<60*60*1000;const statuses=Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>');const download=inspectionLetterApprovalActive(r)?`<button class="inspection-letter-download" onclick="downloadInspectionNotice('${esc(r.id)}')">Download Letter</button>`:'';const remove=canDelete?`<button class="danger" onclick="deleteInspection('${esc(r.id)}')">Delete</button>`:'Locked';return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.cleanliness)}</td><td>${statuses||'—'}</td><td>${download}${download&&canDelete?' ':''}${remove}</td></tr>`}).join(''):'<tr><td colspan="5" class="muted">No inspections submitted.</td></tr>');
+}
+function editInspection(id){
+ alert('Only the administrator can edit inspections.');return;
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const date=prompt('Date of inspection (YYYY-MM-DD):',r.date);if(date===null)return;
+ const cleanliness=prompt('Cleanliness (Excellent, Good, Satisfactory, Poor):',r.cleanliness);if(cleanliness===null)return;
+ const instructions=prompt('Instructions given:',r.instructions||'');if(instructions===null)return;
+ Object.assign(r,{date,cleanliness,instructions});save();renderMyInspections();
+}
+function deleteInspection(id){
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ if(currentProfile?.role!=='staff'||r.createdBy!==loggedStaff){alert('You can delete only your own inspection.');return;}
+ const submitted=Date.parse(r.submittedAt||'');
+ if(!Number.isFinite(submitted)||Date.now()-submitted>=60*60*1000){alert('The 60-minute deletion period has expired. This inspection is locked; contact the administrator.');renderMyInspections();return;}
+ if(!confirm('Delete this inspection? You may re-enter it within the 60-minute period.'))return;
+ inspectionRecords=inspectionRecords.filter(x=>String(x.id)!==String(id));save();renderMyInspections();}
+function adminInspections(c){
+ const hs=allHospitals();
+ c.innerHTML=`<h3>Inspection Records</h3><label>Hospital</label><select id="inspectionFilter" onchange="renderAdminInspections()"><option value="">All hospitals</option>${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select><div id="adminInspectionReport"></div>`;
+ renderAdminInspections();
+}
+function renderAdminInspections(){
+ const el=document.getElementById('adminInspectionReport');if(!el)return;
+ const h=val('inspectionFilter'),rows=inspectionRecords.filter(r=>!h||r.hospital===h);
+ let html='<div class="tablewrap"><table class="inspection-admin-table"><thead><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Cleanliness</th><th>Register Status</th><th>Action</th></tr></thead><tbody>';
+ html+=rows.map(r=>{
+  const statuses=Object.entries(r.registers||{}).map(([k,v])=>esc(k)+': '+esc(v)).join('<br>');
+  const missing=Object.entries(r.registers||{}).filter(([,v])=>String(v).toLowerCase()==='no').map(([k])=>k);
+  if(String(r.refrigeratorOperational||'').toLowerCase()==='no')missing.unshift('Refrigerator Operational');
+  const letterActive=inspectionLetterApprovalActive(r);
+  const letter=missing.length?(letterActive?`<button onclick="downloadInspectionNotice('${esc(r.id)}')">Download Letter</button>`:`<button onclick="setInspectionLetterPermission('${esc(r.id)}',true)">Approve Letter</button>`):'';
+  return `<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.cleanliness)}</td><td>${statuses||'—'}</td><td><button class="inspection-edit-button" data-record-id="${esc(r.id)}" onclick="editInspectionAdmin(this.dataset.recordId)">Edit</button>${letter}<button class="danger" onclick="deleteInspectionAdmin('${esc(r.id)}')">Delete</button></td></tr>`;
+ }).join('')||'<tr><td colspan="6" class="muted">No inspection records found.</td></tr>';
+ el.innerHTML=html+'</tbody></table></div>';
+}
+function editInspectionAdmin(id){
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const hospital=prompt('CVD / Hospital:',r.hospital);if(hospital===null)return;
+ const staff=prompt('Inspection submitter / staff name:',r.staff);if(staff===null)return;
+ const date=prompt('Date (YYYY-MM-DD):',r.date);if(date===null)return;
+ const cleanliness=prompt('Cleanliness:',r.cleanliness);if(cleanliness===null)return;
+ const furnitureStatus=prompt('Furniture Status (Serviceable / Repairable / Non Serviceable):',r.furnitureStatus||'');if(furnitureStatus===null)return;
+ const refrigeratorOperational=prompt('Refrigerator Operational (Yes / No):',r.refrigeratorOperational||'');if(refrigeratorOperational===null)return;
+ const registersText=prompt('Registers status as JSON (edit Yes/No values):',JSON.stringify(r.registers||{},null,2));if(registersText===null)return;
+ let registers;try{registers=JSON.parse(registersText);if(!registers||typeof registers!=='object'||Array.isArray(registers))throw new Error('Invalid');}catch(e){alert('Registers must be valid JSON. No changes were saved.');return;}
+ const instructions=prompt('Instructions given:',r.instructions||'');if(instructions===null)return;
+ r._adminDraft={hospital,staff,date,cleanliness,furnitureStatus,refrigeratorOperational,registers,instructions};renderAdminInspections();setCloudStatus('Inspection edit will auto-save in 5 seconds.');clearTimeout(window.inspectionAutoSaveTimer);window.inspectionAutoSaveTimer=setTimeout(()=>saveInspectionAdmin(id),5000);
+}
+async function saveInspectionAdmin(id){
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const previous=JSON.parse(JSON.stringify(r));if(r._adminDraft){Object.assign(r,r._adminDraft);delete r._adminDraft;}
+ save();setCloudStatus('Saving inspection changes to shared database…');
+ try{await cloudSyncQueue;await cloudSync();renderAdminInspections();setCloudStatus('Inspection changes saved to shared database.');}
+ catch(error){Object.assign(r,previous);save();renderAdminInspections();setCloudStatus(error?.message||'Inspection changes could not be saved.',true);alert('Inspection changes could not be saved: '+(error?.message||'Please try again.'));}
+}
+function deleteInspectionAdmin(id){if(!confirm('Delete this inspection record?'))return;inspectionRecords=inspectionRecords.filter(r=>String(r.id)!==String(id));save();renderAdminInspections();}
+function inspectionLetterApprovalActive(r){
+ const approvedAt=Date.parse(r?.letterApprovedAt||'');
+ return r?.letterApproved===true&&Number.isFinite(approvedAt)&&Date.now()-approvedAt<5*60*1000&&Date.now()>=approvedAt;
+}
+function setInspectionLetterPermission(id,approved){
+ if(currentProfile?.role!=='admin'){alert('Only the administrator can grant letter download permission.');return;}
+ const r=inspectionRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ r.letterApproved=approved===true;
+ r.letterApprovedAt=approved===true?new Date().toISOString():null;
+ save();renderAdminInspections();
+}
+function downloadAdminInspectionReport(){
+ const h=val('inspectionFilter'),rows=inspectionRecords.filter(r=>!h||r.hospital===h);
+ const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const headers=['Date','CVD / Hospital','Staff','Cleanliness','Furniture Status','Refrigerator Operational'].concat(INSPECTION_ITEMS,['Manual Register','Instructions Given']);
+ const body=rows.map(r=>{
+  const extra=Object.keys(r.registers||{}).filter(k=>!INSPECTION_ITEMS.includes(k));
+  const vals=[r.date,r.hospital,r.staff,r.cleanliness,r.furnitureStatus,r.refrigeratorOperational].concat(INSPECTION_ITEMS.map(x=>(r.registers||{})[x]||''),[extra.map(x=>x+': '+r.registers[x]).join('; '),r.instructions]);
+  return '<tr>'+vals.map(v=>'<td>'+e(v)+'</td>').join('')+'</tr>';
+ }).join('');
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Inspection Report</title></head><body><h2>CVD-wise Inspection Report</h2><table border="1" cellspacing="0" cellpadding="5"><thead><tr>'+headers.map(x=>'<th>'+e(x)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></body></html>';
+ const blob=new Blob(['\uFEFF',html],{type:'application/msword'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Inspection_Report.doc';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function val(id){return document.getElementById(id).value}
+function renderStaffBalance(preferredStaff){
+  let sel=document.getElementById('balanceStaff'),tbl=document.getElementById('staffBalance');
+  if(!sel||!tbl)return;
+  const fy=currentFinancialYearStart();
+  let staffList=allStaff();
+  let current=preferredStaff&&staffList.includes(preferredStaff)?preferredStaff:(sel.value&&staffList.includes(sel.value)?sel.value:val('staffName'));
+  sel.innerHTML=staffList.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if(current&&staffList.includes(current))sel.value=current;
+  let s=sel.value;
+  let vs=allVaccines();
+  // Aggregate this staff member's financial-year transactions in one pass.
+  // The previous version filtered the full records array once per vaccine.
+  const fyTotals=new Map();
+  for(const record of combinedVaccineTransactions()){
+    if(record.staff!==s)continue;
+    const recordYear=Number(record.date?.slice(0,4));
+    const recordMonth=Number(record.date?.slice(5,7));
+    if(!recordYear||!recordMonth)continue;
+    if(recordYear-(recordMonth<7?1:0)!==fy)continue;
+    const vaccine=record.vaccine||record.vaccineType||'';
+    let totals=fyTotals.get(vaccine);
+    if(!totals){totals={rec:0,used:0};fyTotals.set(vaccine,totals);}
+    const type=String(record.type||record.transaction||'').toLowerCase(),doses=Number(record.doses||record.numberOfDoses)||0;
+    if(type==='received'||type==='receive')totals.rec+=doses;
+    else if(type==='used')totals.used+=doses;
+  }
+  let rows=vs.map(v=>{
+    const opening=Number(config.opening[s+'|'+v]||0);
+    const prior=Number(config.receivedToDate[s+'|'+v]||0);
+    const totals=fyTotals.get(v)||{rec:0,used:0};
+    const rec=totals.rec,used=totals.used,bal=opening+prior+rec-used;
+    return {v,opening,prior,rec,used,bal};
+  });
+  let totOpening=rows.reduce((a,r)=>a+r.opening,0);
+  let totPrior=rows.reduce((a,r)=>a+r.prior,0);
+  let totRec=rows.reduce((a,r)=>a+r.rec,0);
+  let totUsed=rows.reduce((a,r)=>a+r.used,0);
+  let totBal=rows.reduce((a,r)=>a+r.bal,0);
+  const dateLabel=(day,month,year)=>String(day).padStart(2,'0')+'-'+String(month).padStart(2,'0')+'-'+year;
+  const openingLabel=(config.balanceOpeningLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(21,6,fy));
+  const receivedLabel=(config.balanceReceivedLabel||'Received till {date}').replace(/\{date\}/g,dateLabel(30,6,fy));
+  const closingLabel=(config.balanceClosingLabel||'Balance on {date}').replace(/\{date\}/g,dateLabel(21,6,fy+1));
+  tbl.innerHTML='<tr><th>Vaccine</th><th>'+esc(openingLabel)+'</th><th>'+esc(receivedLabel)+'</th><th>Total Received</th><th>Total Used</th><th>'+esc(closingLabel)+'</th></tr>'+
+    rows.map(r=>`<tr><td><strong>${esc(r.v)}</strong></td><td>${r.opening}</td><td>${r.prior}</td><td>${r.rec}</td><td>${r.used}</td><td class="${r.bal<0?'negative':'positive'}">${r.bal}</td></tr>`).join('')+
+    `<tr><th>TOTAL</th><th>${totOpening}</th><th>${totPrior}</th><th>${totRec}</th><th>${totUsed}</th><th class="${totBal<0?'negative':'positive'}">${totBal}</th></tr>`;
+}
+function vaccineRecordEditorRow(r,admin=false){
+ const id=String(r.id),editable=true;
+ const staffCells=admin?'<td><input id="vr_hospital_'+id+'" value="'+esc(r.hospital||'')+'"></td><td><input id="vr_staff_'+id+'" value="'+esc(r.staff||'')+'"></td>':'<td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td>';
+ const saveAction='saveVaccineRecordEdit('+JSON.stringify(id)+','+(admin?'true':'false')+')';
+ const deleteAction=admin?'deleteVaccineRecordAdmin('+JSON.stringify(id)+')':'deleteMyRecord('+JSON.stringify(id)+')';
+ const actions='<button type="button" onclick="'+saveAction+'">Save</button><button type="button" class="danger" onclick="'+deleteAction+'">Delete</button>';
+ return '<tr><td><input type="date" id="vr_date_'+id+'" value="'+esc(r.date||'')+'"></td>'+staffCells+'<td id="vr_month_'+id+'">'+esc(r.month||'')+'</td><td><strong><input id="vr_vaccine_'+id+'" value="'+esc(r.vaccine||'')+'" style="font-weight:700"></strong></td><td><select id="vr_type_'+id+'"><option value="received" '+(r.type==='received'?'selected':'')+'>Received</option><option value="used" '+(r.type==='used'?'selected':'')+'>Used</option></select></td><td><input type="number" min="1" step="1" id="vr_doses_'+id+'" value="'+(Number(r.doses)||0)+'"></td><td>'+(editable?actions:'')+'</td></tr>';
+}
+function isMyVaccineRecord(r){return !!r&&(r.createdBy===loggedStaff||!!(authSession?.user?.id&&r._createdById===authSession.user.id));}
+async function saveVaccineRecordEdit(id,admin){
+ const r=records.find(x=>String(x.id)===String(id));if(!r)return;
+ if(!admin&&!isMyVaccineRecord(r)){alert('You can only correct your own submitted records.');return}
+ const previous={...r},date=val('vr_date_'+id),vaccine=val('vr_vaccine_'+id).trim(),type=val('vr_type_'+id),doses=Number(val('vr_doses_'+id));
+ const hospital=admin?val('vr_hospital_'+id).trim():r.hospital,staff=admin?val('vr_staff_'+id).trim():r.staff;
+ if(!date||!hospital||!staff||!vaccine||!['received','used'].includes(type)||!Number.isInteger(doses)||doses<1){alert('Please enter a valid date, hospital, staff name, vaccine, transaction type and positive whole number of doses.');return}
+ Object.assign(r,{date,hospital,staff,month:monthFromDate(date),vaccine,type,doses});
+ if(admin){try{await adminWriteSharedRecord('vaccine',r,'update');renderAdmin();setCloudStatus('Vaccine record correction saved to shared database.');alert('Vaccine record correction saved.');}catch(error){Object.assign(r,previous);renderAdmin();setCloudStatus(error?.message||'Could not save the correction.',true);alert('The correction was not saved: '+(error?.message||'Please try again.'));}}
+ else{save();renderMine();renderStaffBalance(r.staff);alert('Vaccine record correction saved.');}
+}
+async function deleteVaccineRecordAdmin(id){
+ const r=records.find(x=>String(x.id)===String(id));if(!r)return;
+ if(!confirm('Permanently delete this vaccine record?'))return;
+ try{await adminWriteSharedRecord('vaccine',r,'delete');records=records.filter(x=>String(x.id)!==String(id));localStorage.setItem(KEY,JSON.stringify(records));invalidateVaccineTotals();renderAdmin();setCloudStatus('Vaccine record deleted from the shared database.');alert('Vaccine record deleted successfully.');}
+ catch(error){setCloudStatus(error?.message||'Could not delete the vaccine record.',true);alert('The record was not deleted: '+(error?.message||'Please try again.'))}
+}
+function renderMine(){
+ const a=records.filter(r=>isMyVaccineRecord(r));
+ const table=document.getElementById('myRecords');if(!table)return;
+ table.innerHTML='<tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>'+
+ (a.length?a.map(r=>vaccineRecordEditorRow(r,false)).join(''):'<tr><td colspan="8" style="text-align:center" class="muted">No records submitted yet.</td></tr>');
+ const columnColors=['#edf5ff','#f1edff','#eaf7f2','#fff8df','#fcecf2','#fff0e5','#e9f5f7','#f2f3f5'];
+ table.querySelectorAll('tr').forEach((row,index)=>{
+  if(index===0)return;
+  row.querySelectorAll('td').forEach((cell,column)=>{
+   cell.style.setProperty('background-color',columnColors[Math.min(column,7)],'important');
+  });
+ });
+}
+// Submitted records render when data changes; avoid a redundant 60-second full-table rebuild.
+function staffRecordDeleteAllowed(rec){
+  const submittedAt=Date.parse(rec?._createdAt||rec?.created_at||'');
+  return Number.isFinite(submittedAt)&&Date.now()-submittedAt>=0&&Date.now()-submittedAt<60*60*1000;
+}
+function deleteMyRecord(id){
+  const recordId=String(id);
+  const rec=records.find(r=>String(r.id)===recordId&&isMyVaccineRecord(r));
+  if(!rec){alert('This record could not be found under your account. Refresh the page and try again.');return}
+  if(!confirm('Delete this record? The balance will revert to the previous balance.'))return;
+  // Ownership is verified above. Remove by unique record ID so legacy records
+  // owned through the authenticated user ID are deleted as well.
+  records=records.filter(r=>String(r.id)!==recordId);
+  save();
+  renderMine();
+  renderStaffBalance(rec.staff);
+  renderMonthlyDiaryVaccineReport();
+  if(!document.getElementById('admin').classList.contains('hidden'))renderAdmin();
+}
+function openAdminLeave(){activeTab='leaves';document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));renderAdmin()}
+function tab(t,b){activeTab=t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));renderAdmin()}
+function sum(staff,vaccine,type,month,hospital){
+ const totals=getVaccineTotals();
+ const base=[staff||'',vaccine||'',type];
+ const key=hospital
+  ?JSON.stringify([...base,month||'',hospital])
+  :month
+   ?JSON.stringify([...base,month])
+   :JSON.stringify(base);
+ return totals.get(key)||0;
+}
+function allStaff(){if(currentProfile?.role==='staff')return currentProfile.staff_name?[currentProfile.staff_name]:[];return [...new Set([...STAFF,...Object.values(config.hospitalStaff||{}).flat(),...records.map(r=>r.staff),...animalVaccinationRecords.map(r=>r.staff)].filter(Boolean))]}
+function allHospitals(){if(currentProfile?.role==='staff')return currentProfile.cvd?[currentProfile.cvd]:[];return [...new Set([...HOSPITALS,...Object.keys(config.hospitalStaff||{}),...records.map(r=>r.hospital),...animalVaccinationRecords.map(r=>r.hospital),...diaryRecords.map(r=>r.hospital)].filter(Boolean))]}
+function allVaccines(){return [...new Set([...VACCINES,...records.map(r=>r.vaccine),...animalVaccinationRecords.map(r=>r.vaccine)].filter(Boolean))]}
+function initStaffSchemesForm(){
+ const form=document.getElementById('staffSchemesForm');
+ if(form){form.reset();toggleManualSchemeName();}
+}
+function toggleManualSchemeName(){
+ const manual=val('schemeName')==='__manual',wrap=document.getElementById('schemeManualWrap'),input=document.getElementById('schemeManualName');
+ if(wrap)wrap.classList.toggle('hidden',!manual);
+ if(input){input.required=manual;if(!manual)input.value='';}
+}
+async function submitStaffScheme(event){
+ event.preventDefault();
+ const form=event.currentTarget,submitButton=form?.querySelector('button[type="submit"]');
+ if(submitButton?.disabled)return;
+ const hospital=currentProfile?.cvd||'',staff=currentProfile?.staff_name||currentProfile?.display_name||currentProfile?.username||loggedStaff;
+ const selectedScheme=val('schemeName');
+ const scheme=selectedScheme==='__manual'?val('schemeManualName').trim():selectedScheme.trim();
+ const beneficiary=val('schemeBeneficiary').trim(),address=val('schemeAddress').trim(),cnic=val('schemeCnic').trim(),cell=val('schemeCell').trim(),status=val('schemeStatus');
+ if(currentProfile?.role!=='staff'||!authSession?.user?.id){alert('Please sign in again with your Field Staff account.');return;}
+ if(!hospital||!staff||!scheme||!beneficiary||!address||!cnic||!cell||!['Complete','Incomplete'].includes(status)){alert('Please complete all scheme details.');return;}
+ const entry={id:crypto.randomUUID(),hospital,staff,scheme,beneficiary,address,cnic,cell,status,createdBy:loggedStaff,createdAt:new Date().toISOString(),_createdById:authSession.user.id};
+ if(submitButton)submitButton.disabled=true;
+ schemeRecords.push(entry);localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));
+ try{
+  cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync());
+  await cloudSyncQueue;
+  const saved=schemeRecords.find(x=>String(x.id)===String(entry.id)&&x._dbId);
+  if(!saved)throw new Error('The shared database did not confirm the scheme submission. Please try again.');
+  renderMySchemes();form.reset();toggleManualSchemeName();alert('Scheme entry submitted successfully and saved to the shared database.');
+ }catch(err){
+  schemeRecords=schemeRecords.filter(x=>String(x.id)!==String(entry.id));
+  localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));
+  renderMySchemes();setCloudStatus(err.message||'Scheme submission failed.',true);
+  alert('Scheme was not submitted: '+(err.message||'Please check your connection and try again.'));
+ }finally{if(submitButton)submitButton.disabled=false;}
+}
+async function deleteMyScheme(id){
+ const r=schemeRecords.find(x=>String(x.id)===String(id));
+ if(!r||currentProfile?.role!=='staff'||!(r.createdBy===loggedStaff||String(r._createdById||'')===String(authSession?.user?.id||''))){alert('This scheme could not be verified as your submission. Refresh the page and try again.');return;}
+ const created=Date.parse(r.createdAt||r._createdAt||'');
+ if(!Number.isFinite(created)||Date.now()-created<0||Date.now()-created>30*60*1000){alert('The 30-minute deletion period has expired. Only Admin can edit or delete this scheme now.');renderMySchemes();return;}
+ if(!confirm('Delete this submitted scheme?'))return;
+ try{
+  await cloudSyncQueue;
+  let dbId=r._dbId||((cloudSnapshots.scheme||[]).find(x=>String(x.id)===String(r.id))?._dbId)||null;
+  if(!dbId){
+   const lookup='/rest/v1/vms_records?select=id,data&kind=eq.scheme&created_by=eq.'+encodeURIComponent(authSession.user.id);
+   const matches=await cloudRequest(lookup);
+   const matchingRows=matches.filter(x=>String(x.data?.id||'')===String(r.id));
+   if(matchingRows.length>1)throw new Error('More than one shared row matches this submission. No records were deleted; please contact Admin.');
+   if(matchingRows.length===1)dbId=matchingRows[0].id;
+  }
+  if(!dbId)throw new Error('The shared database record could not be located. Refresh and try again.');
+  const removed=await cloudRequest('/rest/v1/vms_records?id=eq.'+encodeURIComponent(dbId)+'&kind=eq.scheme&created_by=eq.'+encodeURIComponent(authSession.user.id),{method:'DELETE',headers:{'Prefer':'return=representation'}});
+  if(!Array.isArray(removed)||!removed.some(x=>String(x.id)===String(dbId)))throw new Error('The shared database did not confirm deletion. Your record has not been removed from this screen.');
+  schemeRecords=schemeRecords.filter(x=>String(x._dbId||'')!==String(dbId)&&String(x.id)!==String(id));
+  cloudSnapshots.scheme=(cloudSnapshots.scheme||[]).filter(x=>String(x._dbId||'')!==String(dbId)&&String(x.id)!==String(id));
+  localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));
+  renderMySchemes();setCloudStatus('Scheme entry deleted from the shared database.');
+ }catch(err){setCloudStatus(err.message||'Could not delete the scheme entry.',true);alert('Delete was not completed: '+(err.message||'Please try again.'));}
+}
+function renderMySchemes(){
+ const table=document.getElementById('mySchemesTable');if(!table)return;
+ const seenSchemeIds=new Set();
+ const rows=schemeRecords.filter(r=>{
+  const owned=r.createdBy===loggedStaff||String(r._createdById||'')===String(authSession?.user?.id||'');
+  const key=String(r._dbId||r.id||'');
+  if(!owned||!key||seenSchemeIds.has(key))return false;
+  seenSchemeIds.add(key);return true;
+ }).slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+ const headerStyle='background-color:#4b0082!important;color:#fff!important;font-weight:900!important;text-align:center!important;border-color:#32105f!important';
+ const cellStyles=[
+  'background-color:#e3f2fd!important;color:#123b5d!important',
+  'background-color:#fff3e0!important;color:#633b00!important',
+  'background-color:#e8f5e9!important;color:#20552a!important',
+  'background-color:#f3e5f5!important;color:#51245d!important',
+  'background-color:#e0f2f1!important;color:#14534d!important',
+  'background-color:#fce4ec!important;color:#70233e!important',
+  'background-color:#e6e6fa!important;color:#3d3155!important;font-weight:900!important'
+ ];
+ const headers=['Hospital','Submission Date','Scheme','Beneficiary','Village','CNIC','Cell','Status','Action'];
+ table.innerHTML='<thead><tr>'+headers.map(h=>'<th style="'+headerStyle+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>{
+  const values=[r.hospital||'',r.createdAt&&Number.isFinite(Date.parse(r.createdAt))?new Date(r.createdAt).toLocaleDateString('en-GB'):'—',r.scheme||'',r.beneficiary||'',r.address||'',r.cnic||'',r.cell||'',r.status||''];
+  const created=Date.parse(r.createdAt||''),canDelete=r.createdBy===loggedStaff&&Number.isFinite(created)&&Date.now()-created<=30*60*1000;
+  const action=canDelete?'<button type="button" style="background:#b00020;color:#fff;font-weight:800" onclick="deleteMyScheme(\''+esc(r.id)+'\')">Delete</button>':'<strong>Admin only</strong>';
+  return '<tr>'+values.map((v,i)=>'<td style="'+(i===1?'background-color:#fff8dc!important;color:#594500!important':cellStyles[i===0?0:i-1])+';font-weight:800!important;text-align:center!important;border-color:#b9b0d0!important">'+esc(v)+'</td>').join('')+'<td style="background:#fff0f0!important;text-align:center!important">'+action+'</td></tr>';
+ }).join(''):'<tr><td colspan="9" class="muted">No scheme entries submitted yet.</td></tr>')+'</tbody>';
+}
+function saveAdminScheme(id){
+ if(currentProfile?.role!=='admin')return;
+ const r=schemeRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ const fields=['hospital','staff','scheme','beneficiary','address','cnic','cell'];
+ const values=fields.map(k=>document.getElementById('adminScheme_'+k+'_'+id)?.value.trim()||'');
+ if(values.some(v=>!v)||!['Complete','Incomplete'].includes(document.getElementById('adminScheme_status_'+id)?.value)){alert('Please complete all scheme fields.');return;}
+ fields.forEach((k,i)=>r[k]=values[i]);r.status=document.getElementById('adminScheme_status_'+id).value;
+ save();renderAdminSchemes(document.getElementById('adminContent'));alert('Scheme changes saved to the shared database.');
+}
+function deleteAdminScheme(id){
+ if(currentProfile?.role!=='admin')return;
+ const r=schemeRecords.find(x=>String(x.id)===String(id));if(!r)return;
+ if(!confirm('Admin: permanently delete this scheme record?'))return;
+ schemeRecords=schemeRecords.filter(x=>String(x.id)!==String(id));save();renderAdminSchemes(document.getElementById('adminContent'));
+}
+function downloadAdminSchemesWord(){
+ const source=document.querySelector('.admin-schemes-table');
+ if(!source){alert('Scheme report is not available.');return}
+ const clone=source.cloneNode(true);
+ clone.querySelectorAll('input,select').forEach(el=>{const td=el.closest('td');if(td)td.textContent=el.value});
+ clone.querySelectorAll('th:last-child,td:last-child').forEach(el=>el.remove());
+ const selected=document.getElementById('adminSchemeHospital')?.value||'All';
+ const title='Schemes Report — '+(selected==='All'?'All Hospitals':selected);
+ downloadWordTable('Schemes_Report_'+(selected==='All'?'All_Hospitals':selected.replace(/[^a-z0-9]+/gi,'_')),title,clone.outerHTML);
+}
+function renderAdminSchemes(container){
+ const hospitals=[...new Set([...HOSPITALS,...schemeRecords.map(r=>r.hospital)].filter(Boolean))];
+ const selected=document.getElementById('adminSchemeHospital')?.value||'All';
+ const rows=schemeRecords.filter(r=>selected==='All'||r.hospital===selected).slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+ const input=(key,value,id)=>'<input id="adminScheme_'+key+'_'+esc(id)+'" value="'+esc(value||'')+'" style="min-width:105px;font-weight:800">';
+ const dateValue=r=>r.createdAt&&Number.isFinite(Date.parse(r.createdAt))?new Date(r.createdAt).toLocaleDateString('en-GB'):'—';
+ container.innerHTML='<h3>📑 Schemes — Admin Dashboard</h3><div class="grid"><div><label class="admin-scheme-filter-label">Filter by Hospital / CVD</label><select id="adminSchemeHospital" class="admin-scheme-hospital-filter" onchange="renderAdminSchemes(document.getElementById(\'adminContent\'))"><option value="All" '+(selected==='All'?'selected':'')+'>All Hospitals</option>'+hospitals.map(h=>'<option value="'+esc(h)+'" '+(h===selected?'selected':'')+'>'+esc(h)+'</option>').join('')+'</select></div></div><div class="actions admin-schemes-report-actions"><button type="button" class="admin-schemes-word-button" onclick="downloadAdminSchemesWord()">⬇ Download Word Report</button></div><div class="tablewrap"><table class="admin-schemes-table"><thead><tr><th>Hospital</th><th>Submission Date</th><th>Staff</th><th>Scheme</th><th>Beneficiary</th><th>Address</th><th>CNIC</th><th>Cell Number</th><th>Status</th><th>Action</th></tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr><td>'+input('hospital',r.hospital,r.id)+'</td><td class="scheme-submission-date">'+esc(dateValue(r))+'</td><td>'+input('staff',r.staff,r.id)+'</td><td>'+input('scheme',r.scheme,r.id)+'</td><td>'+input('beneficiary',r.beneficiary,r.id)+'</td><td>'+input('address',r.address,r.id)+'</td><td>'+input('cnic',r.cnic,r.id)+'</td><td>'+input('cell',r.cell,r.id)+'</td><td><select id="adminScheme_status_'+esc(r.id)+'" style="font-weight:800"><option '+(r.status==='Complete'?'selected':'')+'>Complete</option><option '+(r.status==='Incomplete'?'selected':'')+'>Incomplete</option></select></td><td><button onclick="saveAdminScheme(\''+esc(r.id)+'\')">Save</button> <button class="danger" onclick="deleteAdminScheme(\''+esc(r.id)+'\')">Delete</button></td></tr>').join(''):'<tr><td colspan="10" class="muted">No scheme records found.</td></tr>')+'</tbody></table></div>';
+}
+function renderAdmin(){let c=document.getElementById('adminContent');
+if(activeTab==='received'||activeTab==='used'){
+let rows=allStaff().flatMap(st=>allVaccines().map(v=>{
+ const received=MONTHS.map(m=>sum(st,v,'received',m)),used=MONTHS.map(m=>sum(st,v,'used',m));
+ const totalReceived=received.reduce((a,b)=>a+b,0),totalUsed=used.reduce((a,b)=>a+b,0);
+ const opening=Number(config.opening[st+'|'+v]||0),prior=Number(config.receivedToDate[st+'|'+v]||0);
+ const balance=opening+prior+totalReceived-totalUsed;
+ return {st,v,received,used,totalReceived,totalUsed,opening,prior,balance};
+}));
+let head='<tr><th>Field Staff</th><th>Vaccine</th><th>Opening Balance</th><th>Received till 31-07-2026</th>'+MONTHS.map(m=>'<th>'+m+' Received</th><th>'+m+' Used</th>').join('')+'<th>Total Received</th><th>Total Expenditure</th><th>Current Balance</th></tr>';
+c.innerHTML='<h3>Vaccine Received &amp; Expenditure</h3><p class="muted">Financial year runs July to June. Receipts, expenditure and balance are shown together. Opening and prior-period figures remain editable.</p><div class="tablewrap no-horizontal-table"><table class="vaccine-receipt-expenditure-table">'+head+rows.map(r=>'<tr><td>'+esc(r.st)+'</td><td><strong>'+esc(r.v)+'</strong></td><td><input type="number" value="'+r.opening+'" onchange="setFigure(\'opening\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td><td><input type="number" value="'+r.prior+'" onchange="setFigure(\'receivedToDate\',\''+esc(r.st)+'\',\''+esc(r.v)+'\',this.value)"></td>'+MONTHS.map((m,i)=>'<td>'+r.received[i]+'</td><td>'+r.used[i]+'</td>').join('')+'<td><b>'+r.totalReceived+'</b></td><td><b>'+r.totalUsed+'</b></td><td class="'+(r.balance<0?'negative':'positive')+'"><b>'+r.balance+'</b></td></tr>').join('')+'<tr><th colspan="4">GRAND TOTAL</th>'+MONTHS.map((m,i)=>'<th>'+rows.reduce((a,r)=>a+r.received[i],0)+'</th><th>'+rows.reduce((a,r)=>a+r.used[i],0)+'</th>').join('')+'<th>'+rows.reduce((a,r)=>a+r.totalReceived,0)+'</th><th>'+rows.reduce((a,r)=>a+r.totalUsed,0)+'</th><th>'+rows.reduce((a,r)=>a+r.balance,0)+'</th></tr></table></div><div class="actions"><button onclick="exportCSV(\'combined\')">Export CSV</button><button class="secondary" onclick="window.print()">Print summary</button></div>';
+}else if(activeTab==='hospitals'){const hs=allHospitals(),now=currentFinancialYearStart(),years=[...new Set([now,...animalVaccinationRecords.map(r=>{const d=r.date?new Date(r.date+'T12:00:00'):null;return d&&!Number.isNaN(d.getTime())?(d.getMonth()>=6?d.getFullYear():d.getFullYear()-1):null}).filter(y=>Number.isFinite(y))])].sort((a,b)=>b-a);c.innerHTML=`<h3>Hospital Staff Performance Summary</h3><div class="grid"><div><label><strong>Financial Year</strong></label><select id="hospitalReportYear" onchange="renderHospitalPerformance()">${years.map(y=>`<option value="${y}" ${y===now?'selected':''}>${y}-${y+1}</option>`).join('')}</select></div><div><label><strong>Select Hospital / CVD</strong></label><select id="hospitalReportSelect" onchange="renderHospitalPerformance()">${hs.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select></div></div><div class="actions hospital-profile-actions"><button type="button" class="hospital-generate-report" onclick="exportHospitalPerformanceExcel()">📊 Generate Report (Excel)</button></div><div id="hospitalPerformanceReport"></div>`;renderHospitalPerformance()
+}else if(activeTab==='certificates'){renderAdminCertificates(c)}else if(activeTab==='schemes'){renderAdminSchemes(c)}else if(activeTab==='leaves'){renderLeaveAdmin(c)}else if(activeTab==='inspections'){adminInspections(c)}else if(activeTab==='diary'){renderAdminDiary(c)}else if(activeTab==='records'){c.innerHTML=`<h3>All Vaccine Records</h3><div class="actions"><button onclick="exportCSV('all')">Export all records CSV</button><button class="secondary" onclick="window.print()">Print</button></div><div class="tablewrap"><table><tr><th>Date</th><th>Hospital</th><th>Staff</th><th>Month</th><th>Vaccine</th><th>Type</th><th>Doses</th><th>Actions</th></tr>${records.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.hospital)}</td><td>${esc(r.staff)}</td><td>${esc(r.month)}</td><td><strong>${esc(r.vaccine)}</strong></td><td>${esc(r.type)}</td><td>${r.doses}</td><td><button onclick="editRecord('${esc(r.id)}')">Edit</button><button class="danger" onclick="deleteRecord('${esc(r.id)}')">Delete</button></td></tr>`).join('')}</table></div>`}
+else renderSettings(c)}
+function setFigure(kind,s,v,n){config[kind][s+'|'+v]=Number(n)||0;save();renderAdmin()}
+function handleAdminHospitalChange(){renderHospitalProfile()}
+function refreshAdminStaffAdd(){const el=document.getElementById('profileStaffAdd');if(!el)return;const names=staffForHospital(val('profileHospital'));el.innerHTML='<option value="">Select staff</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'<option value="__manual">Add Manual</option>';}
+function handleAdminStaffChange(){const el=document.getElementById('profileStaffAdd');if(!el||el.value!=='__manual')return;addAdminHospitalStaff();if(el)el.value='';}
+function addAdminHospital(){const entered=prompt('Enter the new hospital / CVD name:');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a hospital name.');return}if(allHospitals().some(h=>h.toLowerCase()===name.toLowerCase())){alert('This hospital already exists.');return}config.hospitalStaff[name]=[];save();renderAdmin();const sel=document.getElementById('profileHospital');if(sel)sel.value=name;renderHospitalProfile();alert('Hospital added successfully.')}
+function addAdminHospitalStaff(){const hospital=val('profileHospital');if(!hospital||hospital==='__manual'){alert('Select a hospital first.');return}const entered=prompt('Enter staff name for '+hospital+':');if(entered===null)return;const name=entered.trim();if(!name){alert('Please enter a staff name.');return}const names=config.hospitalStaff[hospital]||[];if(staffForHospital(hospital).some(n=>n.toLowerCase()===name.toLowerCase())){alert('This staff member is already assigned to this hospital.');return}config.hospitalStaff[hospital]=[...names,name];save();renderHospitalProfile();alert('Staff added to '+hospital+'.')}
+function generateAllHospitalsExcel(){
+ const hospitals=allHospitals(),vaccines=allVaccines();
+ if(!hospitals.length){alert('No hospitals are available to report.');return;}
+ const xmlEsc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ const cell=v=>'<Cell><Data ss:Type="'+(typeof v==='number'&&Number.isFinite(v)?'Number':'String')+'">'+xmlEsc(v)+'</Data></Cell>';
+ const header=['Hospital / CVD','Vaccine','Staff Breakdown',...MONTHS.flatMap(m=>[m+' Received',m+' Used']),'Total Received','Total Used','Opening + Prior','Remaining'];
+ let xml='<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>'+
+ '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+ '<Worksheet ss:Name="All Hospitals"><Table><Row>'+header.map(cell).join('')+'</Row>';
+ let grand= {received:0,used:0,prior:0,balance:0};
+ for(const h of hospitals){
+  const staff=staffForHospital(h);
+  let hospitalTotals={received:0,used:0,prior:0,balance:0};
+  for(const v of vaccines){
+   const monthly=MONTHS.map(m=>({
+    received:staff.reduce((a,st)=>a+sum(st,v,'received',m,h),0),
+    used:staff.reduce((a,st)=>a+sum(st,v,'used',m,h),0)
+   }));
+   const received=monthly.reduce((a,x)=>a+x.received,0),used=monthly.reduce((a,x)=>a+x.used,0);
+   const prior=staff.reduce((a,st)=>a+Number(config.opening[st+'|'+v]||0)+Number(config.receivedToDate[st+'|'+v]||0),0);
+   const balance=prior+received-used;
+   const breakdown=staff.map(st=>{
+    const sr=MONTHS.reduce((a,m)=>a+sum(st,v,'received',m,h),0),su=MONTHS.reduce((a,m)=>a+sum(st,v,'used',m,h),0);
+    return sr||su?st+': '+sr+' received / '+su+' used':'';
+   }).filter(Boolean).join('; ')||'—';
+   xml+='<Row>'+[h,v,breakdown,...monthly.flatMap(x=>[x.received,x.used]),received,used,prior,balance].map(cell).join('')+'</Row>';
+   hospitalTotals.received+=received;hospitalTotals.used+=used;hospitalTotals.prior+=prior;hospitalTotals.balance+=balance;
+  }
+  xml+='<Row>'+['HOSPITAL TOTAL — '+h,'','',...MONTHS.flatMap(m=>[
+   staff.reduce((a,st)=>a+vaccines.reduce((n,v)=>n+sum(st,v,'received',m,h),0),0),
+   staff.reduce((a,st)=>a+vaccines.reduce((n,v)=>n+sum(st,v,'used',m,h),0),0)
+  ]),hospitalTotals.received,hospitalTotals.used,hospitalTotals.prior,hospitalTotals.balance].map(cell).join('')+'</Row>';
+  grand.received+=hospitalTotals.received;grand.used+=hospitalTotals.used;grand.prior+=hospitalTotals.prior;grand.balance+=hospitalTotals.balance;
+ }
+ xml+='<Row>'+['ALL HOSPITALS GRAND TOTAL','','',...MONTHS.flatMap(m=>[
+  hospitals.reduce((a,h)=>a+staffForHospital(h).reduce((n,st)=>n+vaccines.reduce((z,v)=>z+sum(st,v,'received',m,h),0),0),0),
+  hospitals.reduce((a,h)=>a+staffForHospital(h).reduce((n,st)=>n+vaccines.reduce((z,v)=>z+sum(st,v,'used',m,h),0),0),0)
+ ]),grand.received,grand.used,grand.prior,grand.balance].map(cell).join('')+'</Row>';
+ xml+='</Table></Worksheet></Workbook>';
+ const blob=new Blob(['\ufeff',xml],{type:'application/vnd.ms-excel;charset=utf-8'});
+ const a=document.createElement('a'),url=URL.createObjectURL(blob);
+ a.href=url;a.download='VMS_Consolidated_All_Hospitals_'+new Date().toISOString().slice(0,10)+'.xls';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function hospitalReportFinancialYear(record){const d=record?.date?new Date(record.date+'T12:00:00'):null;if(d&&!Number.isNaN(d.getTime()))return d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;return Number(record?.year)||currentFinancialYearStart()}
+function hospitalPerformanceRows(hospital,fy){
+ const norm=v=>String(v??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const recordHospital=r=>r.hospital||r.cvd||'';
+ const inHospital=combinedVaccineTransactions().filter(r=>norm(recordHospital(r))===norm(hospital));
+ const months=MONTHS,staff=[...new Set([...staffForHospital(hospital),...inHospital.map(r=>r.staff||r.staffName||r.createdBy).filter(Boolean)])],vaccines=[...new Set([...VACCINES,...inHospital.map(r=>r.vaccine||r.vaccineType).filter(Boolean)])],rows=[];
+ for(const vaccine of vaccines)for(const member of staff){
+  const matches=r=>norm(r.staff||r.staffName||r.createdBy)===norm(member)&&norm(r.vaccine||r.vaccineType)===norm(vaccine);
+  const received=months.map(month=>inHospital.filter(r=>matches(r)&&hospitalReportFinancialYear(r)===fy&&r.date&&new Date(r.date+'T12:00:00').toLocaleString('en',{month:'long'})===month&&String(r.type||r.transaction||'').toLowerCase().includes('received')).reduce((n,r)=>n+Number(r.doses||r.numberOfDoses||0),0));
+  const used=months.map(month=>inHospital.filter(r=>matches(r)&&hospitalReportFinancialYear(r)===fy&&r.date&&new Date(r.date+'T12:00:00').toLocaleString('en',{month:'long'})===month&&String(r.type||r.transaction||'').toLowerCase().includes('used')).reduce((n,r)=>n+Number(r.doses||r.numberOfDoses||0),0));
+  // Carry forward the previous financial year's closing stock: opening stock
+  // plus all earlier receipts minus all earlier usage for this staff/vaccine.
+  const opening=Number(config.opening?.[member+'|'+vaccine]||0)+Number(config.receivedToDate?.[member+'|'+vaccine]||0);
+  const priorTransactions=inHospital.filter(r=>matches(r)&&hospitalReportFinancialYear(r)<fy);
+  const priorReceived=priorTransactions.filter(r=>String(r.type||r.transaction||'').toLowerCase().includes('received')).reduce((n,r)=>n+Number(r.doses||r.numberOfDoses||0),0);
+  const priorUsed=priorTransactions.filter(r=>String(r.type||r.transaction||'').toLowerCase().includes('used')).reduce((n,r)=>n+Number(r.doses||r.numberOfDoses||0),0);
+  const previousBalance=opening+priorReceived-priorUsed;
+  const receivedDuringYear=received.reduce((x,y)=>x+y,0),totalUsed=used.reduce((x,y)=>x+y,0);
+  const totalReceived=previousBalance+receivedDuringYear;
+  rows.push({vaccine,staff:member,received,used,previousBalance,receivedDuringYear,totalReceived,totalUsed,balance:totalReceived-totalUsed});
+ }
+ return {months,rows};
+}
+function hospitalAnalyticsMarkup(hospital,fy,monthTotals,rows){
+ const norm=v=>String(v??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const sameHospital=r=>norm(r.hospital||r.cvd)===norm(hospital);
+ const inFY=date=>{
+  if(!date)return false;
+  const d=new Date(String(date).slice(0,10)+'T12:00:00');
+  return !Number.isNaN(d.getTime())&&(d.getMonth()>=6?d.getFullYear():d.getFullYear()-1)===fy;
+ };
+ const vaccineEntries=combinedVaccineTransactions().filter(r=>sameHospital(r)&&inFY(r.date)&&Number(r.doses)>0);
+ const received=vaccineEntries.filter(r=>String(r.type||r.transaction||'').toLowerCase().includes('received')).reduce((n,r)=>n+Number(r.doses||r.numberOfDoses||0),0);
+ const used=vaccineEntries.filter(r=>String(r.type||r.transaction||'').toLowerCase().includes('used')).reduce((n,r)=>n+Number(r.doses||r.numberOfDoses||0),0);
+ const diaryCount=diaryRecords.filter(r=>sameHospital(r)&&recordFinancialYear(r)===fy).length;
+ const comparisonFY=currentFinancialYearStart(),comparisonRows=diaryRecords.filter(r=>sameHospital(r)&&(recordFinancialYear(r)===comparisonFY||recordFinancialYear(r)===comparisonFY-1));
+ const vaccineCategorySet=new Set([...allVaccines(),'HS','FM','RFM','BQ','LSD','ET','CCP','PPR','ND'].map(norm));
+ const excludedDiaryCategory=n=>{const key=norm(n);return key.includes('SCHOOLFOCUSPROGRAM')||key.includes('FARMERDAY')||key.includes('PARTICIPANT');};
+ const comparisonCategories=[...new Set(comparisonRows.flatMap(r=>Object.keys(r.values||{})))].filter(category=>!vaccineCategorySet.has(norm(category))&&!excludedDiaryCategory(category)).sort((a,b)=>a.localeCompare(b));
+ const comparisonTotals=comparisonCategories.map(category=>({name:category,current:diaryTotal(comparisonRows.filter(r=>recordFinancialYear(r)===comparisonFY),category),previous:diaryTotal(comparisonRows.filter(r=>recordFinancialYear(r)===comparisonFY-1),category)})).filter(x=>x.current||x.previous).sort((a,b)=>(b.current+b.previous)-(a.current+a.previous));
+ const comparisonMax=Math.max(1,...comparisonTotals.flatMap(x=>[x.current,x.previous]));
+ const comparisonPalette=['#f13db3','#32c9e8','#f5b942','#8b6cf6','#38c995','#ff875e','#7ba7ff','#d68bd6','#a3c94a','#e58aaf'];
+ const pieForFY=(key,label)=>{const parts=comparisonTotals.map((x,i)=>({name:x.name,value:x[key],current:x.current,previous:x.previous,color:comparisonPalette[i%comparisonPalette.length]})).filter(x=>x.value>0);const total=parts.reduce((n,x)=>n+x.value,0);let cursor=-90;const slices=parts.map(x=>{const start=cursor,end=cursor+x.value/total*360;cursor=end;const point=a=>({x:90+78*Math.cos(a*Math.PI/180),y:90+78*Math.sin(a*Math.PI/180)});if(parts.length===1)return '<circle cx="90" cy="90" r="78" fill="'+x.color+'" stroke="#171d2b" stroke-width="1.5" data-diary-category="'+esc(x.name)+'" data-current="'+x.current+'" data-previous="'+x.previous+'" data-current-year="'+comparisonFY+'" data-previous-year="'+(comparisonFY-1)+'" style="cursor:pointer"><title>'+esc(x.name)+': '+x.value+'</title></circle>';const a=point(start),b=point(end),large=end-start>180?1:0;return '<path d="M90 90 L'+a.x.toFixed(2)+' '+a.y.toFixed(2)+' A78 78 0 '+large+' 1 '+b.x.toFixed(2)+' '+b.y.toFixed(2)+' Z" fill="'+x.color+'" stroke="#171d2b" stroke-width="1.5" data-diary-category="'+esc(x.name)+'" data-current="'+x.current+'" data-previous="'+x.previous+'" data-current-year="'+comparisonFY+'" data-previous-year="'+(comparisonFY-1)+'" style="cursor:pointer"><title>'+esc(x.name)+': '+x.value+'</title></path>';}).join('');return '<div class="gad-new-pie-group"><strong>'+label+'</strong>'+(parts.length?'<svg class="gad-new-pie-svg" viewBox="0 0 180 180" role="group" aria-label="'+label+' category pie chart">'+slices+'</svg><small>Total cases: '+total+'</small>':'<p class="gad-analytics-empty">No cases submitted.</p>')+'</div>';};
+ const comparisonLegend=comparisonTotals.length?'<div class="gad-new-pie-legend">'+comparisonTotals.map((x,i)=>'<button type="button" class="gad-new-pie-category" data-diary-category="'+esc(x.name)+'" data-current="'+x.current+'" data-previous="'+x.previous+'" data-current-year="'+comparisonFY+'" data-previous-year="'+(comparisonFY-1)+'"><i style="background:'+comparisonPalette[i%comparisonPalette.length]+'"></i>'+esc(x.name)+'</button>').join('')+'</div>':'';
+ const comparisonMarkup='<article class="gad-new-card gad-new-wide gad-new-fy-compare"><h4>Monthly Diary Category Comparison — '+comparisonFY+'–'+(comparisonFY+1)+' vs '+(comparisonFY-1)+'–'+comparisonFY+'</h4><div class="gad-new-pie-pair">'+pieForFY('current','Present financial year')+pieForFY('previous','Previous financial year')+'</div><div class="gad-new-category-detail" aria-live="polite"><p class="gad-analytics-empty">Tap a category slice in either pie chart to display its category and both financial-year figures here.</p></div></article>';
+
+ const activityMetricDefs=[
+  {name:'School Focus Program',match:key=>key.includes('SCHOOLFOCUSPROGRAM')&&!key.includes('PARTICIPANT')},
+  {name:'Participants (School Focus Program)',match:key=>key.includes('PARTICIPANT')&&key.includes('SCHOOLFOCUSPROGRAM')},
+  {name:'Farmer Days',match:key=>key.includes('FARMERDAY')&&!key.includes('PARTICIPANT')},
+  {name:'Participants (Farmer Days)',match:key=>key.includes('PARTICIPANT')&&key.includes('FARMERDAY')}
+ ];
+ const activityMetricTotal=(rows,metric)=>rows.reduce((sum,r)=>sum+Object.entries(r.values||{}).reduce((n,[key,value])=>n+(metric.match(norm(key))?(Number(value)||0):0),0),0);
+ const activityComparisonTotals=activityMetricDefs.map(metric=>({name:metric.name,current:activityMetricTotal(comparisonRows.filter(r=>recordFinancialYear(r)===comparisonFY),metric),previous:activityMetricTotal(comparisonRows.filter(r=>recordFinancialYear(r)===comparisonFY-1),metric)}));
+ const activityPieForFY=(key,label)=>{
+  const parts=activityComparisonTotals.map((x,i)=>({...x,value:x[key],color:['#f13db3','#32c9e8','#f5b942','#8b6cf6'][i]})).filter(x=>x.value>0);
+  const total=parts.reduce((sum,x)=>sum+x.value,0);
+  let cursor=-90;
+  const slices=parts.map(x=>{const start=cursor,end=cursor+x.value/total*360;cursor=end;const point=a=>({x:90+78*Math.cos(a*Math.PI/180),y:90+78*Math.sin(a*Math.PI/180)});const attrs=' data-diary-category="'+esc(x.name)+'" data-current="'+x.current+'" data-previous="'+x.previous+'" data-current-year="'+comparisonFY+'" data-previous-year="'+(comparisonFY-1)+'" style="cursor:pointer"';if(parts.length===1)return '<circle cx="90" cy="90" r="78" fill="'+x.color+'" stroke="#171d2b" stroke-width="1.5"'+attrs+'><title>'+esc(x.name)+': '+x.value+'</title></circle>';const a=point(start),b=point(end),large=end-start>180?1:0;return '<path d="M90 90 L'+a.x.toFixed(2)+' '+a.y.toFixed(2)+' A78 78 0 '+large+' 1 '+b.x.toFixed(2)+' '+b.y.toFixed(2)+' Z" fill="'+x.color+'" stroke="#171d2b" stroke-width="1.5"'+attrs+'><title>'+esc(x.name)+': '+x.value+'</title></path>';}).join('');
+  return '<div class="gad-new-pie-group"><strong>'+label+'</strong>'+(parts.length?'<svg class="gad-new-pie-svg" viewBox="0 0 180 180" role="group" aria-label="'+label+' activity comparison pie chart">'+slices+'</svg>':'<p class="gad-analytics-empty">No activity figures submitted.</p>')+'</div>';
+ };
+ const activityComparisonMarkup='<article class="gad-new-card gad-new-activity-compare"><h4>School Focus Program, Farmer Days &amp; Their Participants — Financial Year Comparison</h4><div class="gad-new-pie-pair">'+activityPieForFY('current','Present financial year')+activityPieForFY('previous','Previous financial year')+'</div><div class="gad-new-category-detail" aria-live="polite"><p class="gad-analytics-empty">Tap a category slice to compare its figures for both financial years.</p></div></article>';
+ const leaveCount=leaveRecords.filter(r=>sameHospital(r)&&inFY(r.start||r.createdAt)).length;
+ const inspectionCount=inspectionRecords.filter(r=>sameHospital(r)&&inFY(r.date||r.createdAt)).length;
+ const schemeCount=schemeRecords.filter(r=>sameHospital(r)&&inFY(r.createdAt||r.date)).length;
+ const staffCount=staffForHospital(hospital).length;
+ const monthNames=MONTHS;
+ const maxMonth=Math.max(1,...monthTotals.flatMap(x=>[x.received,x.used]));
+ const chartX=i=>48+i*(544/Math.max(1,monthTotals.length-1));
+ const chartY=v=>142-(v/maxMonth*112);
+ const receivedPoints=monthTotals.map((m,i)=>chartX(i)+','+chartY(m.received)).join(' ');
+ const usedPoints=monthTotals.map((m,i)=>chartX(i)+','+chartY(m.used)).join(' ');
+ const receivedArea='M '+chartX(0)+' 142 L '+monthTotals.map((m,i)=>chartX(i)+' '+chartY(m.received)).join(' L ')+' L '+chartX(monthTotals.length-1)+' 142 Z';
+ const usedArea='M '+chartX(0)+' 142 L '+monthTotals.map((m,i)=>chartX(i)+' '+chartY(m.used)).join(' L ')+' L '+chartX(monthTotals.length-1)+' 142 Z';
+ const chartGrid=[30,58,86,114,142].map(y=>'<line x1="42" y1="'+y+'" x2="610" y2="'+y+'" stroke="#293449" stroke-dasharray="3 5"/>' ).join('');
+ const chartLabels=monthTotals.map((m,i)=>'<text x="'+chartX(i)+'" y="164" text-anchor="middle" fill="#aeb8ca" font-size="9">'+monthNames[i].slice(0,3)+'</text>').join('');
+ const chartDots=(key,color)=>monthTotals.map((m,i)=>'<circle cx="'+chartX(i)+'" cy="'+chartY(m[key])+'" r="3.6" fill="'+color+'" stroke="#171d2b" stroke-width="2"><title>'+monthNames[i]+': '+m[key]+'</title></circle>').join('');
+ const monthlyChart='<svg viewBox="0 0 640 176" role="img" aria-label="Monthly vaccine doses received and used" style="width:100%;height:auto;overflow:visible"><defs><linearGradient id="gadReceivedFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ec4899" stop-opacity=".38"/><stop offset="100%" stop-color="#ec4899" stop-opacity="0"/></linearGradient><linearGradient id="gadUsedFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22d3ee" stop-opacity=".30"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs>'+chartGrid+'<path d="'+receivedArea+'" fill="url(#gadReceivedFill)"/><path d="'+usedArea+'" fill="url(#gadUsedFill)"/><polyline points="'+receivedPoints+'" fill="none" stroke="#f472b6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'+usedPoints+'" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'+chartDots('received','#f472b6')+chartDots('used','#22d3ee')+chartLabels+'</svg>';
+ const vaccineTotals=new Map();
+ vaccineEntries.forEach(r=>{
+  const v=String(r.vaccine||r.vaccineType||'Other');
+  const type=String(r.type||r.transaction||'').toLowerCase();
+  if(type.includes('received'))vaccineTotals.set(v,(vaccineTotals.get(v)||0)+Number(r.doses||r.numberOfDoses||0));
+ });
+ const vaccineRows=[...vaccineTotals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6),vMax=Math.max(1,...vaccineRows.map(x=>x[1]));
+ const vaccineBars=vaccineRows.length?vaccineRows.map(([name,value])=>'<div class="gad-analytics-vaccine-row"><span>'+esc(name)+'</span><div><i style="width:'+Math.round(value/vMax*100)+'%"></i></div><b>'+value+'</b></div>').join(''):'<p class="gad-analytics-empty">No vaccine receipt entries for this period.</p>';
+ const modules=[['Vaccines',vaccineEntries.length],['Monthly diary',diaryCount],['Leave',leaveCount],['Inspections',inspectionCount],['Schemes',schemeCount]];
+ const moduleMax=Math.max(1,...modules.map(x=>x[1]));
+ const moduleBars=modules.map(([name,value],i)=>'<div class="gad-analytics-module-row"><span>'+name+'</span><div><i style="width:'+Math.round(value/moduleMax*100)+'%;background:'+['#e83eaa','#8d5cf6','#20c8d7','#f5c842','#ff8c42'][i]+'"></i></div><b>'+value+'</b></div>').join('');
+ const balance=rows.reduce((n,r)=>n+r.balance,0);
+ const availableDoses=rows.reduce((n,r)=>n+r.totalReceived,0),usagePercent=availableDoses>0?Math.max(0,Math.min(100,Math.round(used/availableDoses*100))):0;
+ const style='<style>.gad-hospital-analytics{margin:18px 0 24px;padding:18px;border-radius:18px;background:#111522;color:#f5f6fb;box-shadow:0 10px 28px #10152222}.gad-hospital-analytics h3{color:#fff;margin:0 0 5px}.gad-hospital-analytics .gad-sub{color:#aeb8ca;font-size:12px;margin:0 0 16px}.gad-analytics-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-bottom:14px}.gad-analytics-metric{padding:13px;border:1px solid #2b3448;border-radius:12px;background:#1a2030}.gad-analytics-metric span{display:block;color:#aeb8ca;font-size:11px}.gad-analytics-metric b{display:block;font-size:23px;margin-top:5px;color:#fff}.gad-analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px}.gad-analytics-card{min-width:0;padding:16px;border:1px solid #303a52;border-radius:16px;background:radial-gradient(ellipse at 10% 0%,#242c42 0%,#171d2b 62%);box-shadow:inset 0 1px 0 #ffffff0b,0 10px 25px #080d1880;overflow:hidden}.gad-analytics-card h4{margin:0 0 14px;color:#f8f9ff;font-size:14px;letter-spacing:.2px}.gad-analytics-legend{display:flex;gap:9px;color:#cbd5e1;font-size:11px;margin-top:8px;flex-wrap:wrap}.gad-analytics-legend span{padding:6px 10px;border:1px solid #354057;border-radius:20px;background:#20283a}.gad-analytics-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;box-shadow:0 0 9px currentColor}.gad-analytics-card svg{filter:drop-shadow(0 5px 9px #05091455)}.gad-analytics-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.gad-analytics-vaccine-row,.gad-analytics-module-row{display:grid;grid-template-columns:75px 1fr 34px;gap:8px;align-items:center;margin:11px 0;font-size:11px;color:#cbd3e1}.gad-analytics-vaccine-row>div,.gad-analytics-module-row>div{height:8px;border-radius:20px;background:#30394d;overflow:hidden}.gad-analytics-vaccine-row i,.gad-analytics-module-row i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#8b45ef,#e83eaa)}.gad-analytics-vaccine-row b,.gad-analytics-module-row b{text-align:right;color:#fff}.gad-analytics-empty{font-size:12px;color:#aeb8ca}.gad-analytics-balance{display:flex;align-items:center;gap:12px}.gad-analytics-ring{width:88px;height:88px;flex:0 0 88px;border-radius:50%;background:conic-gradient(#f5c842 0 '+usagePercent+'%,#485164 '+usagePercent+'% 100%);display:grid;place-items:center}.gad-analytics-ring:after{content:"";width:62px;height:62px;border-radius:50%;background:#171d2b}.gad-analytics-balance strong{display:block;font-size:22px;color:#fff}.gad-analytics-balance small{color:#aeb8ca}.gad-analytics-foot{color:#8995aa;font-size:10px;margin-top:12px}@media(max-width:560px){.gad-hospital-analytics{padding:12px}.gad-analytics-metric b{font-size:20px}}.gad-new-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}.gad-new-card{padding:18px;min-height:210px}.gad-new-card h4{font-size:14px;line-height:1.4;margin-bottom:16px}.gad-new-bar{grid-template-columns:minmax(84px,30%) minmax(30px,1fr) minmax(42px,auto);font-size:11px;gap:10px;margin:15px 0}.gad-new-bar b{font-size:11px}.gad-new-legend{font-size:10px;gap:8px;margin:9px 0}.gad-new-donut-row{gap:18px}.gad-new-donut{width:112px;height:112px;flex-basis:112px}.gad-new-donut:before{inset:25px}.gad-new-donut span{font-size:18px}.gad-new-ring{width:82px;height:82px}.gad-new-ring:before{inset:9px}.gad-new-ring span{font-size:15px}.gad-new-ring small{top:91px;font-size:10px}.gad-new-rings{padding:0 2px 23px;gap:12px}.gad-new-stock{gap:18px}.gad-new-stock-ring{width:96px;height:96px;flex-basis:96px}.gad-new-stock strong{font-size:25px}.gad-new-stock small,.gad-new-stock p{font-size:11px}.gad-new-key{font-size:11px;gap:18px}.gad-new-card svg{max-height:240px}.gad-new-grid .gad-analytics-empty{font-size:13px}@media(max-width:700px){.gad-new-grid{grid-template-columns:minmax(0,1fr);gap:12px}.gad-new-wide{grid-column:span 1}.gad-new-card{padding:15px;min-height:0}.gad-new-card h4{font-size:14px}.gad-new-bar{grid-template-columns:minmax(92px,32%) minmax(30px,1fr) minmax(42px,auto);font-size:11px}.gad-new-donut{width:104px;height:104px;flex-basis:104px}.gad-new-ring{width:76px;height:76px}.gad-new-ring small{top:84px;font-size:9px}.gad-new-rings{padding-bottom:22px}.gad-new-card svg{max-height:none}}@media(max-width:390px){.gad-new-card{padding:12px}.gad-new-bar{grid-template-columns:minmax(78px,31%) minmax(24px,1fr) 38px;gap:7px;font-size:10px}.gad-new-donut{width:88px;height:88px;flex-basis:88px}.gad-new-donut:before{inset:20px}.gad-new-ring{width:66px;height:66px}.gad-new-ring small{top:73px;font-size:8px}.gad-new-stock-ring{width:78px;height:78px;flex-basis:78px}}.gad-new-stock{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:14px;margin-top:18px;width:100%}.gad-new-stock>div:last-child{min-width:0;max-width:100%}.gad-new-stock strong{display:block;font-size:clamp(18px,3vw,25px);line-height:1.25;white-space:normal;overflow-wrap:anywhere;word-break:normal;color:#fff}.gad-new-stock small{display:block;margin-top:5px;font-size:12px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;color:#d0def8}.gad-new-stock p{font-size:11px;line-height:1.5;white-space:normal;overflow-wrap:anywhere;margin:7px 0 0;color:#b9c9e8}.gad-new-stock-ring{width:96px;height:96px;flex-basis:96px}@media(max-width:700px){.gad-new-stock{grid-template-columns:88px minmax(0,1fr);gap:12px}.gad-new-stock-ring{width:88px;height:88px;flex-basis:88px}}@media(max-width:390px){.gad-new-stock{grid-template-columns:76px minmax(0,1fr);gap:10px}.gad-new-stock-ring{width:76px;height:76px;flex-basis:76px}.gad-new-stock strong{font-size:19px}.gad-new-stock small{font-size:11px}.gad-new-stock p{font-size:10px}}.gad-new-stock-card{width:100%;max-width:100%;min-width:0;aspect-ratio:1/1;box-sizing:border-box;padding:clamp(7px,1.2vw,12px)}.gad-new-stock-card .gad-new-stock-ring{width:clamp(42px,4.8vw,56px);height:clamp(42px,4.8vw,56px)}.gad-new-stock-card .gad-new-stock strong{font-size:clamp(12px,1.35vw,16px)}.gad-new-stock-card .gad-new-stock small{font-size:clamp(7px,.8vw,9px)}.gad-new-stock-card .gad-new-stock p{font-size:clamp(7px,.75vw,8px)}min-height:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(10px,2vw,18px)}.gad-new-stock-card h4{font-size:clamp(10px,1.2vw,13px);margin-bottom:clamp(8px,1.5vw,14px)}.gad-new-stock-card .gad-new-stock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;margin:0;text-align:center;min-width:0}.gad-new-stock-card .gad-new-stock-ring{width:clamp(43px,5.4vw,60px);height:clamp(43px,5.4vw,60px);flex:0 0 auto}.gad-new-stock-card .gad-new-stock-ring:before{inset:6px}.gad-new-stock-card .gad-new-stock-ring span{font-size:clamp(10px,1.2vw,13px)}.gad-new-stock-card .gad-new-stock strong{font-size:clamp(14px,1.7vw,19px);line-height:1.15;overflow-wrap:anywhere}.gad-new-stock-card .gad-new-stock small{font-size:clamp(8px,1vw,10px);line-height:1.2;margin-top:2px}.gad-new-stock-card .gad-new-stock p{font-size:clamp(7px,.9vw,9px);line-height:1.3;margin:3px 0 0;overflow-wrap:anywhere}.gad-new-stock-card .gad-new-stock>div:last-child{min-width:0;width:100%}@media(max-width:700px){.gad-new-stock-card{aspect-ratio:1/1;padding:12px}.gad-new-stock-card h4{font-size:12px}.gad-new-stock-card .gad-new-stock-ring{width:52px;height:52px}.gad-new-stock-card .gad-new-stock strong{font-size:17px}.gad-new-stock-card .gad-new-stock small{font-size:9px}.gad-new-stock-card .gad-new-stock p{font-size:8px}} .gad-new-pie-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:center;margin:12px 0}.gad-new-pie-group{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.gad-new-pie-group>strong{font-size:13px;text-align:center;color:var(--gad-text,#e8edf7)}.gad-new-pie-svg{width:clamp(116px,17vw,164px);height:auto;aspect-ratio:1;overflow:visible;filter:drop-shadow(0 5px 9px rgba(0,0,0,.22))}.gad-new-pie-svg [data-diary-category]:hover{stroke:#fff;stroke-width:4}.gad-new-pie-svg [data-diary-category]:focus{outline:none;stroke:#fff;stroke-width:4}.gad-new-pie-group small{font-size:11px;color:var(--gad-muted,#aeb8ca)}.gad-new-pie-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin-top:12px}.gad-new-pie-category{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--gad-muted,#aeb8ca);background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 10px;cursor:pointer}.gad-new-pie-category:hover,.gad-new-pie-category.is-active{border-color:#f13db3;background:rgba(241,61,179,.14);color:var(--gad-text,#fff)}.gad-new-pie-category i{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}.gad-new-category-detail{margin-top:14px;padding:12px;border-radius:12px;background:rgba(8,14,28,.24);border:1px solid rgba(255,255,255,.09)}.gad-new-category-detail h5{margin:0 0 10px;font-size:13px}.gad-new-category-bars{display:grid;gap:10px}.gad-new-category-bar-row{display:grid;grid-template-columns:minmax(112px,155px) minmax(70px,1fr) 52px;gap:9px;align-items:center;font-size:11px}.gad-new-category-bar-track{height:13px;background:rgba(255,255,255,.09);border-radius:20px;overflow:hidden}.gad-new-category-bar-fill{height:100%;min-width:0;border-radius:20px}.gad-new-category-bar-row b{text-align:right;font-variant-numeric:tabular-nums}@media(max-width:600px){.gad-new-category-bar-row{grid-template-columns:95px minmax(45px,1fr) 42px;gap:6px;font-size:10px}}@media(max-width:600px){.gad-new-pie-pair{gap:8px}.gad-new-pie-svg{width:clamp(94px,32vw,132px)}.gad-new-pie-group>strong{font-size:11px}}</style>';
+ const maxModule=Math.max(1,...modules.map(x=>x[1])),moduleTotal=modules.reduce((n,x)=>n+x[1],0),colors=['#f03bb5','#9655f6','#27c9ee','#ffc33d','#ff813d'];
+ let cursor=0;
+ const segments=modules.map(([name,value],i)=>{const pct=moduleTotal?value/moduleTotal*100:0,x={name,value,pct,color:colors[i],from:cursor,to:cursor+pct};cursor+=pct;return x;});
+ const donut='conic-gradient('+segments.map(x=>x.color+' '+x.from+'% '+x.to+'%').join(',')+')';
+ const mx=i=>16+i*(268/Math.max(1,monthTotals.length-1)),my=v=>110-v/maxMonth*88;
+ const rec=monthTotals.map((m,i)=>mx(i)+','+my(m.received)).join(' '),use=monthTotals.map((m,i)=>mx(i)+','+my(m.used)).join(' ');
+ const grid=[22,44,66,88,110].map(y=>'<line x1="10" y1="'+y+'" x2="290" y2="'+y+'" stroke="#25365c" stroke-dasharray="3 4"/>').join('');
+ const ticks=monthTotals.map((m,i)=>'<text x="'+mx(i)+'" y="128" fill="#91a3c6" font-size="8" text-anchor="middle">'+monthNames[i].slice(0,3)+'</text>').join('');
+ const lineSvg='<svg viewBox="0 0 300 138" role="img" aria-label="Monthly vaccine received and used" style="width:100%;height:auto"><defs><linearGradient id="gadNewP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f13db3" stop-opacity=".45"/><stop offset="1" stop-color="#f13db3" stop-opacity="0"/></linearGradient><linearGradient id="gadNewB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#29d7f4" stop-opacity=".35"/><stop offset="1" stop-color="#29d7f4" stop-opacity="0"/></linearGradient></defs>'+grid+'<path d="M '+mx(0)+' 110 L '+monthTotals.map((m,i)=>mx(i)+' '+my(m.received)).join(' L ')+' L '+mx(monthTotals.length-1)+' 110 Z" fill="url(#gadNewP)"/><path d="M '+mx(0)+' 110 L '+monthTotals.map((m,i)=>mx(i)+' '+my(m.used)).join(' L ')+' L '+mx(monthTotals.length-1)+' 110 Z" fill="url(#gadNewB)"/><polyline points="'+rec+'" fill="none" stroke="#ff54bd" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'+use+'" fill="none" stroke="#38dafa" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'+monthTotals.map((m,i)=>'<circle cx="'+mx(i)+'" cy="'+my(m.received)+'" r="2.5" fill="#fff" stroke="#f34bb8" stroke-width="2"><title>'+monthNames[i]+' received '+m.received+'</title></circle><circle cx="'+mx(i)+'" cy="'+my(m.used)+'" r="2.5" fill="#fff" stroke="#38dafa" stroke-width="2"><title>'+monthNames[i]+' used '+m.used+'</title></circle>').join('')+ticks+'</svg>';
+ const waveSvg='<svg viewBox="0 0 300 138" role="img" aria-label="Monthly total vaccine volume" style="width:100%;height:auto"><defs><linearGradient id="gadNewWave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f23cb1" stop-opacity=".8"/><stop offset="1" stop-color="#8e35ee" stop-opacity="0"/></linearGradient></defs>'+grid+'<path d="M '+mx(0)+' 110 L '+monthTotals.map((m,i)=>mx(i)+' '+my(Math.max(m.received,m.used))).join(' L ')+' L '+mx(monthTotals.length-1)+' 110 Z" fill="url(#gadNewWave)"/><polyline points="'+monthTotals.map((m,i)=>mx(i)+','+my(Math.max(m.received,m.used))).join(' ')+'" fill="none" stroke="#ffad43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+ticks+'</svg>';
+ const bars=(arr,max)=>arr.map(([name,value],i)=>'<div class="gad-new-bar"><span>'+esc(name)+'</span><div><i style="width:'+Math.round(value/max*100)+'%;background:linear-gradient(90deg,'+colors[i%colors.length]+',#fff)"></i></div><b>'+value.toLocaleString()+'</b></div>').join('');
+ const vaccineBarsNew=vaccineRows.length?bars(vaccineRows,vMax):'<p class="gad-analytics-empty">No vaccine receipt entries for this period.</p>';
+ const moduleBarsNew=bars(modules,maxModule);
+ const legend=segments.map(x=>'<div class="gad-new-legend"><i style="background:'+x.color+'"></i><span>'+x.name+'</span><b>'+x.value+'</b></div>').join('');
+ const remainPct=availableDoses?Math.max(0,Math.min(100,Math.round(balance/availableDoses*100))):0;
+ const ring=(p,c,t)=>'<div class="gad-new-ring" style="--p:'+p+';--c:'+c+'"><span>'+p+'%</span><small>'+t+'</small></div>';
+ const heat=monthTotals.map((m,i)=>{const p=Math.max(m.received,m.used)/maxMonth;return '<rect x="'+(12+i*23)+'" y="18" width="18" height="45" rx="3" fill="rgba(241,58,177,'+(.12+p*.88)+')"><title>'+monthNames[i]+': '+m.received+' received, '+m.used+' used</title></rect><text x="'+(21+i*23)+'" y="78" fill="#9cafd2" font-size="8" text-anchor="middle">'+monthNames[i].slice(0,3)+'</text>';}).join('');
+ const visuals='<div class="gad-new-grid"><article class="gad-new-card"><h4>Monthly vaccine trends</h4>'+lineSvg+'<div class="gad-new-key"><span><i style="background:#ff54bd"></i>Received</span><span><i style="background:#38dafa"></i>Used</span></div></article><article class="gad-new-card"><h4>Monthly volume profile</h4>'+waveSvg+'</article><div class="gad-new-vaccine-pair"><article class="gad-new-card"><h4>Vaccine-wise distribution</h4>' + vaccineBarsNew + '</article><article class="gad-new-card gad-new-stock-card"><h4>Vaccine stock overview</h4><div class="gad-new-stock"><div class="gad-new-stock-ring" style="--p:'+remainPct+'"><span>'+remainPct+'%</span></div><div><strong>'+balance.toLocaleString()+'</strong><small>Remaining doses</small><p>'+received.toLocaleString()+' received · '+used.toLocaleString()+' used</p></div></div></article></div><article class="gad-new-card"><h4>Submitted record distribution</h4><div class="gad-new-donut-row"><div class="gad-new-donut" style="background:'+donut+'"><span>'+moduleTotal+'</span></div><div>'+legend+'</div></div></article><article class="gad-new-card"><h4>Hospital indicators</h4><div class="gad-new-rings">'+ring(usagePercent,'#f23caf','Doses used')+ring(remainPct,'#2bd5ef','Balance')+ring(staffCount?Math.min(100,Math.round(diaryCount/staffCount*10)):0,'#a76aff','Diary activity')+'</div></article><article class="gad-new-card"><h4>Activity by module</h4>'+moduleBarsNew+'</article><article class="gad-new-card"><h4>Monthly submission intensity</h4><svg viewBox="0 0 300 90" role="img" aria-label="Monthly activity heatmap" style="width:100%;height:auto"><text x="12" y="10" fill="#9db0d2" font-size="7">LOW</text><text x="288" y="10" fill="#9db0d2" font-size="7" text-anchor="end">HIGH</text>'+heat+'</svg></article>'+comparisonMarkup+activityComparisonMarkup+'</div>';
+ const neonStyle='<style>.gad-new-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.gad-new-card{min-width:0;padding:14px;border:1px solid #1c3265;border-radius:12px;background:radial-gradient(ellipse at 48% 0%,#10295d 0%,#081735 58%,#050d22 100%);box-shadow:0 8px 24px #0009,inset 0 1px 0 #ffffff12;overflow:hidden}.gad-new-card h4{font-size:12px;color:#f5f6ff;margin:0 0 12px;letter-spacing:.3px}.gad-new-wide{grid-column:span 2}.gad-new-card svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 8px #4b7cff25)}.gad-new-key{display:flex;gap:14px;color:#b8c8e7;font-size:9px}.gad-new-key span{display:flex;align-items:center;gap:5px}.gad-new-key i{width:8px;height:8px;border-radius:50%}.gad-new-bar{display:grid;grid-template-columns:75px minmax(20px,1fr) 35px;gap:7px;align-items:center;margin:12px 0;color:#c3d2ed;font-size:9px}.gad-new-bar>div{height:9px;border-radius:20px;background:#1d2d55;overflow:hidden}.gad-new-bar i{display:block;height:100%;border-radius:20px;box-shadow:0 0 10px #ffffff35}.gad-new-bar b{text-align:right;color:#fff;font-size:9px}.gad-new-donut-row{display:flex;align-items:center;gap:12px}.gad-new-donut{width:78px;height:78px;flex:0 0 78px;border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:0 0 16px #a34cff25}.gad-new-donut:before{content:\"\";position:absolute;inset:17px;border-radius:50%;background:#091631;border:1px solid #344875}.gad-new-donut span{position:relative;color:#fff;font-size:13px;font-weight:700}.gad-new-legend{display:grid;grid-template-columns:9px 1fr auto;gap:6px;align-items:center;margin:7px 0;color:#aebfe0;font-size:8px}.gad-new-legend i{width:8px;height:8px;border-radius:50%}.gad-new-legend b{color:#fff}.gad-new-rings{display:flex;justify-content:space-around;gap:5px;padding-bottom:16px}.gad-new-ring{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--c) calc(var(--p)*1%),#26365e 0);box-shadow:0 0 14px #3d74ff25}.gad-new-ring:before{content:\"\";position:absolute;inset:7px;border-radius:50%;background:#091631;border:1px solid #30436d}.gad-new-ring span{position:relative;color:#fff;font-size:13px}.gad-new-ring small{position:absolute;top:76px;color:#9eb0d3;font-size:8px;white-space:nowrap}.gad-new-stock{display:flex;align-items:center;gap:12px;margin-top:18px}.gad-new-stock-ring{width:82px;height:82px;flex:0 0 82px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#f13eb4 calc(var(--p)*1%),#26365e 0)}.gad-new-stock-ring:before{content:\"\";position:absolute;inset:8px;border-radius:50%;background:#091631}.gad-new-stock-ring span{position:relative;color:#fff;font-size:15px}.gad-new-stock strong{display:block;color:#fff;font-size:22px}.gad-new-stock small,.gad-new-stock p{color:#a9badc;font-size:9px}.gad-new-stock p{margin:6px 0 0}.gad-new-grid .gad-analytics-empty{color:#aeb8ca;font-size:11px}.gad-new-fy-compare{grid-column:1/-1;min-height:0}.gad-new-stock-card{aspect-ratio:auto;min-height:230px;padding:16px;display:flex;flex-direction:column;justify-content:center}.gad-new-stock-card h4{font-size:14px;margin-bottom:14px}.gad-new-stock-card .gad-new-stock{display:grid;grid-template-columns:minmax(76px,34%) minmax(0,1fr);gap:12px;margin:0;text-align:left}.gad-new-stock-card .gad-new-stock-ring{width:clamp(68px,7vw,96px);height:clamp(68px,7vw,96px);flex:0 0 auto}.gad-new-stock-card .gad-new-stock-ring span{font-size:15px}.gad-new-stock-card .gad-new-stock strong{font-size:clamp(17px,1.8vw,24px);line-height:1.3;overflow-wrap:anywhere}.gad-new-stock-card .gad-new-stock small{font-size:12px;line-height:1.4}.gad-new-stock-card .gad-new-stock p{font-size:11px;line-height:1.5;overflow-wrap:anywhere}.gad-new-compare-legend{display:flex;gap:18px;flex-wrap:wrap;color:#b8c8e7;font-size:10px;margin:-4px 0 12px}.gad-new-compare-legend span{display:flex;align-items:center;gap:6px}.gad-new-compare-legend i{width:8px;height:8px;border-radius:50%}.gad-new-compare-row{display:grid;grid-template-columns:minmax(120px,22%) minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border-top:1px solid #26395f}.gad-new-compare-row>strong{font-size:10px;color:#dce7ff;overflow-wrap:anywhere}.gad-new-compare-values{display:grid;grid-template-columns:1fr 1fr;gap:16px}.gad-new-compare-bar{height:18px;min-width:0;position:relative;border-radius:5px;background:#1d2d55;overflow:hidden}.gad-new-compare-bar i{display:block;height:100%;min-width:0;border-radius:5px;opacity:.88}@media(max-width:520px){.gad-new-compare-row{grid-template-columns:1fr;gap:5px}.gad-new-compare-values{gap:8px}.gad-new-compare-legend{font-size:9px}}@media(max-width:700px){.gad-new-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gad-new-wide{grid-column:span 2}.gad-new-card{padding:10px}.gad-new-stock-card{min-height:220px;padding:12px}.gad-new-stock-card .gad-new-stock{grid-template-columns:72px minmax(0,1fr);gap:9px}.gad-new-stock-card .gad-new-stock-ring{width:68px;height:68px}.gad-new-stock-card .gad-new-stock strong{font-size:17px}.gad-new-stock-card .gad-new-stock small{font-size:10px}.gad-new-stock-card .gad-new-stock p{font-size:9px}}@media(max-width:390px){.gad-new-donut{width:66px;height:66px;flex-basis:66px}.gad-new-donut:before{inset:14px}.gad-new-ring{width:56px;height:56px}.gad-new-bar{grid-template-columns:60px minmax(16px,1fr) 28px;gap:5px}}.gad-new-activity-compare{grid-column:span 2;min-width:0}.gad-new-stock-card{grid-column:span 1;aspect-ratio:auto;min-height:250px;padding:14px;display:flex;flex-direction:column;justify-content:center}.gad-new-stock-card h4{font-size:clamp(11px,1.1vw,14px);line-height:1.35;overflow-wrap:anywhere;margin-bottom:14px}.gad-new-stock-card .gad-new-stock{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(8px,1.2vw,14px);margin:0;min-width:0;text-align:left}.gad-new-stock-card .gad-new-stock-ring{width:clamp(64px,6.5vw,88px);height:clamp(64px,6.5vw,88px);flex:0 0 auto}.gad-new-stock-card .gad-new-stock-ring span{font-size:clamp(12px,1.3vw,16px)}.gad-new-stock-card .gad-new-stock>div:last-child{min-width:0;flex:1}.gad-new-stock-card .gad-new-stock strong{font-size:clamp(15px,1.7vw,22px);line-height:1.25;overflow-wrap:anywhere}.gad-new-stock-card .gad-new-stock small{font-size:clamp(9px,1vw,12px);line-height:1.35;white-space:normal}.gad-new-stock-card .gad-new-stock p{font-size:clamp(8px,.9vw,11px);line-height:1.4;white-space:normal;overflow-wrap:anywhere}@media(max-width:700px){.gad-new-activity-compare,.gad-new-stock-card{grid-column:1/-1}.gad-new-stock-card{min-height:190px;padding:14px}.gad-new-stock-card .gad-new-stock{justify-content:flex-start}.gad-new-stock-card .gad-new-stock-ring{width:76px;height:76px}.gad-new-stock-card .gad-new-stock strong{font-size:19px}.gad-new-stock-card .gad-new-stock small{font-size:11px}.gad-new-stock-card .gad-new-stock p{font-size:10px}}@media(max-width:700px){.gad-new-vaccine-pair{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}.gad-new-vaccine-pair>.gad-new-card{min-width:0;padding:9px;min-height:0}.gad-new-vaccine-pair .gad-new-stock-card{grid-column:auto;aspect-ratio:auto}.gad-new-vaccine-pair .gad-new-stock{grid-template-columns:54px minmax(0,1fr);gap:7px;margin-top:8px}.gad-new-vaccine-pair .gad-new-stock-ring{width:54px;height:54px;flex-basis:54px}.gad-new-vaccine-pair .gad-new-stock-ring span{font-size:11px}.gad-new-vaccine-pair .gad-new-stock strong{font-size:15px}.gad-new-vaccine-pair .gad-new-stock small{font-size:9px}.gad-new-vaccine-pair .gad-new-stock p{font-size:8px;overflow-wrap:anywhere}.gad-new-vaccine-pair .gad-new-card h4{font-size:11px;line-height:1.3;margin-bottom:8px}}.gad-new-vaccine-pair{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}.gad-new-vaccine-pair>.gad-new-card{min-width:0}.gad-new-vaccine-pair .gad-new-stock-card{grid-column:auto}</style>';
+ return style+neonStyle+'<section class="gad-hospital-analytics"><h3>Hospital Data Analytics</h3><p class="gad-sub">'+esc(hospital||'Selected hospital')+' · Financial year '+fy+'–'+(fy+1)+' · Read-only view of submitted records</p><div class="gad-analytics-metrics"><div class="gad-analytics-metric"><span>Vaccine Received</span><b>'+received.toLocaleString()+'</b></div><div class="gad-analytics-metric"><span>Vaccine Used</span><b>'+used.toLocaleString()+'</b></div><div class="gad-analytics-metric"><span>Monthly diary entries</span><b>'+diaryCount.toLocaleString()+'</b></div><div class="gad-analytics-metric"><span>Leave applications</span><b>'+leaveCount.toLocaleString()+'</b></div><div class="gad-analytics-metric"><span>Inspection reports</span><b>'+inspectionCount.toLocaleString()+'</b></div><div class="gad-analytics-metric"><span>Scheme submissions</span><b>'+schemeCount.toLocaleString()+'</b></div></div>'+visuals+'<p class="gad-analytics-foot">Charts are calculated for display only. They do not save, edit or delete submitted records.</p></section>';
 }
 function renderHospitalPerformance(){
  const root=document.getElementById('hospitalPerformanceReport');if(!root)return;
@@ -112,6 +1446,98 @@ function renderHospitalProfile(){
 function capitaliseUsername(input){const value=String(input.value||'');input.value=value.length?value.charAt(0).toUpperCase()+value.slice(1):value;}
 function displayUsername(value){const s=String(value||'');return s.length?s.charAt(0).toUpperCase()+s.slice(1):s;}
 
+function setStaffCertificateDownloadPermission(enabled){
+ if(role!=='admin'||currentProfile?.role!=='admin')return;
+ config.allowStaffCertificateDownload=enabled===true;save();
+ alert(enabled?'Staff can now download or print their appreciation certificates.':'Staff certificate downloads have been disabled.');
+}
+function certificateMatchesCurrentStaff(r){
+ const staff=String(currentProfile?.staff_name||currentProfile?.display_name||currentProfile?.username||loggedStaff||'').trim().toLowerCase();
+ return String(r.staff||'').trim().toLowerCase()===staff&&String(r.hospital||'')===String(currentProfile?.cvd||'');
+}
+function renderCertificates(){
+ const root=document.getElementById('certificateContent');if(!root)return;
+ if(role==='admin'){renderAdminCertificates(root);return;}
+ const rows=certificateRecords.filter(certificateMatchesCurrentStaff).slice().sort((a,b)=>String(b.issuedDate||'').localeCompare(String(a.issuedDate||'')));
+ root.innerHTML='<p class="muted">Certificates issued to your staff profile are listed below. '+(hasStaffModulePermission('certificates')?'You may download or print them.':'Certificate access is disabled by Admin.')+'</p>'+
+ (rows.length?'<div class="tablewrap"><table><thead><tr><th>Issue Date</th><th>Certificate</th><th>Reason</th><th>Action</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.issuedDate||'')+'</td><td><strong>'+esc(r.title||'Certificate of Appreciation')+'</strong></td><td>'+esc(r.reason||'')+'</td><td>'+(hasStaffModulePermission('certificates')?'<button onclick="printAppreciationCertificate(\''+esc(r.id)+'\')">Download / Print PDF</button>':'<span class="muted">Permission required</span>')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No appreciation certificates have been issued to you yet.</p>');
+}
+function renderAdminCertificates(root){
+ const rows=certificateRecords.slice().sort((a,b)=>String(b.issuedDate||'').localeCompare(String(a.issuedDate||'')));
+ root.innerHTML='<div class="panel"><h3>Create Appreciation Certificate</h3><form id="createCertificateForm" onsubmit="createAppreciationCertificate(event)"><div class="grid"><div><label>Staff Member</label><select id="certificateStaff" required><option value="">Select staff member</option>'+allStaff().map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select></div><div><label>Hospital / CVD</label><select id="certificateHospital" required><option value="">Select hospital</option>'+allHospitals().map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select></div><div><label>Certificate Title</label><input id="certificateTitle" value="Certificate of Appreciation" maxlength="120" required></div><div><label>Issue Date</label><input id="certificateDate" type="date" value="'+currentLocalVmsDate()+'" required></div><div class="wide"><label>Reason / Appreciation For</label><textarea id="certificateReason" rows="3" maxlength="600" required placeholder="Enter the achievement or reason for appreciation"></textarea></div></div><div class="actions"><button type="submit">Create Certificate</button></div></form></div><h3>Issued Certificates</h3>'+
+ (rows.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Staff</th><th>Hospital</th><th>Reason</th><th>Actions</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.issuedDate||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.reason||'')+'</td><td><button onclick="printAppreciationCertificate(\''+esc(r.id)+'\')">Download / Print</button> <button class="danger" onclick="deleteAppreciationCertificate(\''+esc(r.id)+'\')">Delete</button></td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No certificates have been created.</p>');
+}
+async function createAppreciationCertificate(event){
+ event.preventDefault();
+ if(role!=='admin'||currentProfile?.role!=='admin'){alert('Only Admin can issue appreciation certificates.');return;}
+ const staff=val('certificateStaff').trim(),hospital=val('certificateHospital').trim(),title=val('certificateTitle').trim(),issuedDate=val('certificateDate'),reason=val('certificateReason').trim();
+ if(!staff||!hospital||!title||!issuedDate||!reason){alert('Please complete all certificate details.');return;}
+ const entry={id:crypto.randomUUID(),staff,hospital,title,issuedDate,reason,createdAt:new Date().toISOString(),_createdById:authSession.user.id};
+ certificateRecords.push(entry);localStorage.setItem(CERTIFICATE_KEY,JSON.stringify(certificateRecords));
+ try{
+  cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync());await cloudSyncQueue;
+  if(!certificateRecords.find(r=>r.id===entry.id&&r._dbId))throw new Error('The shared database did not confirm the certificate.');
+  renderAdminCertificates(document.getElementById('adminContent'));alert('Appreciation certificate created and saved to the shared database.');
+ }catch(err){
+  certificateRecords=certificateRecords.filter(r=>r.id!==entry.id);localStorage.setItem(CERTIFICATE_KEY,JSON.stringify(certificateRecords));
+  alert('Certificate was not saved: '+(err.message||'Please try again.'));
+ }
+}
+function printAppreciationCertificate(id){
+ const cert=certificateRecords.find(r=>String(r.id)===String(id));
+ if(!cert){alert('Certificate not found. Please refresh the page.');return;}
+ if(role==='staff'&&(!config.allowStaffCertificateDownload||!certificateMatchesCurrentStaff(cert))){alert('Admin permission is required to download this certificate.');return;}
+ if(role!=='admin'&&role!=='staff'){alert('Please sign in to continue.');return;}
+ const w=window.open('','_blank');if(!w){alert('Please allow pop-ups to download or print the certificate.');return;}
+ const safe=v=>esc(String(v||'')).replace(/\n/g,'<br>');
+ const downloadDate=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+ w.document.open();
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(cert.title||'Certificate of Appreciation')}</title><style>
+ @page{size:A4 landscape;margin:0}
+ *{box-sizing:border-box}
+ html,body{width:297mm;height:210mm;margin:0}
+ body{font-family:Georgia,'Times New Roman',serif;background:#fff;color:#161616;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .sheet{position:relative;width:297mm;height:210mm;overflow:hidden;background:#fff;padding:12mm 17mm}
+ .frame{position:absolute;inset:8mm;border:2px solid #c5a33b;pointer-events:none}
+ .frame:before{content:"";position:absolute;inset:2mm;border:1px solid #e2ca77}
+ .corner{position:absolute;right:-2mm;top:-2mm;width:78mm;height:78mm;background:linear-gradient(135deg,transparent 0 34%,#9e1028 34% 52%,#f4e6bd 52% 60%,#9e1028 60% 100%);clip-path:polygon(24% 0,100% 0,100% 100%,72% 100%,100% 54%,58% 0)}
+ .cornerBottom{position:absolute;right:-2mm;bottom:-2mm;width:78mm;height:78mm;background:linear-gradient(135deg,#9e1028 0 38%,#f4e6bd 38% 47%,#9e1028 47% 100%);clip-path:polygon(100% 0,100% 100%,0 100%,45% 76%,100% 0)}
+ .content{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:8mm 12mm 4mm}
+ .dept{font:bold 10pt Arial,sans-serif;letter-spacing:.5px;color:#16734c;margin-bottom:2mm}
+ .heading{font:bold 24pt Georgia,serif;margin:4mm 0 9mm;text-transform:uppercase}
+ .present{font:bold 11pt Georgia,serif;letter-spacing:.4px}
+ .name{font:bold italic 29pt 'Brush Script MT','Segoe Script',cursive;margin:2mm 0 1mm;border-bottom:2px solid #171717;width:85%;padding-bottom:2mm}
+ .designation{font:bold italic 16pt Arial,sans-serif;color:#087d91;margin:1mm 0 4mm}
+ .reason{font:11pt/1.45 Georgia,serif;max-width:220mm;margin:0 auto}
+ .hospital{font:bold 11pt Georgia,serif;margin-top:3mm}
+ .downloadDate{font:10pt Arial,sans-serif;margin-top:4mm}
+ .signatures{display:flex;justify-content:space-between;align-items:flex-end;width:88%;margin-top:auto;padding:0 3mm 4mm}
+ .sign{width:42%;font:bold italic 11pt Georgia,serif;line-height:1.35}
+ .sign .person{font-weight:bold}
+ .sign .role{font-style:italic}
+ .sign.right{color:#087d91}
+ @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+ </style></head><body><main class="sheet"><div class="frame"></div><div class="corner"></div><div class="cornerBottom"></div><section class="content">
+ <div class="dept">LIVESTOCK &amp; DAIRY DEVELOPMENT DEPARTMENT<br>GOVERNMENT OF THE PUNJAB</div>
+ <h1 class="heading">${safe(cert.title||'Certificate of Appreciation')}</h1>
+ <div class="present">THIS CERTIFICATE OF APPRECIATION IS PROUDLY PRESENTED TO</div>
+ <div class="name">${safe(cert.staff)}</div>
+ <div class="designation">Field Staff</div>
+ <div class="reason">${safe(cert.reason)}</div>
+ <div class="hospital">${safe(cert.hospital)}</div>
+ <div class="downloadDate">Date of Download: ${safe(downloadDate)}</div>
+ <div class="signatures"><div class="sign"><div class="person">Dr. F. Ehsan Ullah</div><div class="role">Deputy Director Livestock<br>Tehsil Sillanwali</div></div><div class="sign right"><div class="person">Dr. Muhammad Wasim Shahzad</div><div class="role">Veterinary Officer</div></div></div>
+ </section></main><script>window.onload=function(){window.print();};<\/script></body></html>`);
+ w.document.close();
+}
+async function deleteAppreciationCertificate(id){
+ if(role!=='admin'||currentProfile?.role!=='admin'){alert('Only Admin can delete certificates.');return;}
+ const item=certificateRecords.find(r=>String(r.id)===String(id));if(!item)return;
+ if(!confirm('Delete this appreciation certificate?'))return;
+ certificateRecords=certificateRecords.filter(r=>String(r.id)!==String(id));
+ try{cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync());await cloudSyncQueue;renderAdminCertificates(document.getElementById('adminContent'));}
+ catch(err){alert('Could not delete the certificate from the shared database: '+(err.message||'Please try again.'));}
+}
 function renderSettings(c){
  c.innerHTML=`<h3>Admin Settings</h3>
  
@@ -123,7 +1549,7 @@ function renderSettings(c){
  <p class="muted">Doses Used is locked for all field staff until the administrator grants permission.</p>
  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesUsedOutsideWindow" style="width:auto" ${config.allowDosesUsedOutsideWindow===true?'checked':''} onchange="setDosesUsedAdminPermission(this.checked)"> Allow staff to select Doses Used on any date</label></div>
  </div>
- 
+ <div class="panel"><h3>Appreciation Certificate Permission</h3><p class="muted">Allow certificate access separately for each field staff member in the Staff Accounts table below. Only approved members will see the Appreciation Certificates icon and be able to download or print their certificates.</p></div>
  <div class="panel settings-create-staff"><h3>Account Generation</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input class="settings-username" id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
