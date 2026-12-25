@@ -665,29 +665,10 @@ function renderMyAnimalVaccinationMonthlyBars(){
  const bars=values.map((x,i)=>{
   const center=68+i*54.5,bw=15,rx=center-17,ux=center+2;
   const rh=chartBottom-y(x.received),uh=chartBottom-y(x.used);
-  return '<rect data-month="'+x.month+'" tabindex="0" role="button" aria-label="Show '+x.month+' vaccine dose details" onclick="showMyAnimalVaccinationMonthDetails(\''+x.month+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();showMyAnimalVaccinationMonthDetails(\''+x.month+'\')}" style="cursor:pointer" x="'+rx+'" y="'+y(x.received).toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,rh).toFixed(1)+'" rx="3" fill="#ec4899"><title>'+x.month+' — Received: '+x.received.toLocaleString()+' doses (tap for details)</title></rect><rect data-month="'+x.month+'" tabindex="0" role="button" aria-label="Show '+x.month+' vaccine dose details" onclick="showMyAnimalVaccinationMonthDetails(\''+x.month+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();showMyAnimalVaccinationMonthDetails(\''+x.month+'\')}" style="cursor:pointer" x="'+ux+'" y="'+y(x.used).toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,uh).toFixed(1)+'" rx="3" fill="#22d3ee"><title>'+x.month+' — Used: '+x.used.toLocaleString()+' doses (tap for details)</title></rect><text x="'+center+'" y="220" fill="#b8c8e7" font-size="9" text-anchor="middle">'+x.month.slice(0,3)+'</text>';
+  return '<rect x="'+rx+'" y="'+y(x.received).toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,rh).toFixed(1)+'" rx="3" fill="#ec4899"><title>'+x.month+' — Received: '+x.received.toLocaleString()+' doses (all vaccines)</title></rect><rect x="'+ux+'" y="'+y(x.used).toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,uh).toFixed(1)+'" rx="3" fill="#22d3ee"><title>'+x.month+' — Used: '+x.used.toLocaleString()+' doses (all vaccines)</title></rect><text x="'+center+'" y="220" fill="#b8c8e7" font-size="9" text-anchor="middle">'+x.month.slice(0,3)+'</text>';
  }).join('');
  const legend='<div style="display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 4px;color:#b8c8e7;font-size:11px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#ec4899;margin-right:5px"></i>Doses Received</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#22d3ee;margin-right:5px"></i>Doses Used</span></div>';
- panel.innerHTML='<h4>Month-wise vaccine doses — all vaccines</h4><div class="animal-vac-pie-summary"><span><small>Received</small><strong>'+receipts.toLocaleString()+'</strong></span><span><small>Used</small><strong>'+utilized.toLocaleString()+'</strong></span><span><small>Balance</small><strong>'+(receipts-utilized).toLocaleString()+'</strong></span></div>'+legend+'<svg viewBox="0 0 720 236" role="img" aria-label="Monthly bar chart comparing all vaccine doses received and used, July through June" style="width:100%;height:auto;display:block">'+grid+bars+'</svg><div id="animalVacMonthDetails" class="notice" style="display:none;margin-top:12px" aria-live="polite"></div>';
-}
-function showMyAnimalVaccinationMonthDetails(month){
- const box=document.getElementById('animalVacMonthDetails');if(!box)return;
- const hospital=val('animalVacHospital'),staff=val('animalVacStaff');
- const own=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&r.hospital===hospital&&r.staff===staff);
- const monthRecords=own.filter(r=>{
-  const d=r.date?new Date(r.date+'T12:00:00'):null;
-  const recordMonth=d&&!Number.isNaN(d.getTime())?d.toLocaleString('en',{month:'long'}):String(r.month||'');
-  return recordMonth===month;
- });
- const names=[...new Set(monthRecords.map(r=>String(r.vaccine||'Other')))].sort();
- const rows=names.map(name=>{
-  const matching=monthRecords.filter(r=>String(r.vaccine||'Other')===name);
-  return {name,received:matching.filter(r=>r.type==='received').reduce((n,r)=>n+Math.max(0,Number(r.doses)||0),0),used:matching.filter(r=>r.type==='used').reduce((n,r)=>n+Math.max(0,Number(r.doses)||0),0)};
- });
- const received=rows.reduce((n,r)=>n+r.received,0),used=rows.reduce((n,r)=>n+r.used,0);
- box.style.display='block';
- box.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>'+esc(month)+' — Vaccine dose details</strong><button type="button" class="secondary" onclick="document.getElementById(\'animalVacMonthDetails\').style.display=\'none\'">Close</button></div><p style="margin:8px 0"><strong>Received:</strong> '+received.toLocaleString()+' &nbsp; <strong>Used:</strong> '+used.toLocaleString()+'</p><div class="tablewrap"><table><thead><tr><th>Vaccine</th><th>Received</th><th>Used</th></tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr><td><strong>'+esc(r.name)+'</strong></td><td>'+r.received.toLocaleString()+'</td><td>'+r.used.toLocaleString()+'</td></tr>').join(''):'<tr><td colspan="3" class="muted" style="text-align:center">No entries for this month.</td></tr>')+'</tbody><tfoot><tr><th>Total</th><th>'+received.toLocaleString()+'</th><th>'+used.toLocaleString()+'</th></tr></tfoot></table></div>';
- box.scrollIntoView({behavior:'smooth',block:'nearest'});
+ panel.innerHTML='<h4>Month-wise vaccine doses — all vaccines</h4><div class="animal-vac-pie-summary"><span><small>Received</small><strong>'+receipts.toLocaleString()+'</strong></span><span><small>Used</small><strong>'+utilized.toLocaleString()+'</strong></span><span><small>Balance</small><strong>'+(receipts-utilized).toLocaleString()+'</strong></span></div>'+legend+'<svg viewBox="0 0 720 236" role="img" aria-label="Monthly bar chart comparing all vaccine doses received and used, July through June" style="width:100%;height:auto;display:block">'+grid+bars+'</svg>';
 }
 function renderMyAnimalVaccinations(){
  const table=document.getElementById('myAnimalVaccinations');if(!table)return;
