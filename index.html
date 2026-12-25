@@ -288,7 +288,7 @@ function getVaccineTotals(){
 function save(){
  invalidateVaccineTotals();
  localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(CFG,JSON.stringify(safeConfig(config)));
- localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));
+ localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));localStorage.setItem(CERTIFICATE_KEY,JSON.stringify(certificateRecords));
  if(authSession&&currentProfile){cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync()).catch(err=>{console.error(err);setCloudStatus(err.message||'Could not sync changes.',true);});}
 }
 function medicineStockVisibleRecords(){return role==='admin'?medicineStockRecords:medicineStockRecords.filter(r=>(r.hospital||r.cvd)===currentProfile?.cvd);}
@@ -494,7 +494,7 @@ const INSPECTION_ITEMS=['Contagious Disease','Hospital Fee','Medicine Stock','Da
 function hasStaffModulePermission(module){if(role!=='staff')return true;const p=config.staffModulePermissions?.[currentProfile?.username]||{};return p[module]===true;}
 function setStaffModulePermission(username,module,enabled,checkbox){const allowed=['vaccination','medicineStock','diary','leaves','schemes','inspections'];if(role!=='admin'||!allowed.includes(module))return;config.staffModulePermissions=config.staffModulePermissions||{};config.staffModulePermissions[username]=config.staffModulePermissions[username]||{};config.staffModulePermissions[username][module]=enabled===true;if(checkbox){const status=checkbox.parentElement.querySelector('.permission-status');if(status)status.textContent=enabled?'Allowed':'Blocked';}save();}
 function updateHomeNoAccessLogout(){const button=document.getElementById('homeNoAccessLogout');if(!button)return;const noAccess=role==='staff'&&!staffHomeTiles().trim();button.classList.toggle('hidden',!noAccess);}
-function staffHomeTiles(){return (hasStaffModulePermission('vaccination')?'<button class="tile" onclick="openModule(\'vaccination\')"><span>🐄</span>Vaccines</button>':'')+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Report</button>':'')+(hasStaffModulePermission('leaves')?'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>':'')+(hasStaffModulePermission('schemes')?'<button class="tile" onclick="openModule(\'schemes\')"><span>📑</span>Schemes</button>':'')+(hasStaffModulePermission('inspections')?'<button class="tile inspection-home-tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'');}
+function staffHomeTiles(){return (hasStaffModulePermission('vaccination')?'<button class="tile" onclick="openModule(\'vaccination\')"><span>🐄</span>Vaccines</button>':'')+(hasStaffModulePermission('diary')?'<button class="tile" onclick="openModule(\'diary\')"><span>📔</span>Monthly Report</button>':'')+(hasStaffModulePermission('leaves')?'<button class="tile" onclick="openModule(\'leaves\')"><span>🗓️</span>Leave Count</button>':'')+(hasStaffModulePermission('schemes')?'<button class="tile" onclick="openModule(\'schemes\')"><span>📑</span>Schemes</button>':'')+(hasStaffModulePermission('inspections')?'<button class="tile inspection-home-tile" onclick="openModule(\'inspections\')"><span>📋</span>Inspections</button>':'')+'<button class="tile" onclick="openModule(\'certificates\')"><span>🏅</span>Appreciation Certificates</button>';}
 function showStaffArea(which){
  const moduleKey=which==='inspection'?'inspections':which==='diary'?'diary':which==='leave'?'leaves':which==='vaccine'||which==='vaccination'?'vaccination':which==='schemes'?'schemes':null;
  if(moduleKey&&!hasStaffModulePermission(moduleKey)){alert('The administrator has not granted access to this module.');goHome();return;}
@@ -1448,6 +1448,62 @@ function renderHospitalProfile(){
 }
 function capitaliseUsername(input){const value=String(input.value||'');input.value=value.length?value.charAt(0).toUpperCase()+value.slice(1):value;}
 function displayUsername(value){const s=String(value||'');return s.length?s.charAt(0).toUpperCase()+s.slice(1):s;}
+
+function setStaffCertificateDownloadPermission(enabled){
+ if(role!=='admin'||currentProfile?.role!=='admin')return;
+ config.allowStaffCertificateDownload=enabled===true;save();
+ alert(enabled?'Staff can now download or print their appreciation certificates.':'Staff certificate downloads have been disabled.');
+}
+function certificateMatchesCurrentStaff(r){
+ const staff=String(currentProfile?.staff_name||currentProfile?.display_name||currentProfile?.username||loggedStaff||'').trim().toLowerCase();
+ return String(r.staff||'').trim().toLowerCase()===staff&&String(r.hospital||'')===String(currentProfile?.cvd||'');
+}
+function renderCertificates(){
+ const root=document.getElementById('certificateContent');if(!root)return;
+ if(role==='admin'){renderAdminCertificates(root);return;}
+ const rows=certificateRecords.filter(certificateMatchesCurrentStaff).slice().sort((a,b)=>String(b.issuedDate||'').localeCompare(String(a.issuedDate||'')));
+ root.innerHTML='<p class="muted">Certificates issued to your staff profile are listed below. '+(config.allowStaffCertificateDownload?'You may download or print them.':'You can view them here; downloading and printing are currently disabled by Admin.')+'</p>'+
+ (rows.length?'<div class="tablewrap"><table><thead><tr><th>Issue Date</th><th>Certificate</th><th>Reason</th><th>Action</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.issuedDate||'')+'</td><td><strong>'+esc(r.title||'Certificate of Appreciation')+'</strong></td><td>'+esc(r.reason||'')+'</td><td>'+(config.allowStaffCertificateDownload?'<button onclick="printAppreciationCertificate(\''+esc(r.id)+'\')">Download / Print PDF</button>':'<span class="muted">Permission required</span>')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No appreciation certificates have been issued to you yet.</p>');
+}
+function renderAdminCertificates(root){
+ const rows=certificateRecords.slice().sort((a,b)=>String(b.issuedDate||'').localeCompare(String(a.issuedDate||'')));
+ root.innerHTML='<div class="panel"><h3>Create Appreciation Certificate</h3><form id="createCertificateForm" onsubmit="createAppreciationCertificate(event)"><div class="grid"><div><label>Staff Member</label><select id="certificateStaff" required><option value="">Select staff member</option>'+allStaff().map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select></div><div><label>Hospital / CVD</label><select id="certificateHospital" required><option value="">Select hospital</option>'+allHospitals().map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')+'</select></div><div><label>Certificate Title</label><input id="certificateTitle" value="Certificate of Appreciation" maxlength="120" required></div><div><label>Issue Date</label><input id="certificateDate" type="date" value="'+currentLocalVmsDate()+'" required></div><div class="wide"><label>Reason / Appreciation For</label><textarea id="certificateReason" rows="3" maxlength="600" required placeholder="Enter the achievement or reason for appreciation"></textarea></div></div><div class="actions"><button type="submit">Create Certificate</button></div></form></div><h3>Issued Certificates</h3>'+
+ (rows.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Staff</th><th>Hospital</th><th>Reason</th><th>Actions</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.issuedDate||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.reason||'')+'</td><td><button onclick="printAppreciationCertificate(\''+esc(r.id)+'\')">Download / Print</button> <button class="danger" onclick="deleteAppreciationCertificate(\''+esc(r.id)+'\')">Delete</button></td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No certificates have been created.</p>');
+}
+async function createAppreciationCertificate(event){
+ event.preventDefault();
+ if(role!=='admin'||currentProfile?.role!=='admin'){alert('Only Admin can issue appreciation certificates.');return;}
+ const staff=val('certificateStaff').trim(),hospital=val('certificateHospital').trim(),title=val('certificateTitle').trim(),issuedDate=val('certificateDate'),reason=val('certificateReason').trim();
+ if(!staff||!hospital||!title||!issuedDate||!reason){alert('Please complete all certificate details.');return;}
+ const entry={id:crypto.randomUUID(),staff,hospital,title,issuedDate,reason,createdAt:new Date().toISOString(),_createdById:authSession.user.id};
+ certificateRecords.push(entry);localStorage.setItem(CERTIFICATE_KEY,JSON.stringify(certificateRecords));
+ try{
+  cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync());await cloudSyncQueue;
+  if(!certificateRecords.find(r=>r.id===entry.id&&r._dbId))throw new Error('The shared database did not confirm the certificate.');
+  renderAdminCertificates(document.getElementById('adminContent'));alert('Appreciation certificate created and saved to the shared database.');
+ }catch(err){
+  certificateRecords=certificateRecords.filter(r=>r.id!==entry.id);localStorage.setItem(CERTIFICATE_KEY,JSON.stringify(certificateRecords));
+  alert('Certificate was not saved: '+(err.message||'Please try again.'));
+ }
+}
+function printAppreciationCertificate(id){
+ const cert=certificateRecords.find(r=>String(r.id)===String(id));
+ if(!cert){alert('Certificate not found. Please refresh the page.');return;}
+ if(role==='staff'&&(!config.allowStaffCertificateDownload||!certificateMatchesCurrentStaff(cert))){alert('Admin permission is required to download this certificate.');return;}
+ if(role!=='admin'&&role!=='staff'){alert('Please sign in to continue.');return;}
+ const w=window.open('','_blank');if(!w){alert('Please allow pop-ups to download or print the certificate.');return;}
+ const escHtml=v=>esc(String(v||'')).replace(/\n/g,'<br>');
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escHtml(cert.title)+'</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Georgia,serif;background:#fff;color:#28202a;margin:0}.certificate{border:10px double #6b2448;padding:42px 54px;text-align:center;min-height:175mm;display:flex;flex-direction:column;justify-content:center}.brand{font:bold 17px Arial,sans-serif;letter-spacing:3px;color:#6b2448}.heading{font-size:42px;color:#6b2448;margin:22px 0 8px}.sub{font:16px Arial,sans-serif;letter-spacing:2px}.name{font-size:34px;font-weight:bold;margin:22px 0;border-bottom:1px solid #a78a9a;padding-bottom:10px}.reason{font:18px/1.6 Arial,sans-serif;max-width:850px;margin:12px auto}.date{font:15px Arial,sans-serif;margin-top:26px}.signature{margin:36px auto 0;border-top:1px solid #6b2448;padding-top:8px;width:230px;font:14px Arial,sans-serif}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><div class="certificate"><div class="brand">GENERAL ADMINISTRATION (GAD)</div><div class="heading">'+escHtml(cert.title||'Certificate of Appreciation')+'</div><div class="sub">THIS CERTIFICATE IS PROUDLY PRESENTED TO</div><div class="name">'+escHtml(cert.staff)+'</div><div class="reason">'+escHtml(cert.reason)+'</div><div class="sub">'+escHtml(cert.hospital)+'</div><div class="date">Date of Issue: '+escHtml(cert.issuedDate)+'</div><div class="signature">Authorized Signature</div></div><script>window.onload=function(){window.print();};<\/script></body></html>');
+ w.document.close();
+}
+async function deleteAppreciationCertificate(id){
+ if(role!=='admin'||currentProfile?.role!=='admin'){alert('Only Admin can delete certificates.');return;}
+ const item=certificateRecords.find(r=>String(r.id)===String(id));if(!item)return;
+ if(!confirm('Delete this appreciation certificate?'))return;
+ certificateRecords=certificateRecords.filter(r=>String(r.id)!==String(id));
+ try{cloudSyncQueue=cloudSyncQueue.then(()=>cloudSync());await cloudSyncQueue;renderAdminCertificates(document.getElementById('adminContent'));}
+ catch(err){alert('Could not delete the certificate from the shared database: '+(err.message||'Please try again.'));}
+}
 function renderSettings(c){
  c.innerHTML=`<h3>Admin Settings</h3>
  
@@ -1459,6 +1515,7 @@ function renderSettings(c){
  <p class="muted">Doses Used is locked for all field staff until the administrator grants permission.</p>
  <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowDosesUsedOutsideWindow" style="width:auto" ${config.allowDosesUsedOutsideWindow===true?'checked':''} onchange="setDosesUsedAdminPermission(this.checked)"> Allow staff to select Doses Used on any date</label></div>
  </div>
+ <div class="panel"><h3>Appreciation Certificate Download Permission</h3><p class="muted">Staff can view certificates issued to them. Enable this option to allow staff to download or print their certificates.</p><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="allowStaffCertificateDownload" style="width:auto" ${config.allowStaffCertificateDownload===true?'checked':''} onchange="setStaffCertificateDownloadPermission(this.checked)"> Allow Field Staff to download certificates</label></div>
  <div class="panel settings-create-staff"><h3>Account Generation</h3><form id="staffAccountForm" onsubmit="createStaffAccount(event)">
  <div class="grid"><div><label>Username</label><input class="settings-username" id="staffAccountUsername" required minlength="3" maxlength="32" autocomplete="off" oninput="capitaliseUsername(this)"></div>
  <div><label>Staff Name</label><input id="staffAccountName" required></div>
