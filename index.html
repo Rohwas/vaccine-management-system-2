@@ -108,7 +108,7 @@ async function cloudLoadData(){
   diaryRecords:rowsToRecords(rows,'diary'),
   schemeRecords:rowsToRecords(rows,'scheme'),medicineStockRecords:rowsToRecords(rows,'medicine_stock'),certificateRecords:rowsToRecords(rows,'certificate')
  };
- const remoteCount=remote.records.length+remote.animalVaccinationRecords.length+remote.inspectionRecords.length+remote.leaveRecords.length+remote.diaryRecords.length+remote.schemeRecords.length+remote.medicineStockRecords.length;
+ const remoteCount=remote.records.length+remote.animalVaccinationRecords.length+remote.inspectionRecords.length+remote.leaveRecords.length+remote.diaryRecords.length+remote.schemeRecords.length+remote.medicineStockRecords.length+remote.certificateRecords.length;
  const localUnmigrated=hadLocal&&['records','animalVaccinationRecords','inspectionRecords','leaveRecords','diaryRecords','schemeRecords','medicineStockRecords'].some(k=>local[k].some(r=>!r._dbId));
  let importedLocal=false;
  if(currentProfile.role==='admin'&&localUnmigrated){
@@ -150,7 +150,7 @@ async function cloudLoadData(){
  cloudSnapshots.scheme=remote.schemeRecords.filter(r=>r._dbId).map(r=>({...r}));cloudSnapshots.medicine_stock=remote.medicineStockRecords.filter(r=>r._dbId).map(r=>({...r}));cloudSnapshots.certificate=remote.certificateRecords.filter(r=>r._dbId).map(r=>({...r}));
  settingsSnapshot=settings.length?JSON.stringify(safeConfig(settings[0].value)):null;
  localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));localStorage.setItem(INSPECTION_KEY,JSON.stringify(inspectionRecords));
- localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));
+ localStorage.setItem(LEAVE_KEY,JSON.stringify(leaveRecords));localStorage.setItem(DIARY_KEY,JSON.stringify(diaryRecords));localStorage.setItem(SCHEMES_KEY,JSON.stringify(schemeRecords));localStorage.setItem(MEDICINE_STOCK_KEY,JSON.stringify(medicineStockRecords));localStorage.setItem(CERTIFICATE_KEY,JSON.stringify(certificateRecords));
  localStorage.setItem(CFG,JSON.stringify(config));
  // Avoid a full record-by-record sync on every login. Sync only for an actual
  // local-data import or when the shared settings row has not been created yet.
