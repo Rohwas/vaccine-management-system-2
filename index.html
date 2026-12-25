@@ -632,18 +632,35 @@ function renderMyAnimalVaccinationTotalsPie(){
  const panel=document.getElementById('animalVacTotalsPie');if(!panel)return;
  const hospital=val('animalVacHospital'),staff=val('animalVacStaff');
  const own=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&r.hospital===hospital&&r.staff===staff);
- const palette=['#d94ca8','#32b8d8','#e6a23c','#8a70df','#42b883','#ed795c','#6f9ee8','#b67bc8','#a3b94a','#d77c9a'];
- const grouped=new Map();
- own.forEach(r=>{const vaccine=String(r.vaccine||'').trim()||'Other';if(!grouped.has(vaccine))grouped.set(vaccine,{received:0,used:0});const item=grouped.get(vaccine);if(r.type==='received')item.received+=Number(r.doses||0);else if(r.type==='used')item.used+=Number(r.doses||0);});
- const parts=[];let receipts=0,utilized=0;
- [...grouped.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([v,x])=>{receipts+=x.received;utilized+=x.used;if(x.received>0)parts.push({name:v+' — Received',value:x.received,color:palette[(parts.length)%palette.length]});if(x.used>0)parts.push({name:v+' — Utilized',value:x.used,color:palette[(parts.length)%palette.length]});});
- const total=receipts+utilized;
- if(!total){panel.innerHTML='<h4>All vaccines — total receipts and utilization</h4><p class="muted">No vaccine receipt or utilization entries are available yet.</p>';return;}
- let angle=-90;
- const point=a=>({x:100+78*Math.cos(a*Math.PI/180),y:100+78*Math.sin(a*Math.PI/180)});
- const slices=parts.map(p=>{const sweep=p.value/total*360,start=angle,end=angle+sweep;angle=end;if(parts.length===1)return '<circle cx="100" cy="100" r="78" fill="'+p.color+'"><title>'+esc(p.name)+': '+p.value.toLocaleString()+' doses</title></circle>';const a=point(start),b=point(end),large=sweep>180?1:0;return '<path d="M100 100 L'+a.x.toFixed(2)+' '+a.y.toFixed(2)+' A78 78 0 '+large+' 1 '+b.x.toFixed(2)+' '+b.y.toFixed(2)+' Z" fill="'+p.color+'" stroke="#101b32" stroke-width="1.5"><title>'+esc(p.name)+': '+p.value.toLocaleString()+' doses</title></path>';}).join('');
- const legend=parts.map(p=>'<div class="animal-vac-pie-legend-row"><i style="background:'+p.color+'"></i><span>'+esc(p.name)+'</span><b>'+p.value.toLocaleString()+'</b></div>').join('');
- panel.innerHTML='<h4>All vaccines — total receipts and utilization</h4><div class="animal-vac-pie-summary"><span><small>Total received</small><strong>'+receipts.toLocaleString()+'</strong></span><span><small>Total utilized</small><strong>'+utilized.toLocaleString()+'</strong></span></div><div class="animal-vac-pie-layout"><svg viewBox="0 0 200 200" role="img" aria-label="Pie chart of vaccine doses received and utilized by vaccine">'+slices+'</svg><div class="animal-vac-pie-legend">'+legend+'</div></div><p class="muted">All saved entries for your logged-in staff profile; figures are total doses across all dates.</p>';
+ const monthOrder=['July','August','September','October','November','December','January','February','March','April','May','June'];
+ const monthly=new Map(monthOrder.map(month=>[month,{received:0,used:0}]));
+ own.forEach(r=>{
+  const date=r.date?new Date(r.date+'T12:00:00'):null;
+  const month=date&&!Number.isNaN(date.getTime())?date.toLocaleString('en',{month:'long'}):String(r.month||'');
+  const item=monthly.get(month);if(!item)return;
+  const doses=Math.max(0,Number(r.doses)||0);
+  if(r.type==='received')item.received+=doses;
+  else if(r.type==='used')item.used+=doses;
+ });
+ const values=monthOrder.map(month=>({month,...monthly.get(month)}));
+ const receipts=values.reduce((sum,x)=>sum+x.received,0),utilized=values.reduce((sum,x)=>sum+x.used,0);
+ const maxValue=Math.max(1,...values.flatMap(x=>[x.received,x.used]));
+ const chartTop=24,chartBottom=202,chartHeight=chartBottom-chartTop;
+ const roundedMax=Math.ceil(maxValue/5)*5||5;
+ const step=Math.max(1,Math.ceil(roundedMax/4));
+ const axisMax=Math.ceil(roundedMax/step)*step;
+ const y=value=>chartBottom-(value/axisMax)*chartHeight;
+ const grid=Array.from({length:5},(_,i)=>{
+  const value=axisMax-(axisMax/4)*i,yy=y(value);
+  return '<line x1="42" y1="'+yy.toFixed(1)+'" x2="704" y2="'+yy.toFixed(1)+'" stroke="#34466a" stroke-width="1"/><text x="35" y="'+(yy+3).toFixed(1)+'" fill="#9fb1d1" font-size="9" text-anchor="end">'+Math.round(value).toLocaleString()+'</text>';
+ }).join('');
+ const bars=values.map((x,i)=>{
+  const center=68+i*54.5,bw=15,rx=center-17,ux=center+2;
+  const rh=chartBottom-y(x.received),uh=chartBottom-y(x.used);
+  return '<rect x="'+rx+'" y="'+y(x.received).toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,rh).toFixed(1)+'" rx="3" fill="#ec4899"><title>'+x.month+' — Received: '+x.received.toLocaleString()+' doses (all vaccines)</title></rect><rect x="'+ux+'" y="'+y(x.used).toFixed(1)+'" width="'+bw+'" height="'+Math.max(0,uh).toFixed(1)+'" rx="3" fill="#22d3ee"><title>'+x.month+' — Used: '+x.used.toLocaleString()+' doses (all vaccines)</title></rect><text x="'+center+'" y="220" fill="#b8c8e7" font-size="9" text-anchor="middle">'+x.month.slice(0,3)+'</text>';
+ }).join('');
+ const legend='<div style="display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 4px;color:#b8c8e7;font-size:11px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#ec4899;margin-right:5px"></i>Doses Received</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#22d3ee;margin-right:5px"></i>Doses Used</span></div>';
+ panel.innerHTML='<h4>Month-wise vaccine doses — all vaccines</h4><div class="animal-vac-pie-summary"><span><small>Total received</small><strong>'+receipts.toLocaleString()+'</strong></span><span><small>Total used</small><strong>'+utilized.toLocaleString()+'</strong></span></div>'+legend+'<svg viewBox="0 0 720 236" role="img" aria-label="Monthly bar chart comparing all vaccine doses received and used, July through June" style="width:100%;height:auto;display:block">'+grid+bars+'</svg><p class="muted">Monthly totals combine all vaccine types and all saved dates for your logged-in staff profile. Existing entries are unchanged.</p>';
 }
 function renderMyAnimalVaccinations(){
  const table=document.getElementById('myAnimalVaccinations');if(!table)return;
