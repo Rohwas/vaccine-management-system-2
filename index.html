@@ -1317,7 +1317,7 @@ function renderHospitalPerformance(){
   document.addEventListener('click',event=>{
    const categoryButton=event.target.closest?.('[data-diary-category]');
    if(!categoryButton)return;
-   const card=categoryButton.closest('.gad-new-fy-compare');
+   const card=categoryButton.closest('.gad-new-fy-compare, .gad-new-activity-compare');
    const detail=card?.querySelector('.gad-new-category-detail');
    if(!detail)return;
    const current=Number(categoryButton.dataset.current||0),previous=Number(categoryButton.dataset.previous||0),max=Math.max(1,current,previous);
