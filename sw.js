@@ -1,4 +1,4 @@
-const CACHE_NAME='vms-shell-v3';
+const CACHE_NAME='vms-shell-v4';
 const APP_SHELL=['/','/manifest.json','/vms-icon.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
