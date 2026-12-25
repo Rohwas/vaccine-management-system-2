@@ -557,7 +557,7 @@ function submitAnimalVaccination(e){
  if(val('animalVacTransaction')==='received'&&!dosesReceivedAllowedNow()){alert('Doses Received is locked. Please ask the administrator to grant permission.');refreshDosesUsedAvailability();return;}
  const entry={id:Date.now()+Math.random(),date:val('animalVacDate'),year:animalVaccinationFinancialYear(new Date(val('animalVacDate')+'T12:00:00')),month:val('animalVacMonth'),hospital:val('animalVacHospital'),staff:val('animalVacStaff'),type:val('animalVacTransaction'),vaccine:val('animalVacVaccine'),doses:Number(val('animalVacDoses')),createdBy:loggedStaff,createdByUsername:currentProfile?.username||loggedStaff};
  if(!entry.date||!entry.hospital||!entry.staff||!['received','used'].includes(entry.type)||!entry.vaccine||!Number.isInteger(entry.doses)||entry.doses<1){alert('Please select the transaction type and vaccine, and enter a valid number of doses.');return;}
- entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();renderMyAnimalVaccinationTotalsPie();if(val('diaryHospital')===entry.hospital)refreshDiaryVaccineValues();
+ entry._createdAt=new Date().toISOString();animalVaccinationRecords.push(entry);save();renderMyAnimalVaccinations();renderMyAnimalVaccinationMonthlyBars();if(val('diaryHospital')===entry.hospital)refreshDiaryVaccineValues();
  e.target.reset();initAnimalVaccinationForm();alert('Vaccine '+(entry.type==='received'?'receipt':'expenditure')+' submitted successfully.');
 }
 function renderMyAnimalVaccinationSummary(){
@@ -628,7 +628,7 @@ function renderMyAnimalVaccinationDiary(){
  const note=document.getElementById('myVaccinationDiaryPeriodNote');
  if(note)note.textContent='Period: '+fmt(start)+' to '+fmt(end);
 }
-function renderMyAnimalVaccinationTotalsPie(){
+function renderMyAnimalVaccinationMonthlyBars(){
  const panel=document.getElementById('animalVacTotalsPie');if(!panel)return;
  const hospital=val('animalVacHospital'),staff=val('animalVacStaff');
  const own=animalVaccinationRecords.filter(r=>(r._createdById===authSession?.user?.id||(!r._createdById&&r.createdBy===loggedStaff))&&r.hospital===hospital&&r.staff===staff);
@@ -675,7 +675,7 @@ function renderMyAnimalVaccinations(){
  }).slice(0,5);
  table.innerHTML='<tr><th>Date</th><th>Year</th><th>Month</th><th>Hospital / CVD</th><th>Staff</th><th>Transaction</th><th>Vaccine</th><th>No of Doses</th><th>Actions</th></tr>'+
  (latestFive.length?latestFive.map(r=>{const canDelete=staffRecordDeleteAllowed(r);return '<tr><td>'+esc(r.date||'')+'</td><td>'+esc(r.year||'')+'</td><td>'+esc(r.month||'')+'</td><td>'+esc(r.hospital||'')+'</td><td>'+esc(r.staff||'')+'</td><td>'+esc(r.type==='received'?'Doses Received':'Doses Used')+'</td><td><strong>'+esc(r.vaccine||'')+'</strong></td><td>'+esc(r.doses||0)+'</td><td>'+(canDelete?'<button type="button" class="danger" data-record-id="'+esc(String(r.id))+'" onclick="deleteMyAnimalVaccination(this.dataset.recordId)">Delete</button>':'<span class="muted">Admin only</span>')+'</td></tr>'}).join(''):'<tr><td colspan="9" style="text-align:center" class="muted">No vaccine receipt or expenditure records submitted yet.</td></tr>');
- renderMyAnimalVaccinationSummary();renderMyAnimalVaccinationTotalsPie();
+ renderMyAnimalVaccinationSummary();renderMyAnimalVaccinationMonthlyBars();
 }
 async function deleteMyAnimalVaccination(id){
  const recordId=String(id);
