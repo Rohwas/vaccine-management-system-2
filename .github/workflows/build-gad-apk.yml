@@ -31,21 +31,17 @@ jobs:
           npm init -y
           npm install @capacitor/core @capacitor/android
           npm install --save-dev @capacitor/cli
-          cat > capacitor.config.ts <<'EOF'
-          import type { CapacitorConfig } from '@capacitor/cli';
-
-          const config: CapacitorConfig = {
-            appId: 'com.rohwas.gad',
-            appName: 'General Administration (GAD)',
-            webDir: 'www',
-            server: {
-              url: 'https://vaccine-management-system-2.vercel.app',
-              cleartext: false,
-              allowNavigation: ['vaccine-management-system-2.vercel.app']
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.rohwas.gad",
+            "appName": "General Administration (GAD)",
+            "webDir": "www",
+            "server": {
+              "url": "https://vaccine-management-system-2.vercel.app",
+              "cleartext": false,
+              "allowNavigation": ["vaccine-management-system-2.vercel.app"]
             }
-          };
-
-          export default config;
+          }
           EOF
           cat > www/index.html <<'EOF'
           <!doctype html>
