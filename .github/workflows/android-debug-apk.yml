@@ -2,7 +2,7 @@ name: Build VMS Android APK
 
 on:
   push:
-    branches: [main, android-debug-apk-update]
+    branches: [main, android-debug-apk-update, android-performance-optimization]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '8.13'
       - name: Check inline JavaScript syntax
         run: |
           python3 - <<'PY'
@@ -40,7 +40,7 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: VMS-Android-APK
+          name: VMS-Android-APK-Optimized-Test
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
