@@ -866,23 +866,46 @@ async function saveAdminAnimalVaccination(id){
   alert('The correction was not saved: '+(error?.message||'Please try again.'));
  }
 }
+function sameVaccineSubmission(a,b){
+ const norm=v=>String(v??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,' ');
+ const type=v=>{const t=String(v?.type||v?.transaction||'').trim().toLowerCase();return t==='receive'?'received':t;};
+ return String(a?.date||'').slice(0,10)===String(b?.date||'').slice(0,10)
+  &&norm(a?.hospital||a?.cvd)===norm(b?.hospital||b?.cvd)
+  &&norm(a?.staff||a?.staffName||a?.createdBy)===norm(b?.staff||b?.staffName||b?.createdBy)
+  &&norm(a?.vaccine||a?.vaccineType)===norm(b?.vaccine||b?.vaccineType)
+  &&type(a)===type(b)
+  &&Number(a?.doses||a?.numberOfDoses||0)===Number(b?.doses||b?.numberOfDoses||0);
+}
 async function deleteAdminAnimalVaccination(id){
  if(!confirm('Permanently delete this vaccination entry?'))return;
  const target=animalVaccinationRecords.find(r=>String(r.id)===String(id));if(!target)return;
- const previous=animalVaccinationRecords.slice();
+ const previousVaccinations=animalVaccinationRecords.slice(),previousLegacy=records.slice();
+ // Older versions mirrored some vaccination submissions in both registers.
+ // Remove one exact matching legacy mirror too, otherwise it reappears in
+ // combined totals and leaves the staff balance unchanged after this delete.
+ const legacyMirror=records.find(r=>sameVaccineSubmission(r,target));
  try{
+  if(legacyMirror)await adminWriteSharedRecord('vaccine',legacyMirror,'delete');
   await adminWriteSharedRecord('vaccination',target,'delete');
+  if(legacyMirror)records=records.filter(r=>String(r.id)!==String(legacyMirror.id));
   animalVaccinationRecords=animalVaccinationRecords.filter(r=>String(r.id)!==String(id));
+  localStorage.setItem(KEY,JSON.stringify(records));
   localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+  invalidateVaccineTotals();
   if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
-  setCloudStatus('Vaccination entry deleted from the shared database.');
-  alert('Vaccination record deleted successfully.');
+  setCloudStatus('Vaccination entry and any exact legacy duplicate deleted; staff balances recalculated.');
+  alert('Vaccination record deleted successfully. Staff performance and remaining balance have been refreshed.');
  }catch(error){
-  animalVaccinationRecords=previous;
+  // Restore the visible in-memory state. If a legacy mirror was already
+  // deleted remotely, reload the shared records before another edit is made.
+  animalVaccinationRecords=previousVaccinations;
+  records=previousLegacy;
+  localStorage.setItem(KEY,JSON.stringify(records));
   localStorage.setItem(ANIMAL_VACCINATION_KEY,JSON.stringify(animalVaccinationRecords));
+  invalidateVaccineTotals();
   if(activeTab==='hospitals')renderHospitalPerformance();else renderAdminAnimalVaccinations(document.getElementById('adminContent'));
   setCloudStatus(error?.message||'Could not delete the vaccination entry.',true);
-  alert('The entry could not be deleted: '+(error?.message||'Please try again.'));
+  alert('The entry could not be fully deleted: '+(error?.message||'Please refresh shared data and try again.'));
  }
 }
 window.saveAdminAnimalVaccination=saveAdminAnimalVaccination;
