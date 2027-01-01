@@ -2,7 +2,7 @@ name: Build VMS Android APK
 
 on:
   push:
-    branches: [main, android-debug-apk-update, android-performance-optimization]
+    branches: [main, android-debug-apk-update, android-performance-optimization, fix-admin-delete-sync]
   workflow_dispatch:
 
 permissions:
